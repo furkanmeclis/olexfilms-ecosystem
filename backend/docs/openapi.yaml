@@ -52807,7 +52807,7 @@ components:
 
     OrderSuggestions:
       type: object
-      required: [item_uuid, missing, covered, complete, include_unlocated, suggestions]
+      required: [item_uuid, missing, covered, complete, include_unlocated, suggestions, alternatives]
       properties:
         item_uuid: { type: string, format: uuid }
         missing: { type: string, description: "Amount still to assign (quantity, or meters for rolls)" }
@@ -52816,6 +52816,14 @@ components:
         include_unlocated: { type: boolean }
         suggestions:
           type: array
+          items: { $ref: "#/components/schemas/OrderSuggestion" }
+        alternatives:
+          type: array
+          description: >-
+            TEC-1338: other open rolls that alone cover the missing meters of a
+            meter line (at most 10), each as it would be applied; the
+            warehouse may apply one of them instead of the single suggestion.
+            Empty for pieces, fixed barcodes and multi-roll suggestions.
           items: { $ref: "#/components/schemas/OrderSuggestion" }
 
     EnvelopeOrderSuggestions:
