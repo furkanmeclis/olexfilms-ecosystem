@@ -118,7 +118,7 @@ WHERE s.id = sqlc.arg(service_id) AND s.brand_id = sqlc.arg(brand_id);
 -- name: ListPublicServiceWarranties :many
 SELECT w.public_code, w.status, w.start_at, w.end_at,
        p.name AS product_name, COALESCE(pc.name, '')::text AS category_name,
-       si.applied_parts
+       si.applied_parts, p.sku AS product_sku
 FROM warranties w
 JOIN products p ON p.id = w.product_id
 LEFT JOIN product_categories pc ON pc.id = p.category_id
