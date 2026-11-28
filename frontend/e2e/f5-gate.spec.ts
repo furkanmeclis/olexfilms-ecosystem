@@ -90,9 +90,11 @@ test("F5 gate: distributor turns stock_forecast on in the dealer standard → a 
   await expect(page.getByTestId("module-request-stock_forecast")).toHaveCount(
     0,
   );
+  // TEC-1331: the forecast is not in the dealer menu any more; the module
+  // being on is what the source column above proves.
   await expect(
     page.getByRole("link", { name: "Forecast and suggestions" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
 });
 
 test("F5 gate: dealer requests certificates, the distributor approves, the menu shows it", async ({
@@ -161,8 +163,9 @@ test("F5 gate: admin opens fleet for one dealer → fleet list, card and bulk pl
   const row = page.getByRole("row", { name: /Fleet customers/ });
   await expect(row.getByTestId("module-source")).toHaveText("Platform admin");
 
-  await page.getByRole("link", { name: "Fleet list" }).click();
-  await page.waitForURL(new RegExp(`/t/${SLUG}/fleets$`));
+  // TEC-1331: fleets are not in the dealer menu; the page opens by its link.
+  await expect(page.getByRole("link", { name: "Fleet list" })).toHaveCount(0);
+  await page.goto(`/t/${SLUG}/fleets`);
   await expect(page.getByTestId("fleet-row")).toContainText(
     "Ege Kiralama Filo",
   );
