@@ -179,9 +179,16 @@ func (s *Service) CreateDealer(ctx context.Context, parentID int64, in DealerInp
 	if err != nil {
 		return DealerResult{}, err
 	}
+	// TEC-1329: a national dealer phone is read in the parent's country,
+	// like the owner's phone (an Iranian distributor types 0912…); the new
+	// dealer has no country of its own yet, which would mean TR.
+	dealerPhone, err := normalizePhone(in.Phone, iso2)
+	if err != nil {
+		return DealerResult{}, err
+	}
 	parentUUID := parent.Uuid
 	reg, err := inTx.RegisterOrganization(ctx, RegisterInput{
-		OrganizationName: in.OrganizationName, Phone: in.Phone, City: in.City, District: in.District,
+		OrganizationName: in.OrganizationName, Phone: dealerPhone, City: in.City, District: in.District,
 		Address: in.Address, Location: in.Location, Type: TypeDealer, ParentUUID: &parentUUID,
 		InitialStatus: "active", NoTrial: true,
 	}, user.ID)
