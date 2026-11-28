@@ -278,8 +278,9 @@ export function tenantNav(slug: string) {
             icon: ShieldAlert,
             permission: permissions.warrantyClaims.read,
             feature: "warranty_claims",
-            // TEC-1331: center only; the distributor and dealer menus stay simple.
-            orgTypes: ["center"],
+            // TEC-1331: center menu only; the distributor and dealer menus stay
+            // simple (the page itself stays reachable by its link).
+            menuOrgTypes: ["center"],
           },
           {
             // TEC-340: center / distributor warranty claim report.
@@ -288,8 +289,10 @@ export function tenantNav(slug: string) {
             href: routes.tenant.warrantyClaims.reports(slug),
             icon: ChartColumn,
             permission: permissions.warrantyClaims.read,
-            // TEC-1331: center only; the distributor and dealer menus stay simple.
-            orgTypes: ["center"],
+            orgTypes: ["center", "distributor"],
+            // TEC-1331: center menu only; the distributor and dealer menus stay
+            // simple (the page itself stays reachable by its link).
+            menuOrgTypes: ["center"],
             feature: "warranty_claims",
           },
         ],
@@ -383,8 +386,9 @@ export function tenantNav(slug: string) {
         defaultOpen: true,
         permission: permissions.fleets.read,
         feature: "fleet",
-        // TEC-1331: center only; the distributor and dealer menus stay simple.
-        orgTypes: ["center"],
+        // TEC-1331: center menu only; the distributor and dealer menus stay
+        // simple (the page itself stays reachable by its link).
+        menuOrgTypes: ["center"],
         items: [
           {
             id: "fleets-list",
@@ -405,8 +409,9 @@ export function tenantNav(slug: string) {
         defaultOpen: true,
         permission: permissions.appointments.read,
         feature: "appointments",
-        // TEC-1331: center only; the distributor and dealer menus stay simple.
-        orgTypes: ["center"],
+        // TEC-1331: center menu only; the distributor and dealer menus stay
+        // simple (the page itself stays reachable by its link).
+        menuOrgTypes: ["center"],
         items: [
           {
             id: "appointments-calendar",
@@ -496,8 +501,9 @@ export function tenantNav(slug: string) {
           permissions.serviceSubscriptions.read,
         ],
         feature: "service_catalog",
-        // TEC-1331: center only; the distributor and dealer menus stay simple.
-        orgTypes: ["center"],
+        // TEC-1331: center menu only; the distributor and dealer menus stay
+        // simple (the page itself stays reachable by its link).
+        menuOrgTypes: ["center"],
         items: [
           {
             id: "service-catalog",
@@ -631,8 +637,10 @@ export function tenantNav(slug: string) {
         defaultOpen: true,
         permission: permissions.stockForecast.read,
         feature: "stock_forecast",
-        // TEC-1331: center only; the distributor and dealer menus stay simple.
-        orgTypes: ["center"],
+        orgTypes: ["center", "distributor", "dealer"],
+        // TEC-1331: center menu only; the distributor and dealer menus stay
+        // simple (the page itself stays reachable by its link).
+        menuOrgTypes: ["center"],
         items: [
           {
             id: "stock-forecast",
@@ -641,7 +649,7 @@ export function tenantNav(slug: string) {
             icon: TrendingUp,
             permission: permissions.stockForecast.read,
             feature: "stock_forecast",
-            orgTypes: ["center"],
+            orgTypes: ["center", "distributor", "dealer"],
           },
         ],
       },
@@ -1081,8 +1089,10 @@ function catalogNavGroups(slug: string): NavGroupDef[] {
         icon: Scale,
         permission: permissions.pricing.disciplineRead,
         feature: "catalog",
-        // TEC-1331: center only; the distributor and dealer menus stay simple.
-        orgTypes: ["center"],
+        orgTypes: ["center", "distributor"],
+        // TEC-1331: center menu only; the distributor and dealer menus stay
+        // simple (the page itself stays reachable by its link).
+        menuOrgTypes: ["center"],
       },
     ],
   }));

@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { tenantNav } from "@/config/nav";
 import { Permission } from "@/config/permissions";
+import { shellNav, shellNavCatalogs } from "@/config/shell-nav";
+import { routes } from "@/config/routes";
 import { visibleNavItems } from "@/features/nav-engine/lib/access";
+import { navRouteAccess } from "@/features/nav-engine/lib/route-access";
 
 function catalogLabels(orgType: string) {
   const access = {
@@ -116,6 +119,28 @@ describe("distributor and dealer menus (TEC-1331)", () => {
     const visible = ids(t);
     for (const id of HIDDEN) expect(visible).not.toContain(id);
   });
+
+  it.each(["distributor", "dealer"])(
+    "leaves the pages reachable by link for %s",
+    (t) => {
+      const access = {
+        can: () => true,
+        canAny: () => true,
+        org: { type: t, role: "owner", features: [] },
+      };
+      const catalogs = shellNavCatalogs(shellNav("tenant", "acme"));
+      for (const path of [
+        routes.tenant.fleets.list("acme"),
+        routes.tenant.appointments.calendar("acme"),
+        routes.tenant.stockForecast.list("acme"),
+        routes.tenant.warrantyClaims.list("acme"),
+      ]) {
+        expect(navRouteAccess(path, catalogs, access, "/t/acme")).toBe(
+          "allowed",
+        );
+      }
+    },
+  );
 
   it("keeps them for the center", () => {
     const visible = ids("center");
