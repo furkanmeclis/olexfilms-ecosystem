@@ -451,6 +451,42 @@ describe("order timeline (TEC-1060)", () => {
     });
   });
 
+  it("folds a run of barcode scans into one step (TEC-1333)", () => {
+    const scan = (i: number, user = "u1", product = "CARAT 210") => ({
+      action: "unit_assigned",
+      at: `2026-11-09T08:00:${String(i).padStart(2, "0")}Z`,
+      user: { uuid: user, name: user === "u1" ? "Furkan" : "Ayşe" },
+      product,
+      barcode: `00-${String(i).padStart(8, "0")}`,
+    });
+    const steps = orderTimelineSteps(
+      order({
+        timeline: [
+          { action: "created", at: "2026-11-09T07:00:00Z", user: null },
+          ...Array.from({ length: 5 }, (_, i) => scan(i + 1)),
+          // Another user: its own (short) run stays row by row.
+          scan(6, "u2"),
+          scan(7, "u2"),
+          // Another product of the first user: a new run.
+          ...Array.from({ length: 3 }, (_, i) => scan(8 + i, "u1", "PLT 190")),
+        ],
+      }),
+      t,
+      format,
+    );
+    expect(steps).toHaveLength(1 + 1 + 2 + 1);
+    expect(steps[1]).toMatchObject({
+      user: "Furkan",
+      label: "orders.activity.unit_assigned",
+      at: "2026-11-09T08:00:05Z",
+      detail:
+        'CARAT 210 · orders.activity.units_grouped:{"count":"5","first":"00-00000001","last":"00-00000005"}',
+    });
+    expect(steps[2].detail).toBe("CARAT 210 · 00-00000006");
+    expect(steps[4].detail).toContain('"count":"3"');
+    expect(steps[4].detail).toContain("PLT 190");
+  });
+
   it("lists the line changes of an edit (TEC-1056)", () => {
     const steps = orderTimelineSteps(
       order({

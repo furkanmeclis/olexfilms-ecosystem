@@ -41,6 +41,60 @@ type Formatter = {
   number: (v: number, o?: Intl.NumberFormatOptions) => string;
 };
 
+type TimelineEntry = NonNullable<Order["timeline"]>[number];
+
+/** Steps that may be folded when the same user repeats them (TEC-1333). */
+const GROUPED_ACTIONS = new Set(["unit_assigned", "unit_unassigned"]);
+
+/** Fewer consecutive scans than this stay one row each. */
+export const UNIT_GROUP_MIN = 3;
+
+type GroupedEntry = {
+  entry: TimelineEntry;
+  units?: { count: number; first: string; last: string; lastAt: string };
+};
+
+/**
+ * TEC-1333: folds consecutive barcode scans of the same user, action and
+ * product (with a barcode) into one entry; runs shorter than UNIT_GROUP_MIN
+ * stay as they are.
+ */
+export function groupUnitSteps(timeline: TimelineEntry[]): GroupedEntry[] {
+  const out: GroupedEntry[] = [];
+  let i = 0;
+  while (i < timeline.length) {
+    const e = timeline[i];
+    let j = i + 1;
+    if (GROUPED_ACTIONS.has(e.action) && e.barcode) {
+      while (
+        j < timeline.length &&
+        timeline[j].action === e.action &&
+        timeline[j].barcode &&
+        (timeline[j].user?.uuid ?? null) === (e.user?.uuid ?? null) &&
+        (timeline[j].product ?? null) === (e.product ?? null)
+      ) {
+        j++;
+      }
+    }
+    if (j - i >= UNIT_GROUP_MIN) {
+      const last = timeline[j - 1];
+      out.push({
+        entry: e,
+        units: {
+          count: j - i,
+          first: e.barcode ?? "",
+          last: last.barcode ?? "",
+          lastAt: last.at,
+        },
+      });
+    } else {
+      for (let k = i; k < j; k++) out.push({ entry: timeline[k] });
+    }
+    i = j;
+  }
+  return out;
+}
+
 /** The order timeline as activity steps (TEC-1060). */
 export function orderTimelineSteps(
   order: Order,
@@ -59,7 +113,27 @@ export function orderTimelineSteps(
       detail: h.reason ?? undefined,
     }));
   }
-  return order.timeline.map((e, i) => {
+  return groupUnitSteps(order.timeline).map(({ entry: e, units }, i) => {
+    // TEC-1333: a run of barcode scans is one step: product, count and the
+    // first and last barcode.
+    if (units) {
+      return {
+        key: `${e.at}-${i}`,
+        at: units.lastAt,
+        user: e.user?.name ?? null,
+        label: orderActivityLabel(t, e.action),
+        detail: [
+          e.product,
+          t("orders.activity.units_grouped", {
+            count: format.number(units.count),
+            first: units.first,
+            last: units.last,
+          }),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      };
+    }
     const parts: string[] = [];
     if (e.product) parts.push(e.product);
     if (e.barcode) parts.push(e.barcode);
