@@ -35,12 +35,15 @@ const (
 	ImportErrMetersInvalid     = "STOCK_IMPORT_METERS_INVALID"
 	ImportErrMetersForbidden   = "STOCK_IMPORT_METERS_NOT_ALLOWED"
 	ImportErrLocationNotFound  = "STOCK_IMPORT_LOCATION_NOT_FOUND"
-	ImportErrDuplicateInFile   = "STOCK_IMPORT_DUPLICATE_IN_FILE"
-	ImportErrAlreadyInStock    = "STOCK_IMPORT_ALREADY_IN_STOCK"
-	ImportErrHeldByOtherOrg    = "STOCK_IMPORT_HELD_BY_OTHER_ORG"
-	ImportErrProductMismatch   = "STOCK_IMPORT_PRODUCT_MISMATCH"
-	ImportErrBarcodeTaken      = "STOCK_IMPORT_BARCODE_TAKEN"
-	ImportErrUndoUnitTouched   = "STOCK_IMPORT_UNDO_UNIT_TOUCHED"
+	// ImportErrLocationOtherWarehouse (TEC-1340): the location belongs to
+	// another warehouse than the one chosen for the import.
+	ImportErrLocationOtherWarehouse = "STOCK_IMPORT_LOCATION_OTHER_WAREHOUSE"
+	ImportErrDuplicateInFile        = "STOCK_IMPORT_DUPLICATE_IN_FILE"
+	ImportErrAlreadyInStock         = "STOCK_IMPORT_ALREADY_IN_STOCK"
+	ImportErrHeldByOtherOrg         = "STOCK_IMPORT_HELD_BY_OTHER_ORG"
+	ImportErrProductMismatch        = "STOCK_IMPORT_PRODUCT_MISMATCH"
+	ImportErrBarcodeTaken           = "STOCK_IMPORT_BARCODE_TAKEN"
+	ImportErrUndoUnitTouched        = "STOCK_IMPORT_UNDO_UNIT_TOUCHED"
 )
 
 // ImportErrorCodes lists every row error code (catalog parity test).
@@ -48,7 +51,7 @@ var ImportErrorCodes = []string{
 	ImportErrBarcodeRequired, ImportErrBarcodeTooLong, ImportErrSKURequired,
 	ImportErrProductNotFound, ImportErrProductInactive, ImportErrQuantityInvalid,
 	ImportErrQuantityForbidden, ImportErrMetersInvalid, ImportErrMetersForbidden,
-	ImportErrLocationNotFound, ImportErrDuplicateInFile, ImportErrAlreadyInStock,
+	ImportErrLocationNotFound, ImportErrLocationOtherWarehouse, ImportErrDuplicateInFile, ImportErrAlreadyInStock,
 	ImportErrHeldByOtherOrg, ImportErrProductMismatch, ImportErrBarcodeTaken,
 	ImportErrUndoUnitTouched,
 }
@@ -74,8 +77,9 @@ var importErrorField = map[string]string{
 	ImportErrProductInactive: "product_sku", ImportErrProductMismatch: "product_sku",
 	ImportErrQuantityInvalid: "quantity", ImportErrQuantityForbidden: "quantity",
 	ImportErrMetersInvalid: "meters", ImportErrMetersForbidden: "meters",
-	ImportErrLocationNotFound: "location_code", ImportErrDuplicateInFile: "barcode",
-	ImportErrAlreadyInStock: "barcode", ImportErrHeldByOtherOrg: "barcode",
+	ImportErrLocationNotFound: "location_code", ImportErrLocationOtherWarehouse: "location_code",
+	ImportErrDuplicateInFile: "barcode",
+	ImportErrAlreadyInStock:  "barcode", ImportErrHeldByOtherOrg: "barcode",
 	ImportErrBarcodeTaken: "barcode",
 }
 
