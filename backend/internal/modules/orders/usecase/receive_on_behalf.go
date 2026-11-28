@@ -16,6 +16,7 @@ import (
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/rbac"
+	"github.com/jackc/pgx/v5"
 )
 
 // MetaOnBehalfOfBuyer marks a received history row written by the seller
@@ -79,4 +80,63 @@ func historyOnBehalf(raw []byte) bool {
 	}
 	v, _ := m[MetaOnBehalfOfBuyer].(bool)
 	return v
+}
+
+// MetaAutoOnDelivery marks a received history row written by the system
+// when the distributor marked the order delivered (TEC-1334).
+const MetaAutoOnDelivery = "auto_on_delivery"
+
+// receivesOnDelivery reports whether o is received for the buyer as soon as
+// the seller marks it delivered (TEC-1334): the seller is a distributor and
+// the buyer a dealer. A dealer then holds the units (and can use them)
+// without opening the order and pressing "received"; the center's orders
+// keep the buyer's own receipt.
+func receivesOnDelivery(ctx context.Context, q *db.Queries, o db.Order) (bool, error) {
+	seller, err := q.GetOrganizationByID(ctx, o.SellerOrgID)
+	if err != nil {
+		return false, fmt.Errorf("orders: seller: %w", err)
+	}
+	if seller.Type != "distributor" {
+		return false, nil
+	}
+	buyer, err := q.GetOrganizationByID(ctx, o.BuyerOrgID)
+	if err != nil {
+		return false, fmt.Errorf("orders: buyer: %w", err)
+	}
+	return buyer.Type == "dealer", nil
+}
+
+// receiveOnDelivery moves a just delivered order on to received for the
+// buyer when receivesOnDelivery holds, in the same transaction: the
+// received movements put every shipped unit into the dealer's stock, the
+// cari row is booked and the history row carries on_behalf_of_buyer and
+// auto_on_delivery. Otherwise o is returned unchanged.
+func (s *Service) receiveOnDelivery(ctx context.Context, q *db.Queries, tx pgx.Tx, c Caller, o db.Order) (db.Order, error) {
+	ok, err := receivesOnDelivery(ctx, q, o)
+	if err != nil || !ok {
+		return o, err
+	}
+	meta, err := s.receive(ctx, q, tx, c, o, nil)
+	if err != nil {
+		return o, err
+	}
+	if o, err = q.UpdateOrderStatus(ctx, db.UpdateOrderStatusParams{ID: o.ID, Status: StatusReceived}); err != nil {
+		return o, err
+	}
+	meta[MetaOnBehalfOfBuyer] = true
+	meta[MetaAutoOnDelivery] = true
+	if err := s.receipts.OrderReceived(ctx, tx, q, o, actorOf(c)); err != nil {
+		return o, err
+	}
+	if err := s.history(ctx, q, o, StatusDelivered, StatusReceived, c, nil, meta); err != nil {
+		return o, err
+	}
+	notice, err := s.statusNotice(ctx, q, o, StatusReceived, c)
+	if err != nil {
+		return o, err
+	}
+	if err := s.emitWith(ctx, tx, eventFor(StatusReceived), o, StatusDelivered, c, notice); err != nil {
+		return o, err
+	}
+	return o, nil
 }
