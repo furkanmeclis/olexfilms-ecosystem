@@ -33,6 +33,12 @@ type AccountInput struct {
 	// default).
 	Phone string
 	Email string
+	// Password (TEC-1330) lets a new account sign in on the web with its
+	// e-mail and this password besides the phone code; it needs an e-mail
+	// and the password policy. Empty: phone sign-in only (a random,
+	// unknown password). It is ignored for an existing user, whose
+	// password is never changed here.
+	Password string
 }
 
 // TeamMemberInput adds a staff member to the caller's organization.
@@ -198,7 +204,7 @@ func (s *Service) CreateDealer(ctx context.Context, parentID int64, in DealerInp
 }
 
 // accountUser returns the user of the phone, or creates one (active, the
-// phone stored for OTP sign-in, a random password).
+// phone stored for OTP sign-in, the given password or a random one).
 func accountUser(ctx context.Context, q *db.Queries, in AccountInput, iso2 string) (db.User, bool, error) {
 	phone, err := normalizePhone(in.Phone, iso2)
 	if err != nil {
@@ -220,6 +226,14 @@ func accountUser(ctx context.Context, q *db.Queries, in AccountInput, iso2 strin
 		surname = "-"
 	}
 	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if in.Password != "" {
+		if email == "" {
+			return db.User{}, false, fmt.Errorf("%w: email is required with a password", ErrInvalidRequest)
+		}
+		if err := password.ValidatePassword(in.Password); err != nil {
+			return db.User{}, false, fmt.Errorf("%w: %v", ErrInvalidRequest, err)
+		}
+	}
 	if email != "" {
 		if _, err := mail.ParseAddress(email); err != nil {
 			return db.User{}, false, fmt.Errorf("%w: email is invalid", ErrInvalidRequest)
@@ -230,11 +244,15 @@ func accountUser(ctx context.Context, q *db.Queries, in AccountInput, iso2 strin
 			return db.User{}, false, err
 		}
 	}
-	raw := make([]byte, 32)
-	if _, err := rand.Read(raw); err != nil {
-		return db.User{}, false, err
+	secret := in.Password
+	if secret == "" {
+		raw := make([]byte, 32)
+		if _, err := rand.Read(raw); err != nil {
+			return db.User{}, false, err
+		}
+		secret = base64.RawURLEncoding.EncodeToString(raw)
 	}
-	hash, err := password.Hash(base64.RawURLEncoding.EncodeToString(raw))
+	hash, err := password.Hash(secret)
 	if err != nil {
 		return db.User{}, false, err
 	}

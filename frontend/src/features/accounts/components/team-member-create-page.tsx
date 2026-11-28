@@ -131,6 +131,16 @@ export function TeamMemberCreatePage({ slug }: { slug: string }) {
             ...(created.existing
               ? [t("organizations.accounts.existing_user")]
               : []),
+            // TEC-1330: web sign-in with the e-mail and the typed password.
+            ...(account.password
+              ? [
+                  created.existing
+                    ? t("organizations.accounts.password_kept")
+                    : t("organizations.accounts.password_sign_in", {
+                        email: account.email.trim(),
+                      }),
+                ]
+              : []),
           ]}
           onAnother={reset}
         />
@@ -145,6 +155,7 @@ export function TeamMemberCreatePage({ slug }: { slug: string }) {
             <CardContent>
               <AccountFields
                 idPrefix="member"
+                withPassword
                 value={account}
                 onChange={setAccount}
                 touched={touched}

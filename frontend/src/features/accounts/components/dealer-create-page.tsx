@@ -105,6 +105,16 @@ export function DealerCreatePage({ slug }: { slug: string }) {
             ...(created.owner.existing
               ? [t("organizations.accounts.existing_user")]
               : []),
+            // TEC-1330: web sign-in with the e-mail and the typed password.
+            ...(owner.password
+              ? [
+                  created.owner.existing
+                    ? t("organizations.accounts.password_kept")
+                    : t("organizations.accounts.password_sign_in", {
+                        email: owner.email.trim(),
+                      }),
+                ]
+              : []),
           ]}
           onAnother={reset}
         />
@@ -169,6 +179,7 @@ export function DealerCreatePage({ slug }: { slug: string }) {
             <CardContent>
               <AccountFields
                 idPrefix="owner"
+                withPassword
                 value={owner}
                 onChange={setOwner}
                 touched={touched}

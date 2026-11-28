@@ -40842,6 +40842,13 @@ components:
         surname: { type: string, maxLength: 100 }
         phone: { type: string, description: "E.164 or national form", example: "+905551112233" }
         email: { type: string, format: email }
+        password:
+          type: string
+          format: password
+          description: >-
+            Optional web sign-in password of a new account (TEC-1330): needs
+            email and the password policy (8+ characters, upper, lower, digit).
+            Ignored when the phone already belongs to a user.
 
     TenantMemberCreateRequest:
       allOf:
