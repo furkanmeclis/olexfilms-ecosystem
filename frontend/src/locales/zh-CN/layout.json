@@ -108,5 +108,6 @@
   "nav_team_new": "添加员工",
   "nav_dealer_new": "新经销商",
   "nav_dealer_pool": "待处理池",
-  "nav_dealers": "经销商"
+  "nav_dealers": "经销商",
+  "nav_dealers_list": "经销商列表"
 }

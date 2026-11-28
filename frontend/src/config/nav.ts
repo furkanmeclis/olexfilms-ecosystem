@@ -201,6 +201,29 @@ export function tenantNav(slug: string) {
         ],
       },
       {
+        // TEC-1328: dealers get their own group right under the tenant
+        // group (was inside Orders) for the center and distributor.
+        // TEC-1066: read-only dealer directory (address, phone, their
+        // orders); same gate as GET /v1/tenant/organizations
+        // (organizations.read).
+        id: "dealers",
+        labelKey: "layout.nav_dealers",
+        icon: Store,
+        defaultOpen: true,
+        permission: permissions.organizations.tenantRead,
+        orgTypes: ["center", "distributor"],
+        items: [
+          {
+            id: "dealers-list",
+            titleKey: "layout.nav_dealers_list",
+            href: routes.tenant.dealers.list(slug),
+            icon: Store,
+            permission: permissions.organizations.tenantRead,
+            orgTypes: ["center", "distributor"],
+          },
+        ],
+      },
+      {
         // TEC-181: the service wizard needs services.write plus reading the
         // customers and vehicles it picks from (same gates as the API).
         // TEC-183: the list needs services.read only.
@@ -450,17 +473,6 @@ export function tenantNav(slug: string) {
             // TEC-1024: the center opens orders for its dealers.
             orgTypes: ["center", "distributor", "dealer"],
             feature: "orders",
-          },
-          {
-            // TEC-1066: read-only dealer directory (address, phone, their
-            // orders) for the center and distributor; same gate as
-            // GET /v1/tenant/organizations (organizations.read).
-            id: "dealers-list",
-            titleKey: "layout.nav_dealers",
-            href: routes.tenant.dealers.list(slug),
-            icon: Store,
-            permission: permissions.organizations.tenantRead,
-            orgTypes: ["center", "distributor"],
           },
         ],
       },
