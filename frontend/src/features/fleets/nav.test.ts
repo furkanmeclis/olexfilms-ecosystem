@@ -5,12 +5,12 @@ import { Permission } from "@/config/permissions";
 import { routes } from "@/config/routes";
 import { visibleNavItems } from "@/features/nav-engine/lib/access";
 
-function visibleIds(granted: string[], features: string[]) {
+function visibleIds(granted: string[], features: string[], type = "center") {
   const access = {
     can: (p: string | string[]) =>
       (Array.isArray(p) ? p : [p]).every((x) => granted.includes(x)),
     canAny: (ps: string[]) => ps.some((x) => granted.includes(x)),
-    org: { type: "dealer", role: "owner", features },
+    org: { type, role: "owner", features },
   };
   return tenantNav("acme").groups.flatMap((group) =>
     visibleNavItems(group, access).map((item) => item.id),
@@ -29,6 +29,15 @@ describe("tenant nav: fleets (TEC-477)", () => {
       "fleets-list",
     );
     expect(visibleIds([], ["fleet"])).not.toContain("fleets-list");
+  });
+
+  // TEC-1331: fleets are a center menu.
+  it("hides the fleets menu from distributor and dealer users", () => {
+    for (const type of ["distributor", "dealer"]) {
+      expect(
+        visibleIds([Permission.FleetsRead], ["fleet"], type),
+      ).not.toContain("fleets-list");
+    }
   });
 
   it("links to the fleet list", () => {
