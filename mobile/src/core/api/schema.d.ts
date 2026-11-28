@@ -21977,6 +21977,8 @@ export interface components {
             days_remaining: number;
             product: {
                 name: string;
+                /** @description TEC-1342: stock code; the page merges warranties of the same stock code and period */
+                sku?: string;
             };
             /** @description Product category name (empty when none) */
             category: string;

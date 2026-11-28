@@ -98,6 +98,46 @@ export function sortWarranties(
   );
 }
 
+/** A warranty box of the public page: one or more merged warranties. */
+export type PublicWarrantyGroup = PublicServiceWarranty & {
+  /** How many warranties the box stands for (TEC-1342). */
+  count: number;
+};
+
+/**
+ * TEC-1342: warranties of the same stock code (the product name when the
+ * code is missing), status and period (same start and end day, i.e. the
+ * same duration) are shown as one box with a count; their applied parts
+ * are merged. The order of the input is kept.
+ */
+export function groupWarranties(
+  warranties: readonly PublicServiceWarranty[],
+): PublicWarrantyGroup[] {
+  const out: PublicWarrantyGroup[] = [];
+  const byKey = new Map<string, PublicWarrantyGroup>();
+  for (const w of warranties) {
+    const product = w.product.sku?.trim() || `name:${w.product.name}`;
+    const key = [
+      product,
+      w.status,
+      w.start_at.slice(0, 10),
+      w.end_at.slice(0, 10),
+    ].join("|");
+    const seen = byKey.get(key);
+    if (seen) {
+      seen.count += 1;
+      for (const part of w.parts) {
+        if (!seen.parts.includes(part)) seen.parts = [...seen.parts, part];
+      }
+      continue;
+    }
+    const group = { ...w, parts: [...w.parts], count: 1 };
+    byKey.set(key, group);
+    out.push(group);
+  }
+  return out;
+}
+
 /**
  * Looks a public code up. A malformed code is not_found without a request
  * (Go answers the same 404); 429 keeps Retry-After; anything else unexpected

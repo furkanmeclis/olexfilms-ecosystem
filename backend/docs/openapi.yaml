@@ -41095,6 +41095,7 @@ components:
           required: [name]
           properties:
             name: { type: string }
+            sku: { type: string, description: "TEC-1342: stock code; the page merges warranties of the same stock code and period" }
         category: { type: string, description: "Product category name (empty when none)" }
         parts:
           type: array

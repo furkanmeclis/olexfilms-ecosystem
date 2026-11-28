@@ -241,5 +241,6 @@
   "public.service_date": "Ημερομηνία υπηρεσίας",
   "public.package": "Πακέτο",
   "public.warranties": "Εφαρμοσμένα προϊόντα και εγγυήσεις",
-  "public.applied_parts": "Εφαρμοσμένα μέρη"
+  "public.applied_parts": "Εφαρμοσμένα μέρη",
+  "public.merged_count": "{{count}} τεμ."
 }

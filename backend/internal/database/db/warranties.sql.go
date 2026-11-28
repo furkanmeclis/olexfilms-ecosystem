@@ -1009,7 +1009,7 @@ func (q *Queries) IncrementVehicleTransferAttempts(ctx context.Context, id int64
 const listPublicServiceWarranties = `-- name: ListPublicServiceWarranties :many
 SELECT w.public_code, w.status, w.start_at, w.end_at,
        p.name AS product_name, COALESCE(pc.name, '')::text AS category_name,
-       si.applied_parts
+       si.applied_parts, p.sku AS product_sku
 FROM warranties w
 JOIN products p ON p.id = w.product_id
 LEFT JOIN product_categories pc ON pc.id = p.category_id
@@ -1031,6 +1031,7 @@ type ListPublicServiceWarrantiesRow struct {
 	ProductName  string             `json:"product_name"`
 	CategoryName string             `json:"category_name"`
 	AppliedParts []byte             `json:"applied_parts"`
+	ProductSku   string             `json:"product_sku"`
 }
 
 // TEC-1005: every warranty of a public service, whatever its status.
@@ -1051,6 +1052,7 @@ func (q *Queries) ListPublicServiceWarranties(ctx context.Context, arg ListPubli
 			&i.ProductName,
 			&i.CategoryName,
 			&i.AppliedParts,
+			&i.ProductSku,
 		); err != nil {
 			return nil, err
 		}
