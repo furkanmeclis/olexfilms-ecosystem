@@ -108,5 +108,6 @@
   "nav_team_new": "Добавяне на служител",
   "nav_dealer_new": "Нов дилър",
   "nav_dealer_pool": "Чакащ пул",
-  "nav_dealers": "Дилъри"
+  "nav_dealers": "Дилъри",
+  "nav_dealers_list": "Списък с дилъри"
 }

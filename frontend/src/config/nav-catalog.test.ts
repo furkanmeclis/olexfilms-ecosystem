@@ -53,7 +53,18 @@ describe("tenant nav: legacy order (TEC-1074)", () => {
   const ids = tenantNav("acme").groups.map((g) => g.id);
 
   it("puts services right after the home group", () => {
-    expect(ids.slice(0, 2)).toEqual(["tenant", "services"]);
+    // TEC-1328: the dealers group (center and distributor only) sits
+    // between the home group and services.
+    expect(ids.slice(0, 3)).toEqual(["tenant", "dealers", "services"]);
+  });
+
+  it("moves the dealer directory out of orders into its own group (TEC-1328)", () => {
+    const groups = tenantNav("acme").groups;
+    const dealers = groups.find((g) => g.id === "dealers");
+    const orders = groups.find((g) => g.id === "orders");
+    expect(dealers?.items.map((i) => i.id)).toEqual(["dealers-list"]);
+    expect(dealers?.orgTypes).toEqual(["center", "distributor"]);
+    expect(orders?.items.map((i) => i.id)).not.toContain("dealers-list");
   });
 
   it("keeps the service catalog with the catalog, below customers", () => {

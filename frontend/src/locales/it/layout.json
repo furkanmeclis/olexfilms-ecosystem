@@ -108,5 +108,6 @@
   "nav_team_new": "Aggiungi dipendente",
   "nav_dealer_new": "Nuovo rivenditore",
   "nav_dealer_pool": "Lista d'attesa",
-  "nav_dealers": "Rivenditori"
+  "nav_dealers": "Rivenditori",
+  "nav_dealers_list": "Elenco rivenditori"
 }
