@@ -15,9 +15,6 @@ export type VehicleValue = { brand: BrandChoice | null; model: ModelChoice | nul
 
 export const EMPTY_VEHICLE: VehicleValue = { brand: null, model: null, year: null };
 
-/** Oldest year offered when the model has no production start (legacy `/lookups/years`). */
-export const OLDEST_YEAR = 1975;
-
 /** A value with brand and model (what a vehicle record needs). */
 export function isComplete(v: VehicleValue | null | undefined): v is VehicleValue & { brand: BrandChoice; model: ModelChoice } {
   return Boolean(v?.brand && v.model);
@@ -55,28 +52,40 @@ export function pickBrand(v: VehicleValue, brand: BrandChoice): VehicleValue {
   return { brand, model: null, year: null };
 }
 
-/** Picking a model keeps the year when it is inside the model's production years. */
+/** Picking a model keeps a valid year (the year list no longer depends on the model, TEC-1335). */
 export function pickModel(v: VehicleValue, model: ModelChoice, now = new Date()): VehicleValue {
-  const keep = v.year != null && yearOptions(model, now).includes(v.year);
+  const keep = v.year != null && isValidYear(v.year, now);
   return { ...v, model, year: keep ? v.year : null };
 }
 
+/** First year of the year grid (TEC-1335: 2000–this year; older years are typed). */
+export const FIRST_LISTED_YEAR = 2000;
+
+/** Oldest year that can be typed by hand. */
+export const MIN_TYPED_YEAR = 1900;
+
 /**
- * Years offered for a model, newest first: its production span clamped to
- * next year at most; OLDEST_YEAR when the start is unknown. A reversed span
- * (bad catalog data) falls back to the full range instead of offering nothing.
+ * Years offered in the grid, newest first: this year down to
+ * FIRST_LISTED_YEAR for every model (TEC-1335). The model's catalog span is
+ * only shown as a hint; any other year is typed by hand.
  */
-export function yearOptions(model: Pick<ModelChoice, 'yearStart' | 'yearStop'> | null | undefined, now = new Date()): number[] {
-  const max = now.getFullYear() + 1;
-  let hi = Math.min(model?.yearStop ?? max, max);
-  let lo = Math.max(model?.yearStart ?? OLDEST_YEAR, 1900);
-  if (lo > hi) {
-    lo = OLDEST_YEAR;
-    hi = max;
-  }
+export function yearOptions(now = new Date()): number[] {
   const out: number[] = [];
-  for (let y = hi; y >= lo; y--) out.push(y);
+  for (let y = now.getFullYear(); y >= FIRST_LISTED_YEAR; y--) out.push(y);
   return out;
+}
+
+/** A year that can be stored: MIN_TYPED_YEAR … next year. */
+export function isValidYear(year: number, now = new Date()): boolean {
+  return Number.isInteger(year) && year >= MIN_TYPED_YEAR && year <= now.getFullYear() + 1;
+}
+
+/** Typed year text → year, or null when it is not a valid four-digit year. */
+export function parseTypedYear(text: string, now = new Date()): number | null {
+  const v = text.trim();
+  if (!/^\d{4}$/.test(v)) return null;
+  const y = Number(v);
+  return isValidYear(y, now) ? y : null;
 }
 
 /** "2015–2020", "2015–" or "" for a model's production span. */
