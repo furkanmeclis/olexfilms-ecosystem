@@ -31072,6 +31072,8 @@ export interface components {
             complete: boolean;
             include_unlocated: boolean;
             suggestions: components["schemas"]["OrderSuggestion"][];
+            /** @description TEC-1338: other open rolls that alone cover the missing meters of a meter line (at most 10), each as it would be applied; the warehouse may apply one of them instead of the single suggestion. Empty for pieces, fixed barcodes and multi-roll suggestions. */
+            alternatives: components["schemas"]["OrderSuggestion"][];
         };
         EnvelopeOrderSuggestions: {
             /** @enum {boolean} */

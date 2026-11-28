@@ -13,6 +13,7 @@ import {
 import { useRef, useState, type ReactNode } from "react";
 import { toast } from "@/lib/toast";
 
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,7 +71,7 @@ export function SuggestDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { t } = useLocale();
+  const { t, format } = useLocale();
   const store = useStoreOrder();
   const [unlocated, setUnlocated] = useState(false);
   const roll = isRoll(item.product.unit_type) || item.sale_measure === "meter";
@@ -80,7 +81,13 @@ export function SuggestDialog({
     enabled: open,
     staleTime: 0,
   });
-  const rows = query.data?.suggestions ?? [];
+  // TEC-1338: the warehouse may take another roll that covers the line.
+  const [picked, setPicked] = useState<string | null>(null);
+  const suggested = query.data?.suggestions ?? [];
+  const alternatives = query.data?.alternatives ?? [];
+  const pickedAlt = alternatives.find((a) => a.unit_uuid === picked);
+  const rows = pickedAlt ? [pickedAlt] : suggested;
+  const options = suggested.length === 1 ? [...suggested, ...alternatives] : [];
   const apply = useMutation({
     mutationFn: () =>
       ordersService.applySuggestions(order.uuid, item.uuid, rows),
@@ -106,7 +113,10 @@ export function SuggestDialog({
           <Checkbox
             id={`unlocated-${item.uuid}`}
             checked={unlocated}
-            onCheckedChange={(v) => setUnlocated(v === true)}
+            onCheckedChange={(v) => {
+              setUnlocated(v === true);
+              setPicked(null);
+            }}
             data-testid="suggest-unlocated"
           />
           <Label htmlFor={`unlocated-${item.uuid}`} className="text-sm">
@@ -184,6 +194,63 @@ export function SuggestDialog({
             ))}
           </ul>
         )}
+        {alternatives.length > 0 ? (
+          <div className="space-y-2" data-testid="suggest-alternatives">
+            <p className="text-sm font-medium">
+              {t("orders.suggest.alternatives", {
+                count: format.number(alternatives.length),
+              })}
+            </p>
+            <ul className="max-h-56 divide-y overflow-y-auto rounded border text-sm">
+              {options.map((o, i) => {
+                const on = (picked ?? suggested[0]?.unit_uuid) === o.unit_uuid;
+                return (
+                  <li key={o.unit_uuid}>
+                    <button
+                      type="button"
+                      className={cn(
+                        "hover:bg-muted flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 text-start",
+                        on && "bg-primary/10",
+                      )}
+                      aria-pressed={on}
+                      data-testid="suggest-alternative"
+                      onClick={() => setPicked(i === 0 ? null : o.unit_uuid)}
+                    >
+                      <span className="font-mono text-xs" dir="ltr">
+                        {o.barcode}
+                      </span>
+                      <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                        <MapPin className="size-3" />
+                        {o.location_code ? (
+                          <span dir="ltr">{o.location_code}</span>
+                        ) : (
+                          t("orders.picking.no_location")
+                        )}
+                      </span>
+                      <span className="text-muted-foreground text-xs tabular-nums">
+                        {o.remaining_meters
+                          ? t("orders.suggest.roll_left", {
+                              meters: format.number(
+                                Number(o.remaining_meters),
+                                {
+                                  maximumFractionDigits: 2,
+                                },
+                              ),
+                            })
+                          : null}
+                      </span>
+                      {i === 0 ? (
+                        <Badge variant="secondary">
+                          {t("orders.suggest.recommended")}
+                        </Badge>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
         {query.data ? (
           <p className="text-sm" data-testid="suggest-coverage">
             {t("orders.suggest.coverage", {

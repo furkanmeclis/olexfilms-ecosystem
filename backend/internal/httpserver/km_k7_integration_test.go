@@ -151,9 +151,26 @@ func TestIntegrationKutuMetreK7WholeRoll(t *testing.T) {
 	}
 	// The roll cut cleanly (5 m → 3 m + 2 m) is suggested before the roll
 	// that would go whole.
-	if s := suggest(o1); !strings.Contains(s, roll5.Barcode) || strings.Contains(s, roll35.Barcode) ||
+	s1 := suggest(o1)
+	var sv struct {
+		Suggestions  []json.RawMessage `json:"suggestions"`
+		Alternatives []json.RawMessage `json:"alternatives"`
+	}
+	if err := json.Unmarshal([]byte(s1), &sv); err != nil {
+		t.Fatal(err)
+	}
+	if len(sv.Suggestions) != 1 {
+		t.Fatalf("suggestion = %s", s1)
+	}
+	if s := string(sv.Suggestions[0]); !strings.Contains(s, roll5.Barcode) || strings.Contains(s, roll35.Barcode) ||
 		!strings.Contains(s, `"excess_meters":null`) {
-		t.Fatalf("suggestion = %s", s)
+		t.Fatalf("suggestion = %s", s1)
+	}
+	// TEC-1338: the roll that would go whole is offered as an alternative,
+	// with its free excess.
+	if len(sv.Alternatives) != 1 || !strings.Contains(string(sv.Alternatives[0]), roll35.Barcode) ||
+		!strings.Contains(string(sv.Alternatives[0]), `"excess_meters":"0.50"`) {
+		t.Fatalf("alternatives = %s", s1)
 	}
 	p := preview(o1, roll35.Barcode)
 	if p.ClosedBox || !p.Whole || p.SourceMeters != "3.50" || p.CutMeters != "3.50" || p.RemainingMeters != "0.00" ||
