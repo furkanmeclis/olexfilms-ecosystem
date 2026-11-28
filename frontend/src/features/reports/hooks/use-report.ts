@@ -10,6 +10,7 @@ import {
 } from "@/features/reports/services/reports.service";
 import { useActiveOrganization } from "@/hooks/use-active-organization";
 import { ApiError } from "@/lib/api/errors";
+import { useLocale } from "@/providers/locale-provider";
 
 /**
  * A report the caller cannot open (403: permission, reach or module off;
@@ -30,8 +31,12 @@ export function useReport(
   options: { enabled?: boolean } = {},
 ) {
   const org = useActiveOrganization(slug);
+  const { locale } = useLocale();
   const orgKey = org?.uuid ?? slug;
-  const q = reportQueryFor(key, query);
+  // TEC-1339: card titles, series and column labels come from the server
+  // in the UI language; the locale is sent and keys the cache, so a
+  // language switch never shows the previous language's labels.
+  const q = { ...reportQueryFor(key, query), locale };
   return useQuery({
     queryKey: reportsKeys.report(orgKey, key, q),
     queryFn: () => reportsService.report(key, q),
@@ -45,9 +50,10 @@ export function useReport(
 /** The report catalog (keys open to the caller). */
 export function useReportCatalog(slug: string) {
   const org = useActiveOrganization(slug);
+  const { locale } = useLocale();
   return useQuery({
-    queryKey: reportsKeys.catalog(org?.uuid ?? slug),
-    queryFn: () => reportsService.catalog(),
+    queryKey: [...reportsKeys.catalog(org?.uuid ?? slug), locale],
+    queryFn: () => reportsService.catalog(locale),
     staleTime: 5 * 60_000,
   });
 }

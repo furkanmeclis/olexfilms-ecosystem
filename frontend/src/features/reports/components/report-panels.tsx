@@ -273,7 +273,7 @@ export function ReportGrid({
   height?: number;
   toolbar?: ReactNode;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   // Stable props: the grid recomputes its model when they change.
   const columns = useMemo(
     () => reportGridColumns({ columns: env.columns }),
@@ -298,7 +298,12 @@ export function ReportGrid({
       toolbar={toolbar}
       emptyText={t("reports.panel.empty")}
       onServerExport={(format) =>
-        exportReport(env.report, query, format, t("reports.export_error"))
+        exportReport(
+          env.report,
+          { ...query, locale },
+          format,
+          t("reports.export_error"),
+        )
       }
     />
   );
