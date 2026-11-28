@@ -31,9 +31,19 @@ describe("tenant nav: appointments (TEC-326)", () => {
   });
 
   it("shows the calendar with appointments.read and the module", () => {
-    expect(visibleIds([Permission.AppointmentsRead])).toContain(
-      "appointments-calendar",
-    );
+    expect(
+      visibleIds([Permission.AppointmentsRead], ["appointments"], "center"),
+    ).toContain("appointments-calendar");
+  });
+
+  // TEC-1331: appointments are a center menu; distributor and dealer menus
+  // stay simple.
+  it("hides appointments from distributor and dealer users", () => {
+    for (const type of ["distributor", "dealer"]) {
+      expect(
+        visibleIds([Permission.AppointmentsRead], ["appointments"], type),
+      ).not.toContain("appointments-calendar");
+    }
   });
 
   it("has no menu without the permission or the module", () => {
@@ -47,17 +57,14 @@ describe("tenant nav: appointments (TEC-326)", () => {
 });
 
 describe("tenant nav: network occupancy (TEC-328)", () => {
-  it("shows occupancy to center and distributor users", () => {
-    for (const type of ["center", "distributor"]) {
+  it("shows occupancy to center users only (TEC-1331)", () => {
+    expect(
+      visibleIds([Permission.AppointmentsRead], ["appointments"], "center"),
+    ).toContain("appointments-occupancy");
+    for (const type of ["distributor", "dealer"]) {
       expect(
         visibleIds([Permission.AppointmentsRead], ["appointments"], type),
-      ).toContain("appointments-occupancy");
+      ).not.toContain("appointments-occupancy");
     }
-  });
-
-  it("hides occupancy from dealer users", () => {
-    const ids = visibleIds([Permission.AppointmentsRead]);
-    expect(ids).toContain("appointments-calendar");
-    expect(ids).not.toContain("appointments-occupancy");
   });
 });

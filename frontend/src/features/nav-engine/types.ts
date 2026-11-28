@@ -79,6 +79,12 @@ export type NavItemDef = {
   /** Shown only when the active organization has one of these types. */
   orgTypes?: NavOrgType[];
   /**
+   * TEC-1331: listed in the menu (and the command palette) only for these
+   * organization types; unlike orgTypes the route guard ignores it, so the
+   * page stays reachable by its link.
+   */
+  menuOrgTypes?: NavOrgType[];
+  /**
    * The route guard ties only this exact href to the entry; deeper pages
    * (details reached from links elsewhere) are not gated by it (TEC-866).
    */
@@ -106,6 +112,8 @@ export type NavGroupDef = {
   permission?: string | string[];
   anyPermission?: string[];
   orgTypes?: NavOrgType[];
+  /** TEC-1331: menu-only org type filter (see NavItemDef.menuOrgTypes). */
+  menuOrgTypes?: NavOrgType[];
   orgRoles?: string[];
   feature?: string;
   items: NavItemDef[];

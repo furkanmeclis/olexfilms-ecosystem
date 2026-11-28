@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { tenantNav } from "@/config/nav";
 import { Permission } from "@/config/permissions";
+import { shellNav, shellNavCatalogs } from "@/config/shell-nav";
+import { routes } from "@/config/routes";
 import { visibleNavItems } from "@/features/nav-engine/lib/access";
+import { navRouteAccess } from "@/features/nav-engine/lib/route-access";
 
 function catalogLabels(orgType: string) {
   const access = {
@@ -74,5 +77,73 @@ describe("tenant nav: legacy order (TEC-1074)", () => {
     );
     expect(catalog).toBeGreaterThan(ids.indexOf("customers"));
     expect(catalog).toBeGreaterThan(ids.indexOf("orders"));
+  });
+});
+
+describe("distributor and dealer menus (TEC-1331)", () => {
+  const HIDDEN = [
+    "warranty-claims-list",
+    "warranty-claim-reports",
+    "fleets-list",
+    "appointments-calendar",
+    "appointments-occupancy",
+    "stock-forecast",
+    "catalog-price-discipline",
+    "service-catalog",
+    "service-subscriptions",
+  ];
+  const ids = (type: string) => {
+    const access = {
+      can: () => true,
+      canAny: () => true,
+      org: {
+        type,
+        role: "owner",
+        features: [
+          "services",
+          "warranty_claims",
+          "fleet",
+          "appointments",
+          "stock_forecast",
+          "catalog",
+          "service_catalog",
+        ],
+      },
+    };
+    return tenantNav("acme").groups.flatMap((group) =>
+      visibleNavItems(group, access).map((item) => item.id),
+    );
+  };
+
+  it.each(["distributor", "dealer"])("hides the listed entries for %s", (t) => {
+    const visible = ids(t);
+    for (const id of HIDDEN) expect(visible).not.toContain(id);
+  });
+
+  it.each(["distributor", "dealer"])(
+    "leaves the pages reachable by link for %s",
+    (t) => {
+      const access = {
+        can: () => true,
+        canAny: () => true,
+        org: { type: t, role: "owner", features: [] },
+      };
+      const catalogs = shellNavCatalogs(shellNav("tenant", "acme"));
+      for (const path of [
+        routes.tenant.fleets.list("acme"),
+        routes.tenant.appointments.calendar("acme"),
+        routes.tenant.stockForecast.list("acme"),
+        routes.tenant.warrantyClaims.list("acme"),
+      ]) {
+        expect(navRouteAccess(path, catalogs, access, "/t/acme")).toBe(
+          "allowed",
+        );
+      }
+    },
+  );
+
+  it("keeps them for the center", () => {
+    const visible = ids("center");
+    for (const id of HIDDEN) expect(visible).toContain(id);
   });
 });

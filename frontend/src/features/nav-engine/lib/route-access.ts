@@ -73,9 +73,15 @@ export function navRouteAccess(
   const matches = matchNavEntries(pathname, catalogs, homeHref);
   if (!matches.length) return "allowed";
 
-  const ignoreFeature = <T extends { feature?: string }>(entry: T) => ({
+  // TEC-1331: a menu-only type filter does not close the page either.
+  const ignoreFeature = <
+    T extends { feature?: string; menuOrgTypes?: unknown },
+  >(
+    entry: T,
+  ) => ({
     ...entry,
     feature: undefined,
+    menuOrgTypes: undefined,
   });
   const visible = ({ group, item }: NavRouteMatch) =>
     isNavEntryVisible(ignoreFeature(group), access) &&
