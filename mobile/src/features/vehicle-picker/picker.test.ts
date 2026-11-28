@@ -17,6 +17,7 @@ import {
   startStep,
   vehicleTitle,
   withSortFallback,
+  parseTypedYear,
   yearOptions,
   yearSpan,
   type VehicleValue,
@@ -61,25 +62,26 @@ describe('vehicle picker value', () => {
     assert.deepEqual(pickBrand(full, { ...bmw }), full);
   });
 
-  it('keeps the year only inside the new model span', () => {
+  it('keeps a valid year whatever the new model span (TEC-1335)', () => {
     assert.equal(pickModel(full, { uuid: 'm2', name: 'X1', yearStart: 2014, yearStop: 2022 }, NOW).year, 2015);
-    assert.equal(pickModel(full, { uuid: 'm3', name: 'i3', yearStart: 2016, yearStop: null }, NOW).year, null);
+    assert.equal(pickModel(full, { uuid: 'm3', name: 'i3', yearStart: 2016, yearStop: null }, NOW).year, 2015);
   });
 });
 
 describe('yearOptions', () => {
-  it('lists the production span newest first', () => {
-    assert.deepEqual(yearOptions({ yearStart: 2017, yearStop: 2019 }, NOW), [2019, 2018, 2017]);
+  it('lists this year down to 2000 for every model (TEC-1335)', () => {
+    const ys = yearOptions(NOW);
+    assert.equal(ys[0], NOW.getFullYear());
+    assert.equal(ys.at(-1), 2000);
+    assert.equal(ys.length, NOW.getFullYear() - 2000 + 1);
   });
-  it('clamps an open or future end to next year', () => {
-    assert.equal(yearOptions({ yearStart: 2024, yearStop: null }, NOW)[0], 2027);
-    assert.equal(yearOptions({ yearStart: 2024, yearStop: 2040 }, NOW)[0], 2027);
-  });
-  it('falls back to the full range without a start or with a reversed span', () => {
-    const all = yearOptions(null, NOW);
-    assert.equal(all[0], 2027);
-    assert.equal(all.at(-1), 1975);
-    assert.deepEqual(yearOptions({ yearStart: 2030, yearStop: 2031 }, NOW), all);
+  it('parses a typed year between 1900 and next year', () => {
+    assert.equal(parseTypedYear('1998', NOW), 1998);
+    assert.equal(parseTypedYear(' 2027 ', NOW), 2027);
+    assert.equal(parseTypedYear('1899', NOW), null);
+    assert.equal(parseTypedYear(String(NOW.getFullYear() + 2), NOW), null);
+    assert.equal(parseTypedYear('98', NOW), null);
+    assert.equal(parseTypedYear('abcd', NOW), null);
   });
   it('formats the span', () => {
     assert.equal(yearSpan(2015, 2020), '2015–2020');

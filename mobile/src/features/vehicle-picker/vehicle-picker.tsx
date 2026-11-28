@@ -11,8 +11,10 @@ import type { components } from '@/core/api/schema';
 import { BrandMark } from '@/features/customer-space/home-parts';
 import { useDebounced } from '@/features/services/lib';
 import { errorText, SearchField } from '@/features/services/ui';
+import { Button } from '@/ui/button';
 import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
+import { Input } from '@/ui/input';
 import { Skeleton } from '@/ui/skeleton';
 import { Text } from '@/ui/text';
 
@@ -23,7 +25,9 @@ import {
   catalogQuery,
   EMPTY_VEHICLE,
   frequentList,
+  MIN_TYPED_YEAR,
   type ModelChoice,
+  parseTypedYear,
   pickBrand,
   pickModel,
   PICKER_STEPS,
@@ -475,10 +479,22 @@ function YearStep({
   const { t } = useTranslation('common');
   const span = yearSpan(model.yearStart, model.yearStop);
   const years = useMemo(() => {
-    const ys = yearOptions(model);
-    // Keep an existing year that lies outside the catalog span (edited vehicle).
+    // TEC-1335: always this year down to 2000; the catalog span is a hint only.
+    const ys = yearOptions();
+    // Keep an existing year that lies outside the grid (edited vehicle, typed year).
     return selected != null && !ys.includes(selected) ? [selected, ...ys] : ys;
-  }, [model, selected]);
+  }, [selected]);
+  const [typed, setTyped] = useState('');
+  const [typedError, setTypedError] = useState(false);
+  const submitTyped = () => {
+    const y = parseTypedYear(typed);
+    if (y == null) {
+      setTypedError(true);
+      return;
+    }
+    setTypedError(false);
+    onPick(y);
+  };
 
   return (
     <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4 pt-1" contentContainerStyle={{ paddingBottom: bottom + 24 }}>
@@ -508,6 +524,22 @@ function YearStep({
           );
         })}
       </View>
+      <Input
+        label={t('vehicle_picker.year_manual_label')}
+        placeholder={t('vehicle_picker.year_manual_placeholder', { year: 1998 })}
+        value={typed}
+        onChangeText={(v) => {
+          setTyped(v.replace(/\D/g, '').slice(0, 4));
+          setTypedError(false);
+        }}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={4}
+        returnKeyType="done"
+        onSubmitEditing={submitTyped}
+        error={typedError ? t('vehicle_picker.year_manual_invalid', { min: MIN_TYPED_YEAR, max: new Date().getFullYear() + 1 }) : undefined}
+        trailing={<Button variant="outline" title={t('vehicle_picker.year_manual_apply')} disabled={typed.length !== 4} onPress={submitTyped} />}
+      />
       <Pressable
         accessibilityRole="button"
         onPress={() => onPick(null)}
