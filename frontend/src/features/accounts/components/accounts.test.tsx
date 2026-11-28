@@ -125,4 +125,48 @@ describe("dealer form", () => {
       "Demo Bayi",
     );
   });
+
+  it("sends an optional web password with the e-mail (TEC-1330)", async () => {
+    api.createDealer.mockResolvedValue({
+      organization: { name: "Tahran Bayi" },
+      owner: { name: "Ahmad", phone: "+989123456789", existing: false },
+    });
+    await render(m, <DealerCreatePage slug="olex" />);
+    await fill(q("#dealer-name"), "Tahran Bayi");
+    await fill(q("#owner-name"), "Ahmad");
+    await fill(q("#owner-phone"), "09123456789");
+    await fill(q("#owner-password"), "Gizli1234");
+    await submit(q("form"));
+    // A password without an e-mail is refused before the request.
+    expect(api.createDealer).not.toHaveBeenCalled();
+    expect(m.container.textContent).toContain(
+      "organizations.accounts.errors.email_required_for_password",
+    );
+    await fill(q("#owner-email"), "ahmad@example.com");
+    await submit(q("form"));
+    expect(api.createDealer).toHaveBeenCalledWith({
+      name: "Tahran Bayi",
+      owner: {
+        name: "Ahmad",
+        phone: "09123456789",
+        email: "ahmad@example.com",
+        password: "Gizli1234",
+      },
+    });
+    expect(q('[data-testid="account-created"]')?.textContent).toContain(
+      "organizations.accounts.password_sign_in",
+    );
+  });
+
+  it("refuses a weak web password (TEC-1330)", async () => {
+    await render(m, <DealerCreatePage slug="olex" />);
+    await fill(q("#dealer-name"), "Bayi");
+    await fill(q("#owner-name"), "Ali");
+    await fill(q("#owner-phone"), "05550000000");
+    await fill(q("#owner-email"), "ali@example.com");
+    await fill(q("#owner-password"), "kisa");
+    await submit(q("form"));
+    expect(api.createDealer).not.toHaveBeenCalled();
+    expect(m.container.textContent).toContain("auth.validation.password_min");
+  });
 });

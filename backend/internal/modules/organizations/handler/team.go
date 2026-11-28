@@ -16,10 +16,12 @@ type accountBody struct {
 	Surname string `json:"surname"`
 	Phone   string `json:"phone"`
 	Email   string `json:"email"`
+	// Password (TEC-1330): optional web sign-in password of a new account.
+	Password string `json:"password"`
 }
 
 func (b accountBody) input() orgusecase.AccountInput {
-	return orgusecase.AccountInput{Name: b.Name, Surname: b.Surname, Phone: b.Phone, Email: b.Email}
+	return orgusecase.AccountInput{Name: b.Name, Surname: b.Surname, Phone: b.Phone, Email: b.Email, Password: b.Password}
 }
 
 // TenantCreateMember adds a staff member (phone-first account) to the

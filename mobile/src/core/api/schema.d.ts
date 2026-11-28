@@ -21774,6 +21774,11 @@ export interface components {
             phone: string;
             /** Format: email */
             email?: string;
+            /**
+             * Format: password
+             * @description Optional web sign-in password of a new account (TEC-1330): needs email and the password policy (8+ characters, upper, lower, digit). Ignored when the phone already belongs to a user.
+             */
+            password?: string;
         };
         TenantMemberCreateRequest: components["schemas"]["TenantAccountInput"] & {
             /**
