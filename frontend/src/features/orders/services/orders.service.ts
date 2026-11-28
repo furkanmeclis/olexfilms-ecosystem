@@ -132,6 +132,36 @@ export const ordersService = {
         .map((o) => ({ uuid: o.uuid, name: o.name }))
     );
   },
+  /**
+   * TEC-1336: buyers the center may order for — its dealers (as
+   * listChildDealers) and the active distributors directly under it.
+   */
+  async listCenterOrderBuyers(
+    centerUuid: string,
+    q: string,
+  ): Promise<(ScopeOrganization & { type: "dealer" | "distributor" })[]> {
+    const [dealers, distributors] = await Promise.all([
+      this.listChildDealers(centerUuid, q),
+      platformRequest<{
+        items: (ScopeOrganization & {
+          status?: string;
+          parent?: { uuid: string } | null;
+        })[];
+      }>("GET", "/v1/tenant/organizations", {
+        query: { type: "distributor", limit: 200, ...(q ? { q } : {}) },
+      }),
+    ]);
+    return [
+      ...(distributors.items ?? [])
+        .filter((o) => o.parent?.uuid === centerUuid && o.status === "active")
+        .map((o) => ({
+          uuid: o.uuid,
+          name: o.name,
+          type: "distributor" as const,
+        })),
+      ...dealers.map((o) => ({ ...o, type: "dealer" as const })),
+    ];
+  },
   create(body: OrderCreateInput) {
     return platformRequest<Order>("POST", "/v1/orders", { body });
   },
@@ -425,6 +455,8 @@ export const orderKeys = {
   list: (params: OrderListQuery) => ["orders", "list", params] as const,
   detail: (uuid: string) => ["orders", "detail", uuid] as const,
   organizations: ["orders", "organizations"] as const,
+  centerOrderBuyers: (center: string, q: string) =>
+    ["orders", "center-order-buyers", center, q] as const,
   childDealers: (center: string, q: string) =>
     ["orders", "child-dealers", center, q] as const,
   products: (q: string) => ["orders", "products", q] as const,

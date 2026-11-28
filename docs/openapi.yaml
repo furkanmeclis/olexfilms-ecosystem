@@ -27944,8 +27944,9 @@ paths:
 
 
         TEC-1024: with `buyer_org_uuid` the active organization must be the
-        center (otherwise 403) and the buyer an active dealer directly under
-        it in the same brand (otherwise 400 on `buyer_org_uuid`). The order
+        center (otherwise 403) and the buyer an active dealer (or, TEC-1336,
+        an active distributor) directly under it in the same brand
+        (otherwise 400 on `buyer_org_uuid`). The order
         is opened by the center as seller and starts `approved` (prices
         locked, rate frozen, `created_by_seller` true), so the warehouse flow
         (preparing -> unit assignment -> ready -> shipped -> received)
@@ -28010,7 +28011,8 @@ paths:
         with pricing.purchase.read: only the discounted `unit_price`, never
         the list price or the discount rate. With `buyer_org_uuid` the
         active organization must be the center (403) and the buyer an active
-        dealer directly under it (400); prices are shown with
+        dealer or distributor (TEC-1336) directly under it (400); prices are
+        shown with
         pricing.sale.read, including `list_unit_price`, the default
         `discount_pct` and the agreed rates. `try_rate` is the current rate
         from the order currency to TRY (null without one); the order freezes
@@ -53077,7 +53079,8 @@ components:
           format: uuid
           description: >-
             TEC-1024: the center opens an approved order for this active
-            dealer directly under it. Only for a center (403 otherwise).
+            dealer (TEC-1336: or distributor) directly under it. Only for a
+            center (403 otherwise).
         seller_warehouse_uuid:
           type: string
           format: uuid

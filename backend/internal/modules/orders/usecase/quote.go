@@ -94,7 +94,7 @@ func (s *Service) Quote(ctx context.Context, c Caller, in QuoteInput) (QuoteView
 		if err != nil {
 			return QuoteView{}, fmt.Errorf("orders: buyer: %w", err)
 		}
-		if buyer.Type != OrgDealer || buyer.BrandID != active.BrandID {
+		if !centerBuyerType(buyer.Type) || buyer.BrandID != active.BrandID {
 			return QuoteView{}, errNotChildDealer()
 		}
 		sup, err := s.supplier(ctx, q, buyer)

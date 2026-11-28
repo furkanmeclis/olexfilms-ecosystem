@@ -231,14 +231,19 @@ export function CenterOrderForm({
   const loadDealers = useCallback(
     async (q: string): Promise<ComboboxOption[]> => {
       const items = await qc.fetchQuery({
-        queryKey: orderKeys.childDealers(centerUuid, q),
-        queryFn: () => ordersService.listChildDealers(centerUuid, q),
+        queryKey: orderKeys.centerOrderBuyers(centerUuid, q),
+        // TEC-1336: the center's distributors are buyers too.
+        queryFn: () => ordersService.listCenterOrderBuyers(centerUuid, q),
         staleTime: 30_000,
       });
-      for (const o of items) names.current.set(o.uuid, o.name);
-      return items.map((o) => ({ value: o.uuid, label: o.name }));
+      const label = (o: (typeof items)[number]) =>
+        o.type === "distributor"
+          ? `${o.name} · ${t("orders.center_form.distributor_tag")}`
+          : o.name;
+      for (const o of items) names.current.set(o.uuid, label(o));
+      return items.map((o) => ({ value: o.uuid, label: label(o) }));
     },
-    [centerUuid, qc],
+    [centerUuid, qc, t],
   );
 
   const create = useMutation({
