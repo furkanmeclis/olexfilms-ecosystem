@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   quote: vi.fn(),
   listChildDealers: vi.fn(),
   listChildBuyers: vi.fn(),
+  listCenterOrderBuyers: vi.fn(),
   getDiscount: vi.fn(),
   setDiscount: vi.fn(),
 }));
