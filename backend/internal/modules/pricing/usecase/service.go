@@ -105,7 +105,7 @@ func NormalizePrice(field, raw string) (string, error) {
 
 // Price sources of the effective purchase price.
 const (
-	SourceList        = "list"        // center list price (sale to distributors and to dealers under the center)
+	SourceList        = "list"        // center list price (sale to distributors, to dealers under the center and the default of a dealer under a distributor, TEC-1332)
 	SourceOverride    = "override"    // distributor-specific price set by the center
 	SourceDistributor = "distributor" // the parent distributor's dealer price
 	SourceOwn         = "own"         // the center's own purchase price
@@ -327,8 +327,11 @@ func (s *Service) distributorPrices(ctx context.Context, v Viewer, ids []int64, 
 
 // Dealer: only its purchase price, i.e. the dealer price of its parent
 // distributor (K8), or for a dealer directly under the center (Türkiye,
-// TEC-1003) the center's sale price. A dealer without such a parent sees no
-// price.
+// TEC-1003) the center's sale price. A product its distributor has no dealer
+// price for in a currency falls back to the center's list price, so the
+// default price runs down the whole chain (TEC-1332); a distributor's own
+// special price never reaches its dealers. A dealer without such a parent
+// sees no price.
 func (s *Service) dealerPrices(ctx context.Context, v Viewer, ids []int64, at func(int64, string) *EffectivePrice) error {
 	if !v.PurchaseRead {
 		return nil
@@ -343,29 +346,29 @@ func (s *Service) dealerPrices(ctx context.Context, v Viewer, ids []int64, at fu
 	if parent.BrandID != v.BrandID {
 		return nil
 	}
+	if parent.Type != OrgCenter && parent.Type != OrgDistributor {
+		return nil
+	}
+	rows, err := s.q.ListProductPricesForProducts(ctx, db.ListProductPricesForProductsParams{BrandID: v.BrandID, ProductIds: ids})
+	if err != nil {
+		return fmt.Errorf("list prices: %w", err)
+	}
+	for _, r := range rows {
+		if p := numericText(r.SaleToDistributorPrice); p != nil {
+			e := at(r.ProductID, r.Currency)
+			e.PurchasePrice, e.PurchasePriceSource = p, SourceList
+		}
+	}
 	if parent.Type == OrgCenter {
-		rows, err := s.q.ListProductPricesForProducts(ctx, db.ListProductPricesForProductsParams{BrandID: v.BrandID, ProductIds: ids})
-		if err != nil {
-			return fmt.Errorf("list prices: %w", err)
-		}
-		for _, r := range rows {
-			if p := numericText(r.SaleToDistributorPrice); p != nil {
-				e := at(r.ProductID, r.Currency)
-				e.PurchasePrice, e.PurchasePriceSource = p, SourceList
-			}
-		}
 		return nil
 	}
-	if parent.Type != OrgDistributor {
-		return nil
-	}
-	rows, err := s.q.ListDealerPricesForProducts(ctx, db.ListDealerPricesForProductsParams{
+	dealerRows, err := s.q.ListDealerPricesForProducts(ctx, db.ListDealerPricesForProductsParams{
 		BrandID: v.BrandID, DistributorOrgID: parent.ID, ProductIds: ids,
 	})
 	if err != nil {
 		return fmt.Errorf("list dealer prices: %w", err)
 	}
-	for _, r := range rows {
+	for _, r := range dealerRows {
 		e := at(r.ProductID, r.Currency)
 		e.PurchasePrice, e.PurchasePriceSource = strPtr(r.Price), SourceDistributor
 	}
