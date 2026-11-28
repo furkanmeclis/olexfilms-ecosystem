@@ -76,7 +76,7 @@ export function ReportDetailPage({
   slug: string;
   reportKey: string;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const catalog = useReportCatalog(slug);
   const item = catalog.data?.items.find((i) => i.key === reportKey);
   const presets = useMemo(() => {
@@ -125,14 +125,24 @@ export function ReportDetailPage({
           <DropdownMenuContent align="end">
             <DropdownMenuItem
               onSelect={() =>
-                void exportReport(reportKey, query, "xlsx", exportError)
+                void exportReport(
+                  reportKey,
+                  { ...query, locale },
+                  "xlsx",
+                  exportError,
+                )
               }
             >
               {t("reports.export_xlsx")}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() =>
-                void exportReport(reportKey, query, "csv", exportError)
+                void exportReport(
+                  reportKey,
+                  { ...query, locale },
+                  "csv",
+                  exportError,
+                )
               }
             >
               {t("reports.export_csv")}

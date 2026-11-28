@@ -33,10 +33,11 @@ function toQuery(q: ReportQuery): Record<string, string | undefined> {
 const enc = encodeURIComponent;
 
 export const reportsService = {
-  catalog() {
+  catalog(locale?: string) {
     return platformRequest<{ items: ReportCatalogItem[] }>(
       "GET",
       "/v1/reports/catalog",
+      locale ? { query: { locale } } : undefined,
     );
   },
   report(key: string, query: ReportQuery) {
