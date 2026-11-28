@@ -26,6 +26,7 @@ export type OrderCutPreview = Schemas["OrderCutPreview"];
 export type OrderPickLocation = Schemas["OrderPickLocation"];
 export type OrderPickList = Schemas["OrderPickList"];
 export type OrderPickRow = Schemas["OrderPickRow"];
+export type OrderPickLine = Schemas["OrderPickLine"];
 export type DeliveryMethod = Schemas["DeliveryMethod"];
 export type DeliveryMethodInput = Schemas["DeliveryMethodInput"];
 export type OrderInvoice = Schemas["OrderInvoice"];
