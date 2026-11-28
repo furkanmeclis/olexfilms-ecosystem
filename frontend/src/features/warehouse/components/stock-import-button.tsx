@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { routes } from "@/config/routes";
 import { ImportWizard } from "@/features/io/components/import-wizard";
+import { useActiveWarehouse } from "@/features/warehouse/components/active-warehouse";
 import type { ImportJob } from "@/features/io/types";
 import {
   warehouseKeys,
@@ -26,6 +27,9 @@ export function StockImportButton({ slug }: { slug: string }) {
   const { t } = useLocale();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  // TEC-1340: the import goes to the warehouse chosen in the page header;
+  // a location code of another warehouse is reported on that row.
+  const { activeUuid } = useActiveWarehouse(slug, true);
 
   return (
     <>
@@ -44,6 +48,7 @@ export function StockImportButton({ slug }: { slug: string }) {
         open={open}
         onOpenChange={setOpen}
         title={t("warehouse.entries.import_title")}
+        fixedDefaults={activeUuid ? { warehouse_uuid: activeUuid } : undefined}
         jobsHref={routes.tenant.imports.root(slug)}
         onComplete={() =>
           void qc.invalidateQueries({ queryKey: ["warehouse", "entries"] })
