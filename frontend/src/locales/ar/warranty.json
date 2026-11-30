@@ -241,5 +241,6 @@
   "public.service_date": "تاريخ الخدمة",
   "public.package": "الباقة",
   "public.warranties": "المنتجات المطبقة والضمانات",
-  "public.applied_parts": "الأجزاء المعالجة"
+  "public.applied_parts": "الأجزاء المعالجة",
+  "public.merged_count": "{{count}} قطعة"
 }

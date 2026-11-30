@@ -27944,8 +27944,9 @@ paths:
 
 
         TEC-1024: with `buyer_org_uuid` the active organization must be the
-        center (otherwise 403) and the buyer an active dealer directly under
-        it in the same brand (otherwise 400 on `buyer_org_uuid`). The order
+        center (otherwise 403) and the buyer an active dealer (or, TEC-1336,
+        an active distributor) directly under it in the same brand
+        (otherwise 400 on `buyer_org_uuid`). The order
         is opened by the center as seller and starts `approved` (prices
         locked, rate frozen, `created_by_seller` true), so the warehouse flow
         (preparing -> unit assignment -> ready -> shipped -> received)
@@ -28010,7 +28011,8 @@ paths:
         with pricing.purchase.read: only the discounted `unit_price`, never
         the list price or the discount rate. With `buyer_org_uuid` the
         active organization must be the center (403) and the buyer an active
-        dealer directly under it (400); prices are shown with
+        dealer or distributor (TEC-1336) directly under it (400); prices are
+        shown with
         pricing.sale.read, including `list_unit_price`, the default
         `discount_pct` and the agreed rates. `try_rate` is the current rate
         from the order currency to TRY (null without one); the order freezes
@@ -40842,6 +40844,13 @@ components:
         surname: { type: string, maxLength: 100 }
         phone: { type: string, description: "E.164 or national form", example: "+905551112233" }
         email: { type: string, format: email }
+        password:
+          type: string
+          format: password
+          description: >-
+            Optional web sign-in password of a new account (TEC-1330): needs
+            email and the password policy (8+ characters, upper, lower, digit).
+            Ignored when the phone already belongs to a user.
 
     TenantMemberCreateRequest:
       allOf:
@@ -41086,6 +41095,7 @@ components:
           required: [name]
           properties:
             name: { type: string }
+            sku: { type: string, description: "TEC-1342: stock code; the page merges warranties of the same stock code and period" }
         category: { type: string, description: "Product category name (empty when none)" }
         parts:
           type: array
@@ -52798,7 +52808,7 @@ components:
 
     OrderSuggestions:
       type: object
-      required: [item_uuid, missing, covered, complete, include_unlocated, suggestions]
+      required: [item_uuid, missing, covered, complete, include_unlocated, suggestions, alternatives]
       properties:
         item_uuid: { type: string, format: uuid }
         missing: { type: string, description: "Amount still to assign (quantity, or meters for rolls)" }
@@ -52807,6 +52817,14 @@ components:
         include_unlocated: { type: boolean }
         suggestions:
           type: array
+          items: { $ref: "#/components/schemas/OrderSuggestion" }
+        alternatives:
+          type: array
+          description: >-
+            TEC-1338: other open rolls that alone cover the missing meters of a
+            meter line (at most 10), each as it would be applied; the
+            warehouse may apply one of them instead of the single suggestion.
+            Empty for pieces, fixed barcodes and multi-roll suggestions.
           items: { $ref: "#/components/schemas/OrderSuggestion" }
 
     EnvelopeOrderSuggestions:
@@ -53070,7 +53088,8 @@ components:
           format: uuid
           description: >-
             TEC-1024: the center opens an approved order for this active
-            dealer directly under it. Only for a center (403 otherwise).
+            dealer (TEC-1336: or distributor) directly under it. Only for a
+            center (403 otherwise).
         seller_warehouse_uuid:
           type: string
           format: uuid

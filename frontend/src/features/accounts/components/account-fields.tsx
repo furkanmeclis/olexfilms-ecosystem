@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { passwordPolicySchema } from "@/features/auth/schemas";
 import { useLocale } from "@/providers/locale-provider";
 
 export type AccountValues = {
@@ -13,6 +14,8 @@ export type AccountValues = {
   surname: string;
   phone: string;
   email: string;
+  /** TEC-1330: optional web sign-in password (needs the e-mail). */
+  password: string;
 };
 
 export const emptyAccount: AccountValues = {
@@ -20,33 +23,62 @@ export const emptyAccount: AccountValues = {
   surname: "",
   phone: "",
   email: "",
+  password: "",
 };
 
-/** The request body of a person (empty e-mail and surname left out). */
+/** The request body of a person (empty e-mail, surname, password left out). */
 export function accountBody(v: AccountValues) {
   return {
     name: v.name.trim(),
     phone: v.phone.trim(),
     ...(v.surname.trim() ? { surname: v.surname.trim() } : {}),
     ...(v.email.trim() ? { email: v.email.trim() } : {}),
+    ...(v.password ? { password: v.password } : {}),
   };
 }
 
-export function accountValid(v: AccountValues) {
-  return v.name.trim() !== "" && v.phone.trim() !== "";
+type Translate = (key: string) => string;
+
+/**
+ * TEC-1330: the password error of a person (null: fine). A password is
+ * optional; when given it needs the e-mail and the backend password policy.
+ */
+export function accountPasswordError(
+  v: AccountValues,
+  t: Translate,
+): string | null {
+  if (!v.password) return null;
+  if (!v.email.trim()) {
+    return t("organizations.accounts.errors.email_required_for_password");
+  }
+  const r = passwordPolicySchema(t).safeParse(v.password);
+  return r.success ? null : (r.error.issues[0]?.message ?? null);
 }
 
-/** Name, surname, phone (the mobile sign-in) and optional e-mail of a person. */
+export function accountValid(v: AccountValues) {
+  return (
+    v.name.trim() !== "" &&
+    v.phone.trim() !== "" &&
+    accountPasswordError(v, (k) => k) === null
+  );
+}
+
+/**
+ * Name, surname, phone (the mobile sign-in) and optional e-mail of a person;
+ * with `withPassword` also an optional web sign-in password (TEC-1330).
+ */
 export function AccountFields({
   idPrefix,
   value,
   onChange,
   touched,
+  withPassword = false,
 }: {
   idPrefix: string;
   value: AccountValues;
   onChange: (next: AccountValues) => void;
   touched: boolean;
+  withPassword?: boolean;
 }) {
   const { t } = useLocale();
   const field = (key: keyof AccountValues) => ({
@@ -55,6 +87,10 @@ export function AccountFields({
     onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
       onChange({ ...value, [key]: e.target.value }),
   });
+  const passwordError =
+    withPassword && (touched || value.password)
+      ? accountPasswordError(value, t)
+      : null;
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-2">
@@ -100,6 +136,25 @@ export function AccountFields({
         </Label>
         <Input {...field("email")} type="email" autoComplete="email" />
       </div>
+      {withPassword ? (
+        <div className="space-y-2 sm:col-span-2">
+          <Label htmlFor={`${idPrefix}-password`}>
+            {t("organizations.accounts.fields.password")}
+          </Label>
+          <Input
+            {...field("password")}
+            type="password"
+            autoComplete="new-password"
+            aria-invalid={passwordError ? true : undefined}
+          />
+          <p className="text-muted-foreground text-sm">
+            {t("organizations.accounts.fields.password_hint")}
+          </p>
+          {passwordError ? (
+            <p className="text-destructive text-sm">{passwordError}</p>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

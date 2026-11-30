@@ -20,6 +20,7 @@ import {
 } from "@/config/i18n";
 import { VehicleBrandLogo } from "@/features/vehicle-catalog/components/vehicle-brand-logo";
 import {
+  groupWarranties,
   hasActiveWarranty,
   publicWarrantyPdfHref,
   sortWarranties,
@@ -27,6 +28,7 @@ import {
   type PdfNotice,
   type PublicService,
   type PublicServiceWarranty,
+  type PublicWarrantyGroup,
   type PublicWarrantyResult,
 } from "@/features/warranty/lib/public-warranty";
 import {
@@ -260,7 +262,7 @@ function WarrantyItem({
   t,
   now,
 }: {
-  warranty: PublicServiceWarranty;
+  warranty: PublicWarrantyGroup;
   locale: AppLocale;
   timeZone: string;
   t: T;
@@ -282,6 +284,16 @@ function WarrantyItem({
           ) : null}
           <h3 className="leading-tight font-semibold break-words">
             {warranty.product.name}
+            {warranty.count > 1 ? (
+              <span
+                data-slot="warranty-count"
+                className="text-muted-foreground ms-2 text-sm font-normal"
+              >
+                {t("warranty.public.merged_count", {
+                  count: formatNumber(warranty.count, ctx),
+                })}
+              </span>
+            ) : null}
           </h3>
         </div>
         <Badge
@@ -353,7 +365,7 @@ function ServiceBody({
   const ctx = { locale, timeZone };
   const v = service.vehicle;
   const vehicleName = [v.brand_name, v.model_name].filter(Boolean).join(" ");
-  const warranties = sortWarranties(service.warranties);
+  const warranties = groupWarranties(sortWarranties(service.warranties));
   return (
     <div data-screen="warranty" className="flex flex-col gap-4">
       <Card

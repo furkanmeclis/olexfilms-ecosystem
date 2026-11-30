@@ -40,7 +40,8 @@ describe("warranty list menu entry (TEC-866)", () => {
     const ids = servicesMenuIds(access(type, role));
     expect(ids).not.toContain("warranties-list");
     expect(ids).toContain("services-list");
-    expect(ids).toContain("warranty-claims-list");
+    // TEC-1331: warranty claims are a center menu.
+    expect(ids).not.toContain("warranty-claims-list");
   });
 
   it.each([

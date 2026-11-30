@@ -241,5 +241,6 @@
   "public.service_date": "Xidmət tarixi",
   "public.package": "Paket",
   "public.warranties": "Tətbiq olunan məhsullar və zəmanətlər",
-  "public.applied_parts": "Tətbiq olunan hissələr"
+  "public.applied_parts": "Tətbiq olunan hissələr",
+  "public.merged_count": "{{count}} ədəd"
 }

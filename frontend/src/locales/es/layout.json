@@ -108,5 +108,6 @@
   "nav_team_new": "Añadir empleado",
   "nav_dealer_new": "Nuevo distribuidor",
   "nav_dealer_pool": "Lista de espera",
-  "nav_dealers": "Distribuidores autorizados"
+  "nav_dealers": "Distribuidores autorizados",
+  "nav_dealers_list": "Lista de distribuidores autorizados"
 }

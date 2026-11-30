@@ -108,5 +108,6 @@
   "nav_team_new": "إضافة موظف",
   "nav_dealer_new": "وكيل جديد",
   "nav_dealer_pool": "قائمة الانتظار",
-  "nav_dealers": "الوكلاء"
+  "nav_dealers": "الوكلاء",
+  "nav_dealers_list": "قائمة الوكلاء"
 }

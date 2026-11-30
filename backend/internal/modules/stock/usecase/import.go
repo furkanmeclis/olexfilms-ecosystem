@@ -43,6 +43,7 @@ import (
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/orgctx"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/outbox"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/rbac"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -129,6 +130,12 @@ func (im *Importer) SampleLookups(ctx context.Context) (map[string][]string, err
 	}
 	codes := make([]string, 0, len(locs))
 	for _, l := range locs {
+		// TEC-1340: the full code (room-aisle-shelf-bin) is what the import
+		// matches; the short code alone repeats across shelves.
+		if l.FullCode.Valid && l.FullCode.String != "" {
+			codes = append(codes, l.FullCode.String)
+			continue
+		}
 		codes = append(codes, l.Code)
 	}
 	return map[string][]string{"product_sku": skus, "location_code": codes}, nil
@@ -199,6 +206,31 @@ type importCtx struct {
 	bySKU     map[string]*db.Product
 	locations map[int64]*db.WarehouseLocation
 	byCode    map[string]*db.WarehouseLocation
+	// warehouse (TEC-1340) is the warehouse chosen on the screen (default
+	// warehouse_uuid); a location of another warehouse is then refused.
+	warehouse *db.Warehouse
+}
+
+// useWarehouse reads the chosen warehouse from the job defaults
+// (warehouse_uuid); an unknown or foreign one is ignored.
+func (c *importCtx) useWarehouse(ctx context.Context, q *db.Queries, defaults map[string]any) error {
+	raw := importCell(defaults, "warehouse_uuid")
+	if raw == "" {
+		return nil
+	}
+	id, err := uuid.Parse(raw)
+	if err != nil {
+		return nil
+	}
+	w, err := q.GetWarehouseByUUID(ctx, db.GetWarehouseByUUIDParams{Uuid: id, OrganizationID: c.org.ID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("stock import: warehouse: %w", err)
+	}
+	c.warehouse = &w
+	return nil
 }
 
 func (im *Importer) newCtx(ctx context.Context, job ioengine.ImportJob) (*importCtx, error) {
@@ -303,6 +335,9 @@ func (im *Importer) Stage(ctx context.Context, job ioengine.ImportJob, rows []ma
 	}
 	var summary ioengine.PreviewSummary
 	err = im.inTx(ctx, func(q *db.Queries, _ pgx.Tx) error {
+		if err := c.useWarehouse(ctx, q, defaults); err != nil {
+			return err
+		}
 		batch, err := q.LockStockImportBatchByJob(ctx, i8(job.ID))
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
@@ -370,9 +405,14 @@ func (im *Importer) stageRow(ctx context.Context, q *db.Queries, c *importCtx, b
 		if err != nil {
 			return db.StockImportRow{}, err
 		}
-		if loc == nil || !loc.Active {
+		switch {
+		case loc == nil || !loc.Active:
 			errs = append(errs, ImportErrLocationNotFound)
-		} else {
+		case c.warehouse != nil && loc.WarehouseID.Valid && loc.WarehouseID.Int64 != c.warehouse.ID:
+			// TEC-1340: the code is a location of another warehouse than the
+			// one chosen on the screen.
+			errs = append(errs, ImportErrLocationOtherWarehouse)
+		default:
 			target = ledger.Owner{Type: ledger.OwnerWarehouseLocation, ID: loc.ID}
 		}
 	}

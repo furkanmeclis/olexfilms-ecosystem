@@ -16,8 +16,9 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
 import { EntityLink } from "@/components/entity";
 import { ActivityTimeline } from "@/components/common/activity-timeline";
@@ -728,8 +729,9 @@ function Items({
             return (
               <div className="min-w-48 space-y-2">
                 {item.units.length > 0 ? (
-                  <ul className="flex flex-wrap gap-2">
-                    {item.units.map((u) => (
+                  <CollapsibleUnits
+                    units={item.units}
+                    renderUnit={(u) => (
                       <li
                         key={u.unit_uuid}
                         className="bg-muted flex items-center gap-1 rounded px-2 py-1 font-mono text-xs"
@@ -772,8 +774,8 @@ function Items({
                           </button>
                         ) : null}
                       </li>
-                    ))}
-                  </ul>
+                    )}
+                  />
                 ) : null}
                 {assign && !lineFullyAssigned(item) ? (
                   <>
@@ -1075,6 +1077,58 @@ function HistoryList({ order }: { order: Order }) {
         </p>
       ) : null}
     </Section>
+  );
+}
+
+/** Assigned units shown before "show more" (TEC-1333). */
+export const UNIT_PREVIEW = 12;
+
+/**
+ * TEC-1333: the assigned units of a line. A long list shows the first
+ * UNIT_PREVIEW chips and a "+N more" toggle; opened, it scrolls inside a
+ * bounded box instead of stretching the line card.
+ */
+export function CollapsibleUnits<U extends { unit_uuid: string }>({
+  units,
+  renderUnit,
+}: {
+  units: U[];
+  renderUnit: (unit: U) => ReactNode;
+}) {
+  const { t, format } = useLocale();
+  const [open, setOpen] = useState(false);
+  const long = units.length > UNIT_PREVIEW;
+  const shown = long && !open ? units.slice(0, UNIT_PREVIEW) : units;
+  return (
+    <div className="space-y-2" data-testid="assigned-units">
+      <ul
+        className={cn(
+          "flex flex-wrap gap-2",
+          long && open && "max-h-64 overflow-y-auto pe-1",
+        )}
+      >
+        {shown.map((u) => (
+          <Fragment key={u.unit_uuid}>{renderUnit(u)}</Fragment>
+        ))}
+      </ul>
+      {long ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-7 px-2"
+          aria-expanded={open}
+          data-testid="assigned-units-toggle"
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open
+            ? t("orders.assign.show_less")
+            : t("orders.assign.show_more", {
+                count: format.number(units.length - UNIT_PREVIEW),
+              })}
+        </Button>
+      ) : null}
+    </div>
   );
 }
 

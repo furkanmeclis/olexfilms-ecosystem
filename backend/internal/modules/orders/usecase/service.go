@@ -1170,6 +1170,13 @@ func (s *Service) Transition(ctx context.Context, c Caller, orderUUID uuid.UUID,
 		if to == StatusApproved {
 			return s.emitWarehouseNew(ctx, q, tx, o, warehouse, c)
 		}
+		if to == StatusDelivered {
+			// TEC-1334: a distributor's delivery is the dealer's receipt.
+			if o, err = s.receiveOnDelivery(ctx, q, tx, c, o); err != nil {
+				return err
+			}
+			result = o
+		}
 		return nil
 	})
 	if err != nil {

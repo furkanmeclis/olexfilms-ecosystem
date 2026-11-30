@@ -241,5 +241,6 @@
   "public.service_date": "सर्विस तिथि",
   "public.package": "पैकेज",
   "public.warranties": "एप्लाई किए गए उत्पाद और वारंटी",
-  "public.applied_parts": "एप्लाई किए गए पार्ट"
+  "public.applied_parts": "एप्लाई किए गए पार्ट",
+  "public.merged_count": "{{count}} नग"
 }

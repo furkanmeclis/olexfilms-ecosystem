@@ -59,3 +59,25 @@ func TestBuyerPurchasePricesMeter(t *testing.T) {
 		t.Fatalf("price = %+v", p)
 	}
 }
+
+// TEC-1332: a dealer whose distributor has no dealer price in the order
+// currency pays the center's list price; the distributor's own special
+// price never reaches the dealer.
+func TestBuyerPurchasePricesDealerFallsBackToList(t *testing.T) {
+	const other = productID + 1
+	f := newFake()
+	f.prices[key{product: productID, cur: "USD"}] = db.ProductPrice{SaleToDistributorPrice: num("400")}
+	f.prices[key{product: other, cur: "USD"}] = db.ProductPrice{SaleToDistributorPrice: num("120")}
+	f.overrides[key{product: productID, org: distributorID, cur: "USD"}] = "300"
+	f.dealer[key{product: other, org: distributorID, cur: "USD"}] = "110"
+	got, err := New(meterFake{fakeQ: f}).BuyerPurchasePrices(context.Background(), dealerID, OrgDealer, brandID, []int64{productID, other}, "USD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := got[productID]; p.Price != "400" || p.Source != SourceList {
+		t.Fatalf("fallback price = %+v", p)
+	}
+	if p := got[other]; p.Price != "110" || p.Source != SourceDistributor {
+		t.Fatalf("dealer price = %+v", p)
+	}
+}

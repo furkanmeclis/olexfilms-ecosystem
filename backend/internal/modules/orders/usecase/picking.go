@@ -79,7 +79,15 @@ type SuggestionsView struct {
 	Complete         bool             `json:"complete"`
 	IncludeUnlocated bool             `json:"include_unlocated"`
 	Suggestions      []SuggestionView `json:"suggestions"`
+	// Alternatives (TEC-1338): other open rolls that alone cover the
+	// missing meters of a meter line, each priced as it would be applied;
+	// the warehouse may pick one instead of the suggestion. Empty for
+	// pieces and fixed barcodes, and when the suggestion is several rolls.
+	Alternatives []SuggestionView `json:"alternatives"`
 }
+
+// maxAlternatives caps the alternative rolls of a suggestion (TEC-1338).
+const maxAlternatives = 10
 
 // SuggestInput selects the candidate pool.
 type SuggestInput struct {
@@ -108,7 +116,8 @@ func (s *Service) suggest(ctx context.Context, q *db.Queries, o db.Order, it db.
 	if missing.Sign() < 0 {
 		missing.SetInt64(0)
 	}
-	out := SuggestionsView{ItemUUID: it.Uuid, IncludeUnlocated: in.IncludeUnlocated, Suggestions: []SuggestionView{}}
+	out := SuggestionsView{ItemUUID: it.Uuid, IncludeUnlocated: in.IncludeUnlocated, Suggestions: []SuggestionView{},
+		Alternatives: []SuggestionView{}}
 	covered := new(big.Rat)
 	if missing.Sign() > 0 {
 		p, err := q.GetProduct(ctx, db.GetProductParams{ID: it.ProductID, BrandID: o.BrandID})
@@ -119,9 +128,9 @@ func (s *Service) suggest(ctx context.Context, q *db.Queries, o db.Order, it db.
 		case p.UsesFixedBarcode:
 			out.Suggestions, err = s.suggestFixed(ctx, q, o, it, missing, in, covered)
 		case isCutLine(it):
-			out.Suggestions, err = suggestCut(ctx, q, o, it, p, missing, in, covered)
+			out.Suggestions, out.Alternatives, err = suggestCut(ctx, q, o, it, p, missing, in, covered)
 		case it.Meters.Valid:
-			out.Suggestions, err = suggestRolls(ctx, q, o, it, missing, in, covered)
+			out.Suggestions, out.Alternatives, err = suggestRolls(ctx, q, o, it, missing, in, covered)
 		default:
 			out.Suggestions, err = suggestPieces(ctx, q, o, it, missing, in, covered)
 		}
@@ -191,10 +200,10 @@ func suggestPieces(ctx context.Context, q *db.Queries, o db.Order, it db.OrderIt
 
 // suggestRolls: the first roll that covers the missing meters; else whole
 // rolls in order, the last one cut to the rest.
-func suggestRolls(ctx context.Context, q *db.Queries, o db.Order, it db.OrderItem, missing *big.Rat, in SuggestInput, covered *big.Rat) ([]SuggestionView, error) {
+func suggestRolls(ctx context.Context, q *db.Queries, o db.Order, it db.OrderItem, missing *big.Rat, in SuggestInput, covered *big.Rat) ([]SuggestionView, []SuggestionView, error) {
 	rows, err := serialCandidates(ctx, q, o, it, in)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	meters := func(r db.ListOrderSuggestSerialCandidatesRow) *big.Rat {
 		if !r.RemainingMeters.Valid {
@@ -209,9 +218,22 @@ func suggestRolls(ctx context.Context, q *db.Queries, o db.Order, it db.OrderIte
 		covered.Add(covered, amount)
 		return v
 	}
-	for _, r := range rows {
+	for i, r := range rows {
 		if m := meters(r); m != nil && m.Cmp(missing) >= 0 {
-			return []SuggestionView{take(r, missing)}, nil
+			// TEC-1338: the other rolls that cover the line alone.
+			alts := []SuggestionView{}
+			for _, a := range rows[i+1:] {
+				if len(alts) == maxAlternatives {
+					break
+				}
+				if am := meters(a); am != nil && am.Cmp(missing) >= 0 {
+					v := serialSuggestion(a)
+					mm := missing.FloatString(2)
+					v.Meters = &mm
+					alts = append(alts, v)
+				}
+			}
+			return []SuggestionView{take(r, missing)}, alts, nil
 		}
 	}
 	out := []SuggestionView{}
@@ -229,17 +251,17 @@ func suggestRolls(ctx context.Context, q *db.Queries, o db.Order, it db.OrderIte
 		}
 		out = append(out, take(r, m))
 	}
-	return out, nil
+	return out, []SuggestionView{}, nil
 }
 
 // suggestCut (TEC-1241): one piece for a cut line — the smallest open roll
 // that covers the missing meters (a remnant is never proposed), else a
 // closed box to open. Nothing when no single roll or box covers the line
 // (the warehouse may ship partial pieces by hand, K11).
-func suggestCut(ctx context.Context, q *db.Queries, o db.Order, it db.OrderItem, p db.Product, missing *big.Rat, in SuggestInput, covered *big.Rat) ([]SuggestionView, error) {
+func suggestCut(ctx context.Context, q *db.Queries, o db.Order, it db.OrderItem, p db.Product, missing *big.Rat, in SuggestInput, covered *big.Rat) ([]SuggestionView, []SuggestionView, error) {
 	rows, err := serialCandidates(ctx, q, o, it, in)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	m := missing.FloatString(2)
 	// excessOf is what goes free when the source covers the line: the
@@ -262,6 +284,13 @@ func suggestCut(ctx context.Context, q *db.Queries, o db.Order, it db.OrderItem,
 	// closed box. Remnants are never proposed.
 	var clean, whole *db.ListOrderSuggestSerialCandidatesRow
 	var cleanMeters, wholeMeters *big.Rat
+	// TEC-1338: every open roll that covers the line alone, for the
+	// alternatives of the chosen one.
+	type option struct {
+		row    *db.ListOrderSuggestSerialCandidatesRow
+		meters *big.Rat
+	}
+	var options []option
 	for i := range rows {
 		r := &rows[i]
 		if !r.RemainingMeters.Valid || ledger.IsRemnant(r.RemainingMeters, p.MinCutMeters) {
@@ -271,6 +300,7 @@ func suggestCut(ctx context.Context, q *db.Queries, o db.Order, it db.OrderItem,
 		if rm == nil || rm.Cmp(missing) < 0 {
 			continue
 		}
+		options = append(options, option{row: r, meters: rm})
 		if excessOf(rm) != nil {
 			if whole == nil || rm.Cmp(wholeMeters) < 0 {
 				whole, wholeMeters = r, rm
@@ -281,27 +311,61 @@ func suggestCut(ctx context.Context, q *db.Queries, o db.Order, it db.OrderItem,
 			clean, cleanMeters = r, rm
 		}
 	}
-	if clean != nil {
-		v := serialSuggestion(*clean)
-		v.Meters = &m
-		covered.Add(covered, missing)
-		return []SuggestionView{v}, nil
-	}
-	if whole != nil {
-		v := serialSuggestion(*whole)
-		all, ex := wholeMeters.FloatString(2), excessOf(wholeMeters).FloatString(2)
-		v.Meters, v.ExcessMeters = &all, &ex
+	// cutView is a roll cut for the line: to the line's meters when the rest
+	// stays usable, else whole with the excess (TEC-1250).
+	cutView := func(r db.ListOrderSuggestSerialCandidatesRow, rm *big.Rat) (SuggestionView, error) {
+		v := serialSuggestion(r)
+		ex := excessOf(rm)
+		if ex == nil {
+			mm := m
+			v.Meters = &mm
+			return v, nil
+		}
+		all, exs := rm.FloatString(2), ex.FloatString(2)
+		v.Meters, v.ExcessMeters = &all, &exs
 		mode, err := excessBillingOf(ctx, q, o, it)
 		if err != nil {
-			return nil, err
+			return v, err
 		}
 		v.ExcessBilling = &mode
+		return v, nil
+	}
+	alternatives := func(chosen *db.ListOrderSuggestSerialCandidatesRow) ([]SuggestionView, error) {
+		out := []SuggestionView{}
+		for _, opt := range options {
+			if opt.row == chosen {
+				continue
+			}
+			if len(out) == maxAlternatives {
+				break
+			}
+			v, err := cutView(*opt.row, opt.meters)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, v)
+		}
+		return out, nil
+	}
+	if clean != nil || whole != nil {
+		chosen, rm := clean, cleanMeters
+		if chosen == nil {
+			chosen, rm = whole, wholeMeters
+		}
+		v, err := cutView(*chosen, rm)
+		if err != nil {
+			return nil, nil, err
+		}
+		alts, err := alternatives(chosen)
+		if err != nil {
+			return nil, nil, err
+		}
 		covered.Add(covered, missing)
-		return []SuggestionView{v}, nil
+		return []SuggestionView{v}, alts, nil
 	}
 	box := numericRat(p.DefaultRollMeters)
 	if box == nil || box.Cmp(missing) < 0 {
-		return []SuggestionView{}, nil
+		return []SuggestionView{}, []SuggestionView{}, nil
 	}
 	for _, r := range rows {
 		if r.RemainingMeters.Valid {
@@ -309,7 +373,7 @@ func suggestCut(ctx context.Context, q *db.Queries, o db.Order, it db.OrderItem,
 		}
 		u, err := q.GetUnitByUUID(ctx, r.Uuid)
 		if err != nil {
-			return nil, fmt.Errorf("orders: unit: %w", err)
+			return nil, nil, fmt.Errorf("orders: unit: %w", err)
 		}
 		if u.InitialMeters.Valid {
 			continue
@@ -322,14 +386,14 @@ func suggestCut(ctx context.Context, q *db.Queries, o db.Order, it db.OrderItem,
 			v.Meters, v.ExcessMeters = &all, &exs
 			mode, err := excessBillingOf(ctx, q, o, it)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			v.ExcessBilling = &mode
 		}
 		covered.Add(covered, missing)
-		return []SuggestionView{v}, nil
+		return []SuggestionView{v}, []SuggestionView{}, nil
 	}
-	return []SuggestionView{}, nil
+	return []SuggestionView{}, []SuggestionView{}, nil
 }
 
 // suggestFixed: quantities from the seller's unreserved fixed holdings.

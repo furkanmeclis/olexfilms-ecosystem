@@ -108,5 +108,6 @@
   "nav_team_new": "Add staff",
   "nav_dealer_new": "New dealer",
   "nav_dealer_pool": "Waiting pool",
-  "nav_dealers": "Dealers"
+  "nav_dealers": "Dealers",
+  "nav_dealers_list": "Dealer list"
 }

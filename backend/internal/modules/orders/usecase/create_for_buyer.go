@@ -41,11 +41,16 @@ func normalizeUnitPrice(raw string) (string, bool) {
 	return r.FloatString(4), true
 }
 
-// errNotChildDealer: the buyer is not an active dealer (or a waiting pool
-// recipient, TEC-1062) directly under the caller's center.
+// errNotChildDealer: the buyer is not an active dealer or distributor
+// (TEC-1336), or a waiting pool recipient (TEC-1062), directly under the
+// caller's center.
 func errNotChildDealer() error {
-	return invalid("buyer_org_uuid", "must be an active dealer directly under this center")
+	return invalid("buyer_org_uuid", "must be an active dealer or distributor directly under this center")
 }
+
+// centerBuyerType: the organization types the center opens orders for
+// (TEC-1024 dealers, TEC-1336 distributors).
+func centerBuyerType(t string) bool { return t == OrgDealer || t == OrgDistributor }
 
 // pendingRecipientOf reports whether buyer is a recipient of the center's
 // waiting pool (TEC-1062): an organization in status pending, kept in the
@@ -101,7 +106,10 @@ func (s *Service) createForBuyer(ctx context.Context, c Caller, in CreateInput) 
 		if err != nil {
 			return fmt.Errorf("orders: buyer: %w", err)
 		}
-		if buyer.Type != OrgDealer || buyer.BrandID != seller.BrandID {
+		if !centerBuyerType(buyer.Type) || buyer.BrandID != seller.BrandID {
+			return errNotChildDealer()
+		}
+		if buyer.Status != "active" && buyer.Type == OrgDistributor {
 			return errNotChildDealer()
 		}
 		if buyer.Status != "active" {

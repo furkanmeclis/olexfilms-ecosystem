@@ -241,5 +241,6 @@
   "public.service_date": "服务日期",
   "public.package": "套餐",
   "public.warranties": "已施工产品及保修",
-  "public.applied_parts": "施工部位"
+  "public.applied_parts": "施工部位",
+  "public.merged_count": "{{count}} 件"
 }

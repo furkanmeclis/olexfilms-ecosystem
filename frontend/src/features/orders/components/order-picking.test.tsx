@@ -361,6 +361,53 @@ describe("TEC-768: suggest and fill", () => {
     );
   });
 
+  it("offers the other rolls that cover the line and applies the picked one (TEC-1338)", async () => {
+    api.get.mockResolvedValue(
+      order({
+        role: "seller",
+        status: "preparing",
+        available_transitions: ["ready", "cancelled"],
+      }),
+    );
+    const roll = {
+      ...suggestion,
+      quantity: null,
+      meters: "2.50",
+      remaining_meters: "5.00",
+    };
+    api.suggest.mockResolvedValue({
+      item_uuid: "i1",
+      missing: "2.50",
+      covered: "2.50",
+      complete: true,
+      include_unlocated: false,
+      suggestions: [roll],
+      alternatives: [
+        { ...roll, unit_uuid: "u9", barcode: "BC-9", remaining_meters: "3.00" },
+      ],
+    });
+    api.applySuggestions.mockResolvedValue(
+      order({ role: "seller", status: "preparing" }),
+    );
+    await render(createElement(OrderDetailPage, { slug: "acme", uuid: "o1" }));
+    await click($("[data-testid=suggest-open]"));
+    const options = document.querySelectorAll(
+      "[data-testid=suggest-alternative]",
+    );
+    expect(options).toHaveLength(2);
+    expect(options[0].getAttribute("aria-pressed")).toBe("true");
+    await click(options[1]);
+    expect(
+      document
+        .querySelectorAll("[data-testid=suggest-alternative]")[1]
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    await click(document.querySelector("[data-testid=suggest-apply]"));
+    expect(api.applySuggestions).toHaveBeenLastCalledWith("o1", "i1", [
+      expect.objectContaining({ unit_uuid: "u9", meters: "2.50" }),
+    ]);
+  });
+
   it("the buyer sees no picking actions", async () => {
     api.get.mockResolvedValue(
       order({ role: "buyer", status: "preparing", available_transitions: [] }),

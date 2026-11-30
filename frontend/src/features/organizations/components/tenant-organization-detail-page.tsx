@@ -32,6 +32,7 @@ import {
 } from "@/features/organizations/services/organizations.service";
 import { ordersService } from "@/features/orders/services/orders.service";
 import type { components } from "@/generated/api";
+import { useActiveOrganization } from "@/hooks/use-active-organization";
 import { useCanSeePrices } from "@/hooks/use-can-see-prices";
 import { isApiError, platformRequest } from "@/lib/api";
 import { useLocale } from "@/providers/locale-provider";
@@ -110,11 +111,14 @@ export type OrganizationTab = (typeof ORGANIZATION_TABS)[number];
 
 /**
  * Tabs the caller may open (TEC-1217). Cari needs accounting.read and a
- * price permission: warehouse roles never see balances (TEC-1050).
+ * price permission: warehouse roles never see balances (TEC-1050). Tasks
+ * are managed by the center only (GET /v1/tasks is 403 elsewhere), so a
+ * distributor never gets the tab (TEC-1329).
  */
 export function visibleOrganizationTabs(
   can: (permission: string) => boolean,
   canSeePrices: boolean,
+  callerType: string | undefined,
 ): OrganizationTab[] {
   return ORGANIZATION_TABS.filter((tab) => {
     switch (tab) {
@@ -131,7 +135,7 @@ export function visibleOrganizationTabs(
       case "cari":
         return can(permissions.accounting.read) && canSeePrices;
       case "tasks":
-        return can(permissions.tasks.read);
+        return callerType === "center" && can(permissions.tasks.read);
       default:
         return true;
     }
@@ -186,7 +190,8 @@ export function TenantOrganizationDetailPage({
     enabled: canRead && Boolean(uuid),
   });
 
-  const visible = visibleOrganizationTabs(can, canSeePrices);
+  const caller = useActiveOrganization(slug);
+  const visible = visibleOrganizationTabs(can, canSeePrices, caller?.type);
   const requested = search.get("tab") as OrganizationTab | null;
   const tab: OrganizationTab =
     requested && visible.includes(requested) ? requested : "summary";

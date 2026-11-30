@@ -42,15 +42,15 @@ describe("tenant nav: stock forecast (TEC-755)", () => {
     ).toContain("stock-forecast");
   });
 
-  // Dealer staff and distributor staff hold stock_forecast.read without
-  // stock.read (backend rbac catalog).
-  it("shows the item to dealer and distributor staff without stock.read", () => {
-    expect(visibleIds([Permission.StockForecastRead], "dealer")).toContain(
+  // TEC-1331: the forecast is a center menu; distributor and dealer menus
+  // stay simple even though their staff hold stock_forecast.read.
+  it("hides the item from dealer and distributor users", () => {
+    expect(visibleIds([Permission.StockForecastRead], "dealer")).not.toContain(
       "stock-forecast",
     );
-    expect(visibleIds([Permission.StockForecastRead], "distributor")).toContain(
-      "stock-forecast",
-    );
+    expect(
+      visibleIds([Permission.StockForecastRead], "distributor"),
+    ).not.toContain("stock-forecast");
   });
 
   it("is hidden without the module or stock_forecast.read", () => {

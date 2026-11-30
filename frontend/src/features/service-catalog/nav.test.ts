@@ -56,8 +56,22 @@ describe("service catalog nav (TEC-310)", () => {
       "service-catalog",
     );
     expect(
-      visibleTenantIds([Permission.ServiceCatalogRead], ["service_catalog"]),
+      visibleTenantIds(
+        [Permission.ServiceCatalogRead],
+        ["service_catalog"],
+        "center",
+      ),
     ).toContain("service-catalog");
+    // TEC-1331: the service catalog group is a center menu.
+    for (const type of ["distributor", "dealer"]) {
+      expect(
+        visibleTenantIds(
+          [Permission.ServiceCatalogRead],
+          ["service_catalog"],
+          type,
+        ),
+      ).not.toContain("service-catalog");
+    }
   });
 
   it("links subscriptions and the center cancellation queue (TEC-311)", () => {
@@ -66,7 +80,10 @@ describe("service catalog nav (TEC-310)", () => {
       routes.tenant.serviceSubscriptions.list("acme"),
     );
     const read = [Permission.ServiceSubscriptionsRead];
-    expect(visibleTenantIds(read, ["service_catalog"])).toContain(
+    expect(visibleTenantIds(read, ["service_catalog"], "center")).toContain(
+      "service-subscriptions",
+    );
+    expect(visibleTenantIds(read, ["service_catalog"])).not.toContain(
       "service-subscriptions",
     );
     const approve = [...read, Permission.ServiceSubscriptionsCancelApprove];

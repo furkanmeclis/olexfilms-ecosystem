@@ -31,6 +31,11 @@ type suggestionsResp struct {
 		Located      bool    `json:"located"`
 		LocationCode *string `json:"location_code"`
 	} `json:"suggestions"`
+	// TEC-1338: the other rolls that cover the line alone.
+	Alternatives []struct {
+		Barcode string  `json:"barcode"`
+		Meters  *string `json:"meters"`
+	} `json:"alternatives"`
 }
 
 type shippingOrderResp struct {
@@ -224,12 +229,19 @@ func TestIntegrationOrdersPickingAndShipping(t *testing.T) {
 	if len(sr.Suggestions) != 1 || sr.Suggestions[0].Barcode != ru[1].Barcode || *sr.Suggestions[0].Meters != "12.00" || !sr.Complete {
 		t.Fatalf("roll suggestion = %+v", sr)
 	}
+	// TEC-1338: the 30 m roll covers 12 m too and is offered instead.
+	if len(sr.Alternatives) != 1 || sr.Alternatives[0].Barcode != ru[2].Barcode || *sr.Alternatives[0].Meters != "12.00" {
+		t.Fatalf("roll alternatives = %+v", sr.Alternatives)
+	}
 	// No roll covers 40 m: whole rolls in order, the last one cut.
 	b := it.openPreparing(dist2Tok, staffTok, []any{map[string]any{"product_uuid": roll.Uuid.String(), "meters": "40"}})
 	sb := it.suggest(staffTok, b.UUID, b.Items[0].UUID, false)
 	if got := barcodes(sb); len(got) != 3 || got[0] != ru[0].Barcode || *sb.Suggestions[0].Meters != "5.00" ||
 		*sb.Suggestions[1].Meters != "20.00" || *sb.Suggestions[2].Meters != "15.00" || !sb.Complete {
 		t.Fatalf("roll greedy = %v %+v", got, sb)
+	}
+	if len(sb.Alternatives) != 0 {
+		t.Fatalf("greedy alternatives = %+v", sb.Alternatives)
 	}
 
 	// 3. Fixed: the located 4 only; 5 from the unlocated holding of 6 (one

@@ -241,5 +241,6 @@
   "public.service_date": "Service date",
   "public.package": "Package",
   "public.warranties": "Applied products and warranties",
-  "public.applied_parts": "Applied parts"
+  "public.applied_parts": "Applied parts",
+  "public.merged_count": "× {{count}}"
 }

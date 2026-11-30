@@ -50,6 +50,8 @@ type PublicWarranty struct {
 // PublicProduct is the covered product.
 type PublicProduct struct {
 	Name string `json:"name"`
+	// SKU (TEC-1342) lets the page merge the same product's warranties.
+	SKU string `json:"sku,omitempty"`
 }
 
 // PublicWarrantyBrand is the brand of the request domain (K3, K20).

@@ -241,5 +241,6 @@
   "public.service_date": "Дата послуги",
   "public.package": "Пакет",
   "public.warranties": "Застосовані продукти та гарантії",
-  "public.applied_parts": "Оброблені деталі"
+  "public.applied_parts": "Оброблені деталі",
+  "public.merged_count": "{{count}} шт."
 }

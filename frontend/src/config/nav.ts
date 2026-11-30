@@ -201,6 +201,29 @@ export function tenantNav(slug: string) {
         ],
       },
       {
+        // TEC-1328: dealers get their own group right under the tenant
+        // group (was inside Orders) for the center and distributor.
+        // TEC-1066: read-only dealer directory (address, phone, their
+        // orders); same gate as GET /v1/tenant/organizations
+        // (organizations.read).
+        id: "dealers",
+        labelKey: "layout.nav_dealers",
+        icon: Store,
+        defaultOpen: true,
+        permission: permissions.organizations.tenantRead,
+        orgTypes: ["center", "distributor"],
+        items: [
+          {
+            id: "dealers-list",
+            titleKey: "layout.nav_dealers_list",
+            href: routes.tenant.dealers.list(slug),
+            icon: Store,
+            permission: permissions.organizations.tenantRead,
+            orgTypes: ["center", "distributor"],
+          },
+        ],
+      },
+      {
         // TEC-181: the service wizard needs services.write plus reading the
         // customers and vehicles it picks from (same gates as the API).
         // TEC-183: the list needs services.read only.
@@ -255,6 +278,9 @@ export function tenantNav(slug: string) {
             icon: ShieldAlert,
             permission: permissions.warrantyClaims.read,
             feature: "warranty_claims",
+            // TEC-1331: center menu only; the distributor and dealer menus stay
+            // simple (the page itself stays reachable by its link).
+            menuOrgTypes: ["center"],
           },
           {
             // TEC-340: center / distributor warranty claim report.
@@ -264,6 +290,9 @@ export function tenantNav(slug: string) {
             icon: ChartColumn,
             permission: permissions.warrantyClaims.read,
             orgTypes: ["center", "distributor"],
+            // TEC-1331: center menu only; the distributor and dealer menus stay
+            // simple (the page itself stays reachable by its link).
+            menuOrgTypes: ["center"],
             feature: "warranty_claims",
           },
         ],
@@ -357,6 +386,9 @@ export function tenantNav(slug: string) {
         defaultOpen: true,
         permission: permissions.fleets.read,
         feature: "fleet",
+        // TEC-1331: center menu only; the distributor and dealer menus stay
+        // simple (the page itself stays reachable by its link).
+        menuOrgTypes: ["center"],
         items: [
           {
             id: "fleets-list",
@@ -377,6 +409,9 @@ export function tenantNav(slug: string) {
         defaultOpen: true,
         permission: permissions.appointments.read,
         feature: "appointments",
+        // TEC-1331: center menu only; the distributor and dealer menus stay
+        // simple (the page itself stays reachable by its link).
+        menuOrgTypes: ["center"],
         items: [
           {
             id: "appointments-calendar",
@@ -451,17 +486,6 @@ export function tenantNav(slug: string) {
             orgTypes: ["center", "distributor", "dealer"],
             feature: "orders",
           },
-          {
-            // TEC-1066: read-only dealer directory (address, phone, their
-            // orders) for the center and distributor; same gate as
-            // GET /v1/tenant/organizations (organizations.read).
-            id: "dealers-list",
-            titleKey: "layout.nav_dealers",
-            href: routes.tenant.dealers.list(slug),
-            icon: Store,
-            permission: permissions.organizations.tenantRead,
-            orgTypes: ["center", "distributor"],
-          },
         ],
       },
       ...catalogNavGroups(slug),
@@ -477,6 +501,9 @@ export function tenantNav(slug: string) {
           permissions.serviceSubscriptions.read,
         ],
         feature: "service_catalog",
+        // TEC-1331: center menu only; the distributor and dealer menus stay
+        // simple (the page itself stays reachable by its link).
+        menuOrgTypes: ["center"],
         items: [
           {
             id: "service-catalog",
@@ -611,6 +638,9 @@ export function tenantNav(slug: string) {
         permission: permissions.stockForecast.read,
         feature: "stock_forecast",
         orgTypes: ["center", "distributor", "dealer"],
+        // TEC-1331: center menu only; the distributor and dealer menus stay
+        // simple (the page itself stays reachable by its link).
+        menuOrgTypes: ["center"],
         items: [
           {
             id: "stock-forecast",
@@ -1060,6 +1090,9 @@ function catalogNavGroups(slug: string): NavGroupDef[] {
         permission: permissions.pricing.disciplineRead,
         feature: "catalog",
         orgTypes: ["center", "distributor"],
+        // TEC-1331: center menu only; the distributor and dealer menus stay
+        // simple (the page itself stays reachable by its link).
+        menuOrgTypes: ["center"],
       },
     ],
   }));

@@ -127,7 +127,7 @@ func BuildPublicService(head db.GetPublicServiceRow, rows []db.ListPublicService
 		}
 		out.Warranties = append(out.Warranties, PublicServiceWarranty{
 			PublicCode: r.PublicCode, Status: status, StartAt: r.StartAt.Time, EndAt: end, DaysRemaining: days,
-			Product: PublicProduct{Name: r.ProductName}, Category: r.CategoryName, Parts: parts,
+			Product: PublicProduct{Name: r.ProductName, SKU: r.ProductSku}, Category: r.CategoryName, Parts: parts,
 		})
 	}
 	return out

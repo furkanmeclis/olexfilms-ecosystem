@@ -14522,7 +14522,7 @@ export interface paths {
          * Open a draft order of the active organization to its parent (K6)
          * @description The active organization is the buyer and its parent the seller: distributor -> center or dealer -> distributor (anything else is 422 ORDER_NO_SUPPLIER). The currency is the brand currency. Unit prices are the buyer's effective purchase price from the pricing module (K8); price fields sent by the client are ignored. A product without a price in the order currency is 400 with detail code PRICE_NOT_FOUND. A product the center closed to dealer orders (`dealer_orderable=false`, TEC-1061) is 400 with detail code PRODUCT_NOT_ORDERABLE; an order the center opens with `buyer_org_uuid` may hold it. Needs orders.write.
          *
-         *     TEC-1024: with `buyer_org_uuid` the active organization must be the center (otherwise 403) and the buyer an active dealer directly under it in the same brand (otherwise 400 on `buyer_org_uuid`). The order is opened by the center as seller and starts `approved` (prices locked, rate frozen, `created_by_seller` true), so the warehouse flow (preparing -> unit assignment -> ready -> shipped -> received) continues unchanged; the dealer's members holding orders.read are notified (ORDER_CREATED_BY_SELLER). Prices never block on this path: an item's `unit_price` (>= 0) wins (price_source `manual`), else the dealer's purchase price, else 0 with price_source `missing` and `price_missing` true.
+         *     TEC-1024: with `buyer_org_uuid` the active organization must be the center (otherwise 403) and the buyer an active dealer (or, TEC-1336, an active distributor) directly under it in the same brand (otherwise 400 on `buyer_org_uuid`). The order is opened by the center as seller and starts `approved` (prices locked, rate frozen, `created_by_seller` true), so the warehouse flow (preparing -> unit assignment -> ready -> shipped -> received) continues unchanged; the dealer's members holding orders.read are notified (ORDER_CREATED_BY_SELLER). Prices never block on this path: an item's `unit_price` (>= 0) wins (price_source `manual`), else the dealer's purchase price, else 0 with price_source `missing` and `price_missing` true.
          *
          *     TEC-1064: every line keeps `list_unit_price` (before the discount), `discount_pct` and the charged `unit_price`. The default discount is the buyer's `first_order_discount_pct` on its first order to the seller (no earlier order that is neither a draft nor cancelled), otherwise its `standard_discount_pct`; on a center order for a dealer an item's `discount_pct` replaces it and `is_gift` charges the line 0. Approval re-reads the list price and keeps each line's discount; a gift stays 0.
          *
@@ -14546,7 +14546,7 @@ export interface paths {
         put?: never;
         /**
          * Price preview of a new order (list price, discount, current TRY rate)
-         * @description TEC-1064. Writes nothing; needs orders.write. Without `buyer_org_uuid` the active organization is the buyer (its seller as in createOrder; 422 ORDER_NO_SUPPLIER otherwise) and prices are shown with pricing.purchase.read: only the discounted `unit_price`, never the list price or the discount rate. With `buyer_org_uuid` the active organization must be the center (403) and the buyer an active dealer directly under it (400); prices are shown with pricing.sale.read, including `list_unit_price`, the default `discount_pct` and the agreed rates. `try_rate` is the current rate from the order currency to TRY (null without one); the order freezes its own at approval (rate_snapshot).
+         * @description TEC-1064. Writes nothing; needs orders.write. Without `buyer_org_uuid` the active organization is the buyer (its seller as in createOrder; 422 ORDER_NO_SUPPLIER otherwise) and prices are shown with pricing.purchase.read: only the discounted `unit_price`, never the list price or the discount rate. With `buyer_org_uuid` the active organization must be the center (403) and the buyer an active dealer or distributor (TEC-1336) directly under it (400); prices are shown with pricing.sale.read, including `list_unit_price`, the default `discount_pct` and the agreed rates. `try_rate` is the current rate from the order currency to TRY (null without one); the order freezes its own at approval (rate_snapshot).
          */
         post: operations["quoteOrder"];
         delete?: never;
@@ -21774,6 +21774,11 @@ export interface components {
             phone: string;
             /** Format: email */
             email?: string;
+            /**
+             * Format: password
+             * @description Optional web sign-in password of a new account (TEC-1330): needs email and the password policy (8+ characters, upper, lower, digit). Ignored when the phone already belongs to a user.
+             */
+            password?: string;
         };
         TenantMemberCreateRequest: components["schemas"]["TenantAccountInput"] & {
             /**
@@ -21972,6 +21977,8 @@ export interface components {
             days_remaining: number;
             product: {
                 name: string;
+                /** @description TEC-1342: stock code; the page merges warranties of the same stock code and period */
+                sku?: string;
             };
             /** @description Product category name (empty when none) */
             category: string;
@@ -31065,6 +31072,8 @@ export interface components {
             complete: boolean;
             include_unlocated: boolean;
             suggestions: components["schemas"]["OrderSuggestion"][];
+            /** @description TEC-1338: other open rolls that alone cover the missing meters of a meter line (at most 10), each as it would be applied; the warehouse may apply one of them instead of the single suggestion. Empty for pieces, fixed barcodes and multi-roll suggestions. */
+            alternatives: components["schemas"]["OrderSuggestion"][];
         };
         EnvelopeOrderSuggestions: {
             /** @enum {boolean} */
@@ -31232,7 +31241,7 @@ export interface components {
             due_date?: string | null;
             /**
              * Format: uuid
-             * @description TEC-1024: the center opens an approved order for this active dealer directly under it. Only for a center (403 otherwise).
+             * @description TEC-1024: the center opens an approved order for this active dealer (TEC-1336: or distributor) directly under it. Only for a center (403 otherwise).
              */
             buyer_org_uuid?: string;
             /**

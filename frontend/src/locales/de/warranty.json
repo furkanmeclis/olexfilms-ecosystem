@@ -241,5 +241,6 @@
   "public.service_date": "Servicedatum",
   "public.package": "Paket",
   "public.warranties": "Angewendete Produkte und Garantien",
-  "public.applied_parts": "Behandelte Teile"
+  "public.applied_parts": "Behandelte Teile",
+  "public.merged_count": "{{count}} Stück"
 }

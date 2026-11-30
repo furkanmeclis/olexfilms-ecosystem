@@ -241,5 +241,6 @@
   "public.service_date": "تاریخ سرویس",
   "public.package": "بسته",
   "public.warranties": "محصولات نصب‌شده و گارانتی‌ها",
-  "public.applied_parts": "قطعات نصب‌شده"
+  "public.applied_parts": "قطعات نصب‌شده",
+  "public.merged_count": "{{count}} عدد"
 }

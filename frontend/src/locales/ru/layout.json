@@ -108,5 +108,6 @@
   "nav_team_new": "Добавить сотрудника",
   "nav_dealer_new": "Новый дилер",
   "nav_dealer_pool": "Пул ожидания",
-  "nav_dealers": "Дилеры"
+  "nav_dealers": "Дилеры",
+  "nav_dealers_list": "Список дилеров"
 }

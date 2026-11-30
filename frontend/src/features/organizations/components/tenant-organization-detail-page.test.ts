@@ -16,7 +16,7 @@ describe("visibleOrganizationTabs (TEC-1217)", () => {
       "accounting.read",
       "tasks.read",
     ]);
-    expect(visibleOrganizationTabs(can, true)).toEqual([
+    expect(visibleOrganizationTabs(can, true, "center")).toEqual([
       "summary",
       "children",
       "orders",
@@ -30,12 +30,25 @@ describe("visibleOrganizationTabs (TEC-1217)", () => {
 
   it("hides cari from warehouse roles (no price permission)", () => {
     const can = canOf(["orders.read", "stock.read", "accounting.read"]);
-    expect(visibleOrganizationTabs(can, false)).toEqual([
+    expect(visibleOrganizationTabs(can, false, "center")).toEqual([
       "summary",
       "children",
       "orders",
       "stock",
     ]);
+  });
+});
+
+describe("visibleOrganizationTabs tasks (TEC-1329)", () => {
+  it("shows tasks only in the center panel", () => {
+    const can = canOf(["tasks.read"]);
+    expect(visibleOrganizationTabs(can, true, "center")).toContain("tasks");
+    expect(visibleOrganizationTabs(can, true, "distributor")).not.toContain(
+      "tasks",
+    );
+    expect(visibleOrganizationTabs(can, true, undefined)).not.toContain(
+      "tasks",
+    );
   });
 });
 

@@ -25,7 +25,7 @@ func publicServiceRows(now time.Time) (db.GetPublicServiceRow, []db.ListPublicSe
 	}
 	rows := []db.ListPublicServiceWarrantiesRow{
 		{PublicCode: "1EVMEEI9", Status: "active", StartAt: ts(now.AddDate(0, -2, 0)), EndAt: ts(now.AddDate(5, 0, 0)),
-			ProductName: "Olex PPF Gloss", CategoryName: "PPF", AppliedParts: []byte(`["hood","roof"]`)},
+			ProductName: "Olex PPF Gloss", ProductSku: "PPF-G", CategoryName: "PPF", AppliedParts: []byte(`["hood","roof"]`)},
 		{PublicCode: "AbCdEfGhIjKlMnOpQrSt_-", Status: "active", StartAt: ts(now.AddDate(-3, 0, 0)), EndAt: ts(now.Add(-time.Hour)),
 			ProductName: "Olex Ceramic", CategoryName: "Seramik", AppliedParts: []byte(`[]`)},
 		{PublicCode: "VoidCodeVoidCodeVoid01", Status: "void", StartAt: ts(now.AddDate(0, -2, 0)), EndAt: ts(now.AddDate(1, 0, 0)),
@@ -51,7 +51,7 @@ func TestBuildPublicService(t *testing.T) {
 		t.Fatalf("warranties = %d", len(p.Warranties))
 	}
 	w0, w1, w2 := p.Warranties[0], p.Warranties[1], p.Warranties[2]
-	if w0.Status != "active" || w0.DaysRemaining <= 0 || strings.Join(w0.Parts, ",") != "hood,roof" || w0.Category != "PPF" {
+	if w0.Status != "active" || w0.DaysRemaining <= 0 || strings.Join(w0.Parts, ",") != "hood,roof" || w0.Category != "PPF" || w0.Product.SKU != "PPF-G" {
 		t.Fatalf("w0 = %+v", w0)
 	}
 	if w1.Status != "expired" || w1.DaysRemaining != 0 || w1.Parts == nil {
