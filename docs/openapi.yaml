@@ -15072,6 +15072,13 @@ paths:
         is reserved through the TEC-202 rules in the same transaction.
         `fixed_quantity` is the stock quantity of each fixed barcode. A
         confirmed or cancelled entry is 409 STOCK_ENTRY_NOT_DRAFT.
+        TEC-1341: a bundle product (fixed barcode with components) has no
+        stock of its own. Its scanned label or its `product_uuid` enters
+        "per bundle × quantity" of each component's fixed barcode instead
+        (a barcode already on the entry grows its line; the center issues
+        a label for a component without one, elsewhere 409
+        STOCK_ENTRY_BUNDLE_COMPONENT_UNIT). Excel imports refuse bundle
+        rows (`bundle_not_supported`).
       security:
         - bearerAuth: []
       parameters:
@@ -52240,6 +52247,23 @@ components:
           description: >-
             TEC-1250 (19.11): what the buyer ordered on a charge line whose
             meters were raised; null otherwise (meters is the order).
+        bundle_components:
+          type: array
+          description: >-
+            TEC-1341: a bundle line (grup ürün) is picked from the fixed
+            barcodes of these components, per_bundle × quantity of each
+            (required); assigned is what is assigned of each, and the line's
+            assigned counts whole bundles. Absent on any other line.
+          items:
+            type: object
+            required: [product_uuid, sku, name, per_bundle, required, assigned]
+            properties:
+              product_uuid: { type: string, format: uuid }
+              sku: { type: string }
+              name: { type: string }
+              per_bundle: { type: integer }
+              required: { type: integer }
+              assigned: { type: integer }
         list_unit_price:
           type: [string, "null"]
           description: >-

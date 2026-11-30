@@ -864,6 +864,7 @@ var elCatalog = map[string]string{
 	"stock_import.error.sku_required":             "Ο κωδικός προϊόντος είναι υποχρεωτικός.",
 	"stock_import.error.product_not_found":        "Δεν υπάρχει προϊόν με αυτόν τον κωδικό στη μάρκα.",
 	"stock_import.error.product_inactive":         "Το προϊόν είναι ανενεργό.",
+	"stock_import.error.bundle_not_supported":     "Το ομαδικό προϊόν δεν έχει δικό του απόθεμα· εισαγάγετε τα συστατικά του.",
 	"stock_import.error.quantity_invalid":         "Η ποσότητα πρέπει να είναι ακέραιος μεγαλύτερος του μηδενός (υποχρεωτική για σταθερά barcode).",
 	"stock_import.error.quantity_not_allowed":     "Κάθε barcode αυτού του προϊόντος είναι μία μονάδα· αφήστε την ποσότητα κενή ή γράψτε 1.",
 	"stock_import.error.meters_invalid":           "Τα μέτρα πρέπει να είναι θετικός αριθμός με έως δύο δεκαδικά (υποχρεωτικά για ρολά).",
@@ -1310,6 +1311,7 @@ var elCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} χρήσεις", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "Το υπάρχον barcode παραλείφθηκε.",
 	"entry_import.error.center_only":            "Μόνο το κέντρο δημιουργεί νέες μονάδες.",
+	"entry_import.error.bundle_not_supported":   "Ένα ομαδικό προϊόν δεν εισάγεται· καταχωρίστε τα συστατικά του ή σαρώστε το στην εισαγωγή.",
 	"entry_import.error.roll_meters_required":   "Η νέα ρολό απαιτεί μήκος· χρησιμοποιήστε εισαγωγή αποθέματος.",
 	"entry_import.error.undo_touched":           "Η εγγραφή άλλαξε· η αναίρεση απορρίφθηκε.",
 	"entry_import.status.new":                   "Νέα",

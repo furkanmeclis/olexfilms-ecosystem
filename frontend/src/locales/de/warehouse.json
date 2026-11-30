@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "Gedruckte Barcodeetiketten verhindern die Stornierung dieses Eingangs.",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "Dieses Etikett ist kein gedrucktes Etikett, das auf den Eingang wartet.",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "Diese Einheit ist bereits in einem anderen offenen Eingang.",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "Eine Komponente des Sets hat keinen festen Barcode; die Zentrale vergibt ihn.",
   "errors.STOCK_ENTRY_UNPLACED": "Jede Position braucht zuerst einen Lagerplatz.",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "Der PDF-Dienst ist nicht verfügbar; versuchen Sie es gleich noch einmal.",
   "errors.STOCK_PRODUCT_INACTIVE": "Das Produkt ist inaktiv.",

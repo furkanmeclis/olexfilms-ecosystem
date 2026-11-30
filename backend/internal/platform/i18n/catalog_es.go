@@ -864,6 +864,7 @@ var esCatalog = map[string]string{
 	"stock_import.error.sku_required":             "La referencia es obligatoria.",
 	"stock_import.error.product_not_found":        "No hay ningún producto con esta referencia en la marca.",
 	"stock_import.error.product_inactive":         "El producto está inactivo.",
+	"stock_import.error.bundle_not_supported":     "Un producto agrupado no tiene stock propio; importe sus componentes.",
 	"stock_import.error.quantity_invalid":         "La cantidad debe ser un entero mayor que cero (obligatoria para códigos de barras fijos).",
 	"stock_import.error.quantity_not_allowed":     "Cada código de barras de este producto es una unidad; deje la cantidad vacía o escriba 1.",
 	"stock_import.error.meters_invalid":           "Los metros deben ser un número positivo con dos decimales como máximo (obligatorio para rollos).",
@@ -1310,6 +1311,7 @@ var esCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} usos", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "Código existente omitido por la política.",
 	"entry_import.error.center_only":            "Solo la central puede crear unidades.",
+	"entry_import.error.bundle_not_supported":   "Un producto agrupado no se puede importar; introduzca sus componentes o escanéelo en la entrada.",
 	"entry_import.error.roll_meters_required":   "Un rollo nuevo requiere su longitud; use la importación de stock.",
 	"entry_import.error.undo_touched":           "La entrada cambió; se rechazó la reversión.",
 	"entry_import.status.new":                   "Nuevo",

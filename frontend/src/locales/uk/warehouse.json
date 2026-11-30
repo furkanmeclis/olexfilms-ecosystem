@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "Надруковані етикетки не дозволяють скасувати це надходження.",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "Ця етикетка не є надрукованою етикеткою, що очікує оприбуткування.",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "Ця одиниця вже є в іншому відкритому оприбуткуванні.",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "Компонент групового товару не має фіксованого штрихкоду; його видає центр.",
   "errors.STOCK_ENTRY_UNPLACED": "Спочатку кожен рядок повинен мати місце.",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "Сервіс PDF недоступний; спробуйте трохи згодом.",
   "errors.STOCK_PRODUCT_INACTIVE": "Товар неактивний.",

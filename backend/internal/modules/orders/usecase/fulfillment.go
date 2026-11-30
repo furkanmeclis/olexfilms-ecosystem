@@ -130,6 +130,19 @@ func reservationAmount(r db.StockReservation) *big.Rat {
 // the line (TEC-1250, K7: the rest was shorter than the minimum cut and
 // goes free with the piece); the line counts as exactly covered.
 func reservedOnLine(ctx context.Context, q *db.Queries, it db.OrderItem) (*big.Rat, error) {
+	// TEC-1341: a bundle line is covered in whole bundles.
+	parts, err := lineBundle(ctx, q, it)
+	if err != nil {
+		return nil, err
+	}
+	if parts != nil {
+		reserved, err := reservedByProduct(ctx, q, it.ID)
+		if err != nil {
+			return nil, err
+		}
+		n := min(bundlesCovered(parts, reserved), int64(it.Quantity.Int32))
+		return new(big.Rat).SetInt64(n), nil
+	}
 	sum, err := reservedOnLineRaw(ctx, q, it.ID)
 	if err != nil {
 		return nil, err
@@ -275,7 +288,17 @@ func (s *Service) assignLocked(ctx context.Context, q *db.Queries, tx pgx.Tx, c 
 		if u, err = q.LockUnit(ctx, u.ID); err != nil {
 			return fmt.Errorf("orders: lock unit: %w", err)
 		}
-		if u.ProductID != it.ProductID {
+		// TEC-1341: a bundle line takes the fixed barcodes of its
+		// components; the bundle's own label holds no stock.
+		parts, err := lineBundle(ctx, q, it)
+		if err != nil {
+			return err
+		}
+		if parts != nil {
+			if _, ok := bundlePartOf(parts, u.ProductID); !ok || u.UnitKind != ledger.KindFixed {
+				return invalid("barcode", "a bundle line takes the fixed barcodes of its components")
+			}
+		} else if u.ProductID != it.ProductID {
 			return invalid("barcode", "the unit is not of the line's product")
 		}
 		if prev, err := q.GetOrderItemUnit(ctx, db.GetOrderItemUnitParams{OrderItemID: it.ID, UnitID: u.ID}); err == nil {
@@ -410,11 +433,11 @@ func (s *Service) assignLocked(ctx context.Context, q *db.Queries, tx pgx.Tx, c 
 		if it.Meters.Valid != meters.Valid {
 			return invalid("barcode", "the unit does not use the line's measure")
 		}
-		done, err := reservedOnLine(ctx, q, it)
+		done, line, err := unitTarget(ctx, q, it, u.ProductID)
 		if err != nil {
 			return err
 		}
-		if new(big.Rat).Add(done, amount).Cmp(lineAmount(it)) > 0 {
+		if new(big.Rat).Add(done, amount).Cmp(line) > 0 {
 			return ErrOverAssigned
 		}
 		res, err := q.CreateStockReservation(ctx, db.CreateStockReservationParams{
@@ -589,11 +612,11 @@ func (s *Service) fixedQuantity(ctx context.Context, q *db.Queries, o db.Order, 
 	if want != nil {
 		n = *want
 	} else {
-		done, err := reservedOnLine(ctx, q, it)
+		done, line, err := unitTarget(ctx, q, it, u.ProductID)
 		if err != nil {
 			return 0, err
 		}
-		rest := new(big.Rat).Sub(lineAmount(it), done)
+		rest := new(big.Rat).Sub(line, done)
 		if rest.Sign() <= 0 {
 			return 0, ErrOverAssigned
 		}
@@ -624,11 +647,11 @@ func (s *Service) growFixedLocked(ctx context.Context, q *db.Queries, c Caller, 
 	if err != nil {
 		return err
 	}
-	done, err := reservedOnLine(ctx, q, it)
+	done, line, err := unitTarget(ctx, q, it, u.ProductID)
 	if err != nil {
 		return err
 	}
-	if new(big.Rat).Add(done, new(big.Rat).SetInt64(n)).Cmp(lineAmount(it)) > 0 {
+	if new(big.Rat).Add(done, new(big.Rat).SetInt64(n)).Cmp(line) > 0 {
 		return ErrOverAssigned
 	}
 	if prev.ReservationID.Valid {

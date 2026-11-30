@@ -342,6 +342,7 @@ export function OrderScreen() {
           qty,
           qtyTouched,
           r.unit.quantity_on_hand,
+          r.product?.uuid,
         );
       if (isRoll(item) && !isCutItem(item) && meters.trim()) {
         body.meters = meters.trim().replace(",", ".");

@@ -117,6 +117,10 @@ type ItemView struct {
 	ExcessBilling *string            `json:"excess_billing"`
 	OrderedMeters *string            `json:"ordered_meters"`
 	Units         []AssignedUnitView `json:"units"`
+	// BundleComponents (TEC-1341): a bundle line is picked from the fixed
+	// barcodes of these components; Assigned then counts whole bundles.
+	// Absent on any other line.
+	BundleComponents []BundleComponentView `json:"bundle_components,omitempty"`
 	// Invoiced: the line is on a manual invoice record (TEC-1030);
 	// InvoiceNo and InvoiceUUID name it.
 	Invoiced    bool       `json:"invoiced"`
@@ -480,6 +484,13 @@ func (s *Service) view(ctx context.Context, q *db.Queries, c Caller, o db.Order)
 			iv.MinCutMeters = numericTextPtr(p.MinCutMeters, 2)
 		}
 		iv.Units, iv.Assigned = assignedUnits(byItem[it.ID], it.Meters.Valid)
+		if parts, err := lineBundle(ctx, q, it); err != nil {
+			return OrderView{}, err
+		} else if parts != nil {
+			if iv.BundleComponents, iv.Assigned, err = bundleItemView(ctx, q, o.BrandID, it, parts, byItem[it.ID]); err != nil {
+				return OrderView{}, err
+			}
+		}
 		iv.ExcessMeters = lineExcess(it, iv.Assigned)
 		iv.ExcessBilling = textPtr(it.ExcessBilling)
 		iv.OrderedMeters = numericTextPtr(it.OrderedMeters, 2)

@@ -864,6 +864,7 @@ var bgCatalog = map[string]string{
 	"stock_import.error.sku_required":             "Артикулният номер е задължителен.",
 	"stock_import.error.product_not_found":        "Няма продукт с този артикулен номер в марката.",
 	"stock_import.error.product_inactive":         "Продуктът е неактивен.",
+	"stock_import.error.bundle_not_supported":     "Груповият продукт няма собствена наличност; импортирайте компонентите му.",
 	"stock_import.error.quantity_invalid":         "Количеството трябва да е цяло число над нула (задължително за фиксирани баркодове).",
 	"stock_import.error.quantity_not_allowed":     "Всеки баркод на този продукт е една единица; оставете количеството празно или въведете 1.",
 	"stock_import.error.meters_invalid":           "Метрите трябва да са положително число с най-много два знака след запетаята (задължително за ролки).",
@@ -1310,6 +1311,7 @@ var bgCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} използвания", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "Съществуващият баркод е пропуснат.",
 	"entry_import.error.center_only":            "Само центърът може да създава единици.",
+	"entry_import.error.bundle_not_supported":   "Групов продукт не може да се импортира; въведете компонентите му или сканирайте груповия продукт в заприхождаването.",
 	"entry_import.error.roll_meters_required":   "Новата ролка изисква дължина; използвайте внос на склад.",
 	"entry_import.error.undo_touched":           "Записът или единицата е променен; отмяната е отказана.",
 	"entry_import.status.new":                   "Нов",

@@ -11,6 +11,41 @@ import (
 	"github.com/google/uuid"
 )
 
+const addStockEntryLineQuantity = `-- name: AddStockEntryLineQuantity :one
+UPDATE stock_entry_lines SET quantity = quantity + $1
+WHERE entry_id = $2 AND unit_id = $3
+RETURNING id, uuid, entry_id, unit_id, quantity, location_id, entry_movement_id, placement_movement_id, undo_movement_id, created_at, box_no, scanned_at, scanned_by, production_date
+`
+
+type AddStockEntryLineQuantityParams struct {
+	Quantity int32 `json:"quantity"`
+	EntryID  int64 `json:"entry_id"`
+	UnitID   int64 `json:"unit_id"`
+}
+
+// TEC-1341 (B): aynı sabit barkod girişe yeniden gelince adet artar.
+func (q *Queries) AddStockEntryLineQuantity(ctx context.Context, arg AddStockEntryLineQuantityParams) (StockEntryLine, error) {
+	row := q.db.QueryRow(ctx, addStockEntryLineQuantity, arg.Quantity, arg.EntryID, arg.UnitID)
+	var i StockEntryLine
+	err := row.Scan(
+		&i.ID,
+		&i.Uuid,
+		&i.EntryID,
+		&i.UnitID,
+		&i.Quantity,
+		&i.LocationID,
+		&i.EntryMovementID,
+		&i.PlacementMovementID,
+		&i.UndoMovementID,
+		&i.CreatedAt,
+		&i.BoxNo,
+		&i.ScannedAt,
+		&i.ScannedBy,
+		&i.ProductionDate,
+	)
+	return i, err
+}
+
 const getProductBundleRole = `-- name: GetProductBundleRole :one
 SELECT EXISTS (SELECT 1 FROM product_bundle_components b WHERE b.bundle_product_id = $1)::bool AS is_bundle,
        EXISTS (SELECT 1 FROM product_bundle_components m WHERE m.component_product_id = $1)::bool AS is_component
@@ -27,6 +62,38 @@ func (q *Queries) GetProductBundleRole(ctx context.Context, productID int64) (Ge
 	var i GetProductBundleRoleRow
 	err := row.Scan(&i.IsBundle, &i.IsComponent)
 	return i, err
+}
+
+const listBundleComponentQuantities = `-- name: ListBundleComponentQuantities :many
+SELECT component_product_id, quantity FROM product_bundle_components
+WHERE bundle_product_id = $1
+ORDER BY sort, id
+`
+
+type ListBundleComponentQuantitiesRow struct {
+	ComponentProductID int64 `json:"component_product_id"`
+	Quantity           int32 `json:"quantity"`
+}
+
+// TEC-1341 (C): bir grup sipariş satırının bileşenleri ve grup başına adet.
+func (q *Queries) ListBundleComponentQuantities(ctx context.Context, bundleProductID int64) ([]ListBundleComponentQuantitiesRow, error) {
+	rows, err := q.db.Query(ctx, listBundleComponentQuantities, bundleProductID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBundleComponentQuantitiesRow{}
+	for rows.Next() {
+		var i ListBundleComponentQuantitiesRow
+		if err := rows.Scan(&i.ComponentProductID, &i.Quantity); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listBundlesOfComponent = `-- name: ListBundlesOfComponent :many
@@ -136,6 +203,56 @@ func (q *Queries) ListProductBundleComponents(ctx context.Context, arg ListProdu
 	return items, nil
 }
 
+const pickBundleComponentFixedUnit = `-- name: PickBundleComponentFixedUnit :one
+SELECT u.id, u.uuid, u.organization_id, u.brand_id, u.product_id, u.barcode, u.unit_kind, u.source, u.status, u.initial_meters, u.remaining_meters, u.connection_id, u.external_id, u.external_status, u.created_at, u.updated_at, u.batch_id, u.lot, u.note FROM units u
+WHERE u.product_id = $1 AND u.brand_id = $2
+  AND u.unit_kind = 'fixed' AND u.status IN ('reserved', 'printed', 'available')
+  AND NOT EXISTS (
+      SELECT 1 FROM stock_entry_lines l JOIN stock_entries e ON e.id = l.entry_id
+      WHERE l.unit_id = u.id AND l.undo_movement_id IS NULL
+        AND e.status = 'draft' AND e.id <> $3
+  )
+ORDER BY EXISTS (SELECT 1 FROM stock_entry_lines x WHERE x.unit_id = u.id AND x.entry_id = $3) DESC,
+         (u.status = 'available') DESC, u.id DESC
+LIMIT 1
+`
+
+type PickBundleComponentFixedUnitParams struct {
+	ProductID int64 `json:"product_id"`
+	BrandID   int64 `json:"brand_id"`
+	EntryID   int64 `json:"entry_id"`
+}
+
+// TEC-1341 (B): grup girişinde bileşenin stoğa girecek sabit barkodu.
+// Önce bu girişte zaten satırı olan barkod, sonra stokta olan (available),
+// sonra en yeni etiket; başka bir taslak girişte duran barkod seçilmez.
+func (q *Queries) PickBundleComponentFixedUnit(ctx context.Context, arg PickBundleComponentFixedUnitParams) (Unit, error) {
+	row := q.db.QueryRow(ctx, pickBundleComponentFixedUnit, arg.ProductID, arg.BrandID, arg.EntryID)
+	var i Unit
+	err := row.Scan(
+		&i.ID,
+		&i.Uuid,
+		&i.OrganizationID,
+		&i.BrandID,
+		&i.ProductID,
+		&i.Barcode,
+		&i.UnitKind,
+		&i.Source,
+		&i.Status,
+		&i.InitialMeters,
+		&i.RemainingMeters,
+		&i.ConnectionID,
+		&i.ExternalID,
+		&i.ExternalStatus,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.BatchID,
+		&i.Lot,
+		&i.Note,
+	)
+	return i, err
+}
+
 const replaceProductBundleComponents = `-- name: ReplaceProductBundleComponents :exec
 WITH del AS (
     DELETE FROM product_bundle_components
@@ -169,4 +286,38 @@ func (q *Queries) ReplaceProductBundleComponents(ctx context.Context, arg Replac
 		arg.Quantities,
 	)
 	return err
+}
+
+const sumActiveReservedByItemProduct = `-- name: SumActiveReservedByItemProduct :many
+SELECT u.product_id, COALESCE(SUM(r.quantity), 0)::bigint AS quantity
+FROM stock_reservations r
+JOIN units u ON u.id = r.unit_id
+WHERE r.order_item_id = $1 AND r.status = 'active'
+GROUP BY u.product_id
+`
+
+type SumActiveReservedByItemProductRow struct {
+	ProductID int64 `json:"product_id"`
+	Quantity  int64 `json:"quantity"`
+}
+
+// TEC-1341 (C): bir satırın etkin rezervasyonları ürün başına (adet).
+func (q *Queries) SumActiveReservedByItemProduct(ctx context.Context, orderItemID int64) ([]SumActiveReservedByItemProductRow, error) {
+	rows, err := q.db.Query(ctx, sumActiveReservedByItemProduct, orderItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SumActiveReservedByItemProductRow{}
+	for rows.Next() {
+		var i SumActiveReservedByItemProductRow
+		if err := rows.Scan(&i.ProductID, &i.Quantity); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

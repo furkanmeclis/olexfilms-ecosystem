@@ -864,6 +864,7 @@ var itCatalog = map[string]string{
 	"stock_import.error.sku_required":             "Il codice articolo è obbligatorio.",
 	"stock_import.error.product_not_found":        "Nessun prodotto con questo codice articolo nel marchio.",
 	"stock_import.error.product_inactive":         "Il prodotto non è attivo.",
+	"stock_import.error.bundle_not_supported":     "Un prodotto di gruppo non ha stock proprio; importa i suoi componenti.",
 	"stock_import.error.quantity_invalid":         "La quantità deve essere un intero maggiore di zero (obbligatoria per i codici a barre fissi).",
 	"stock_import.error.quantity_not_allowed":     "Ogni codice a barre di questo prodotto è un'unità; lascia vuota la quantità o inserisci 1.",
 	"stock_import.error.meters_invalid":           "I metri devono essere un numero positivo con al massimo due decimali (obbligatori per i rotoli).",
@@ -1310,6 +1311,7 @@ var itCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} utilizzi", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "Codice esistente saltato secondo la regola.",
 	"entry_import.error.center_only":            "Solo il centro può creare unità.",
+	"entry_import.error.bundle_not_supported":   "Un prodotto di gruppo non può essere importato; inserisci i suoi componenti o scansionalo nel carico.",
 	"entry_import.error.roll_meters_required":   "Un nuovo rotolo richiede la lunghezza; usa l’importazione scorte.",
 	"entry_import.error.undo_touched":           "L’entrata è cambiata; annullamento rifiutato.",
 	"entry_import.status.new":                   "Nuovo",

@@ -536,5 +536,6 @@
   "measure.whole_box": "整箱更划算。",
   "measure.convert": "转换为 {{boxes}} 箱",
   "measure.convert_with_rest": "改为 {{boxes}} 箱 + {{rest}} 米",
-  "measure.stale": "该产品已停止按米销售。该行仍保留在草稿中；发送前请转换为整箱或删除。"
+  "measure.stale": "该产品已停止按米销售。该行仍保留在草稿中；发送前请转换为整箱或删除。",
+  "bundle.component": "{{name}}：{{assigned}} / {{required}} 件"
 }

@@ -40,6 +40,8 @@ type Querier interface {
 	AddOrganizationProductStock(ctx context.Context, arg AddOrganizationProductStockParams) (OrganizationProductStock, error)
 	AddQuoteViewedEventIfMissing(ctx context.Context, arg AddQuoteViewedEventIfMissingParams) (LeadEvent, error)
 	AddServiceCatalogModule(ctx context.Context, arg AddServiceCatalogModuleParams) error
+	// TEC-1341 (B): aynı sabit barkod girişe yeniden gelince adet artar.
+	AddStockEntryLineQuantity(ctx context.Context, arg AddStockEntryLineQuantityParams) (StockEntryLine, error)
 	AddWarrantyClaimEvent(ctx context.Context, arg AddWarrantyClaimEventParams) (WarrantyClaimEvent, error)
 	AddWarrantyClaimPart(ctx context.Context, arg AddWarrantyClaimPartParams) (WarrantyClaimPart, error)
 	AddWarrantyClaimPhoto(ctx context.Context, arg AddWarrantyClaimPhotoParams) (WarrantyClaimPhoto, error)
@@ -1937,6 +1939,8 @@ type Querier interface {
 	ListBulkChangesForJob(ctx context.Context, jobID int64) ([]BulkChange, error)
 	ListBulkJobsForActor(ctx context.Context, arg ListBulkJobsForActorParams) ([]BulkJob, error)
 	ListBulkOperationsForOrganization(ctx context.Context, arg ListBulkOperationsForOrganizationParams) ([]BulkOperation, error)
+	// TEC-1341 (C): bir grup sipariş satırının bileşenleri ve grup başına adet.
+	ListBundleComponentQuantities(ctx context.Context, bundleProductID int64) ([]ListBundleComponentQuantitiesRow, error)
 	// Ürünün bileşen olduğu gruplar.
 	ListBundlesOfComponent(ctx context.Context, arg ListBundlesOfComponentParams) ([]ListBundlesOfComponentRow, error)
 	// TEC-1208: phone book of the mobile caller ID. Customers linked to the
@@ -3819,6 +3823,10 @@ type Querier interface {
 	// services only; period_from NULL means all time.
 	OverviewTopCarModels(ctx context.Context, arg OverviewTopCarModelsParams) ([]OverviewTopCarModelsRow, error)
 	OverviewTopProducts(ctx context.Context, arg OverviewTopProductsParams) ([]OverviewTopProductsRow, error)
+	// TEC-1341 (B): grup girişinde bileşenin stoğa girecek sabit barkodu.
+	// Önce bu girişte zaten satırı olan barkod, sonra stokta olan (available),
+	// sonra en yeni etiket; başka bir taslak girişte duran barkod seçilmez.
+	PickBundleComponentFixedUnit(ctx context.Context, arg PickBundleComponentFixedUnitParams) (Unit, error)
 	PingDB(ctx context.Context) (int32, error)
 	// TEC-1043: usage counts of the lookup popularity engine
 	// (internal/platform/popularity, legacy LookupPopularityService parity).
@@ -4355,6 +4363,8 @@ type Querier interface {
 	SubmitDealerShowcase(ctx context.Context, arg SubmitDealerShowcaseParams) (DealerShowcase, error)
 	SubmitStockAdjustment(ctx context.Context, arg SubmitStockAdjustmentParams) (StockAdjustment, error)
 	SubscriptionRefByID(ctx context.Context, id int64) (SubscriptionRefByIDRow, error)
+	// TEC-1341 (C): bir satırın etkin rezervasyonları ürün başına (adet).
+	SumActiveReservedByItemProduct(ctx context.Context, orderItemID int64) ([]SumActiveReservedByItemProductRow, error)
 	// Fixed barcodes: total quantity actively reserved by the seller
 	// organization, checked against what that organization holds by the use
 	// case (sum <= on hand, under the unit row lock).

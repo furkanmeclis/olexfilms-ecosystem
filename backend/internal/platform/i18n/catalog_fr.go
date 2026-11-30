@@ -864,6 +864,7 @@ var frCatalog = map[string]string{
 	"stock_import.error.sku_required":             "La référence est obligatoire.",
 	"stock_import.error.product_not_found":        "Aucun produit avec cette référence dans la marque.",
 	"stock_import.error.product_inactive":         "Le produit est inactif.",
+	"stock_import.error.bundle_not_supported":     "Un produit groupé n'a pas de stock propre ; importez ses composants.",
 	"stock_import.error.quantity_invalid":         "La quantité doit être un entier supérieur à zéro (obligatoire pour les codes-barres fixes).",
 	"stock_import.error.quantity_not_allowed":     "Chaque code-barres de ce produit est une unité ; laissez la quantité vide ou saisissez 1.",
 	"stock_import.error.meters_invalid":           "Les mètres doivent être un nombre positif avec au plus deux décimales (obligatoire pour les rouleaux).",
@@ -1310,6 +1311,7 @@ var frCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} utilisations", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "Code existant ignoré selon la règle.",
 	"entry_import.error.center_only":            "Seul le centre peut créer une unité.",
+	"entry_import.error.bundle_not_supported":   "Un produit groupé ne peut pas être importé ; saisissez ses composants ou scannez-le dans l'entrée.",
 	"entry_import.error.roll_meters_required":   "Un rouleau neuf nécessite sa longueur ; utilisez l’import de stock.",
 	"entry_import.error.undo_touched":           "Entrée modifiée ; annulation refusée.",
 	"entry_import.status.new":                   "Nouveau",

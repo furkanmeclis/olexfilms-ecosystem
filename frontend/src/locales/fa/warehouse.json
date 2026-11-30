@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "برچسب‌های بارکد چاپ‌شده مانع لغو این ورود هستند.",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "این برچسب، برچسب چاپ‌شده‌ای در انتظار ورود به موجودی نیست.",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "این واحد قبلاً در ورود باز دیگری قرار دارد.",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "یکی از اجزای محصول گروهی بارکد ثابت ندارد؛ بارکد را مرکز صادر می‌کند.",
   "errors.STOCK_ENTRY_UNPLACED": "ابتدا هر ردیف باید مکان داشته باشد.",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "سرویس PDF در دسترس نیست؛ کمی بعد دوباره تلاش کنید.",
   "errors.STOCK_PRODUCT_INACTIVE": "محصول غیرفعال است.",
