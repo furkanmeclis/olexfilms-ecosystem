@@ -864,6 +864,7 @@ var ukCatalog = map[string]string{
 	"stock_import.error.sku_required":             "Артикул обов'язковий.",
 	"stock_import.error.product_not_found":        "У бренді немає товару з цим артикулом.",
 	"stock_import.error.product_inactive":         "Товар неактивний.",
+	"stock_import.error.bundle_not_supported":     "Груповий товар не має власного залишку; імпортуйте його компоненти.",
 	"stock_import.error.quantity_invalid":         "Кількість має бути цілим числом більше нуля (обов'язково для фіксованих штрихкодів).",
 	"stock_import.error.quantity_not_allowed":     "Кожен штрихкод цього товару — одна одиниця; залиште кількість порожньою або вкажіть 1.",
 	"stock_import.error.meters_invalid":           "Метри мають бути додатним числом не більше ніж із двома знаками після коми (обов'язково для рулонів).",
@@ -1310,6 +1311,7 @@ var ukCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} використань", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "Наявний штрихкод пропущено за правилом.",
 	"entry_import.error.center_only":            "Нові одиниці створює лише центр.",
+	"entry_import.error.bundle_not_supported":   "Груповий товар не можна імпортувати; введіть його компоненти або відскануйте його в надходженні.",
 	"entry_import.error.roll_meters_required":   "Для нового рулону потрібна довжина; скористайтеся імпортом запасів.",
 	"entry_import.error.undo_touched":           "Запис змінився; скасування відхилено.",
 	"entry_import.status.new":                   "Нова",

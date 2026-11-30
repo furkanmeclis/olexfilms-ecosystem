@@ -864,6 +864,7 @@ var deCatalog = map[string]string{
 	"stock_import.error.sku_required":             "Artikelnummer ist erforderlich.",
 	"stock_import.error.product_not_found":        "Kein Produkt mit dieser Artikelnummer in der Marke.",
 	"stock_import.error.product_inactive":         "Das Produkt ist inaktiv.",
+	"stock_import.error.bundle_not_supported":     "Ein Set hat keinen eigenen Bestand; importieren Sie seine Komponenten.",
 	"stock_import.error.quantity_invalid":         "Die Menge muss eine ganze Zahl größer als null sein (Pflicht bei festen Barcodes).",
 	"stock_import.error.quantity_not_allowed":     "Jeder Barcode dieses Produkts ist eine Einheit; Menge leer lassen oder 1 eingeben.",
 	"stock_import.error.meters_invalid":           "Meter müssen eine positive Zahl mit höchstens zwei Dezimalstellen sein (Pflicht bei Rollen).",
@@ -1310,6 +1311,7 @@ var deCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} Nutzungen", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "Vorhandener Barcode wurde gemäß Regel übersprungen.",
 	"entry_import.error.center_only":            "Nur die Zentrale kann neue Einheiten erstellen.",
+	"entry_import.error.bundle_not_supported":   "Ein Set kann nicht importiert werden; erfassen Sie seine Komponenten oder scannen Sie das Set im Wareneingang.",
 	"entry_import.error.roll_meters_required":   "Eine neue Rolle braucht ihre Länge; Lagerimport verwenden.",
 	"entry_import.error.undo_touched":           "Eintrag oder Einheit wurde geändert; Rücknahme abgelehnt.",
 	"entry_import.status.new":                   "Neu",

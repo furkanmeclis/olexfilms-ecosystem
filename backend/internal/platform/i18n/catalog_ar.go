@@ -864,6 +864,7 @@ var arCatalog = map[string]string{
 	"stock_import.error.sku_required":             "رمز المنتج مطلوب.",
 	"stock_import.error.product_not_found":        "لا يوجد منتج بهذا الرمز في العلامة التجارية.",
 	"stock_import.error.product_inactive":         "المنتج غير نشط.",
+	"stock_import.error.bundle_not_supported":     "المنتج المجمّع ليس له مخزون مستقل؛ استورد مكوّناته.",
 	"stock_import.error.quantity_invalid":         "يجب أن تكون الكمية عددًا صحيحًا أكبر من الصفر (مطلوبة للباركود الثابت).",
 	"stock_import.error.quantity_not_allowed":     "كل باركود لهذا المنتج وحدة واحدة؛ اترك الكمية فارغة أو أدخل 1.",
 	"stock_import.error.meters_invalid":           "يجب أن تكون الأمتار رقمًا موجبًا بمنزلتين عشريتين كحد أقصى (مطلوبة للفات).",
@@ -1310,6 +1311,7 @@ var arCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} رصيد استخدام", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "تم تخطي الرمز الموجود حسب السياسة.",
 	"entry_import.error.center_only":            "المركز فقط يمكنه إنشاء وحدة جديدة.",
+	"entry_import.error.bundle_not_supported":   "لا يمكن استيراد منتج مجمّع؛ أدخل مكوّناته أو امسح المنتج المجمّع في الإدخال.",
 	"entry_import.error.roll_meters_required":   "تحتاج اللفة الجديدة إلى طولها؛ استخدم استيراد المخزون.",
 	"entry_import.error.undo_touched":           "تغير القيد؛ تم رفض التراجع.",
 	"entry_import.status.new":                   "جديد",

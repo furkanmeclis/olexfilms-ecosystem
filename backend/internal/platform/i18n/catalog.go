@@ -867,6 +867,7 @@ var trCatalog = map[string]string{
 	"stock_import.error.sku_required":             "Ürün stok kodu zorunludur.",
 	"stock_import.error.product_not_found":        "Markada bu stok koduyla ürün yok.",
 	"stock_import.error.product_inactive":         "Ürün pasif.",
+	"stock_import.error.bundle_not_supported":     "Grup ürünün ayrı stoğu yok; bileşenlerini içe aktarın.",
 	"stock_import.error.quantity_invalid":         "Adet sıfırdan büyük bir tam sayı olmalı (sabit barkodda zorunlu).",
 	"stock_import.error.quantity_not_allowed":     "Bu ürünün her barkodu tek birimdir; adedi boş bırakın ya da 1 yazın.",
 	"stock_import.error.meters_invalid":           "Metre en fazla iki ondalıklı pozitif bir sayı olmalı (ruloda zorunlu).",
@@ -1313,6 +1314,7 @@ var trCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} hak", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "Mevcut barkod seçilen politikayla atlandı.",
 	"entry_import.error.center_only":            "Yeni birimi yalnız markanın merkezi oluşturabilir.",
+	"entry_import.error.bundle_not_supported":   "Grup ürün içe aktarılamaz; bileşenlerini girin ya da girişte grubu okutun.",
 	"entry_import.error.roll_meters_required":   "Yeni rulo için metraj gerekli (metraj kolonu veya ürünün varsayılan rulo uzunluğu).",
 	"entry_import.error.undo_touched":           "Giriş veya birim sonradan değişti; geri alma reddedildi.",
 	"entry_import.status.new":                   "Yeni",
@@ -2178,6 +2180,7 @@ var enCatalog = map[string]string{
 	"stock_import.error.sku_required":             "Product SKU is required.",
 	"stock_import.error.product_not_found":        "No product with this SKU in the brand.",
 	"stock_import.error.product_inactive":         "The product is inactive.",
+	"stock_import.error.bundle_not_supported":     "A bundle has no stock of its own; import its components.",
 	"stock_import.error.quantity_invalid":         "Quantity must be a whole number above zero (required for fixed barcodes).",
 	"stock_import.error.quantity_not_allowed":     "Each barcode of this product is one unit; leave quantity empty or enter 1.",
 	"stock_import.error.meters_invalid":           "Meters must be a positive number with at most two decimals (required for rolls).",
@@ -2624,6 +2627,7 @@ var enCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} credits", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "An existing barcode was skipped by policy.",
 	"entry_import.error.center_only":            "Only the brand center can create a new unit.",
+	"entry_import.error.bundle_not_supported":   "A bundle cannot be imported; enter its components or scan the bundle on the entry.",
 	"entry_import.error.roll_meters_required":   "A new roll needs meters (the meters column or the product's default roll length).",
 	"entry_import.error.undo_touched":           "The entry or unit changed after import; undo was rejected.",
 	"entry_import.status.new":                   "New",

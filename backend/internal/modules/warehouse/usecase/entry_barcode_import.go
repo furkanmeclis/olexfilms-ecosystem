@@ -489,6 +489,18 @@ func (im *EntryBarcodeImporter) Stage(ctx context.Context, job ioengine.ImportJo
 					seen[norm] = idx + 1
 				}
 			}
+			// TEC-1341: a bundle enters through its components (stock
+			// entry screen); an import row of a bundle is refused.
+			if len(r.Errors) == 0 && p.ID != 0 && p.Fixed {
+				role, err := q.GetProductBundleRole(ctx, p.ID)
+				if err != nil {
+					return err
+				}
+				if role.IsBundle {
+					r.Status = "invalid"
+					r.Errors = append(r.Errors, "bundle_not_supported")
+				}
+			}
 			if len(r.Errors) == 0 {
 				if u, exists := units[barcode]; exists {
 					r.Status = classifyEntryImportUnit(u, p, b.Policy, &r)
