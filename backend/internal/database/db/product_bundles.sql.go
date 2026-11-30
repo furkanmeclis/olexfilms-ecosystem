@@ -64,6 +64,38 @@ func (q *Queries) GetProductBundleRole(ctx context.Context, productID int64) (Ge
 	return i, err
 }
 
+const listBundleComponentQuantities = `-- name: ListBundleComponentQuantities :many
+SELECT component_product_id, quantity FROM product_bundle_components
+WHERE bundle_product_id = $1
+ORDER BY sort, id
+`
+
+type ListBundleComponentQuantitiesRow struct {
+	ComponentProductID int64 `json:"component_product_id"`
+	Quantity           int32 `json:"quantity"`
+}
+
+// TEC-1341 (C): bir grup sipariş satırının bileşenleri ve grup başına adet.
+func (q *Queries) ListBundleComponentQuantities(ctx context.Context, bundleProductID int64) ([]ListBundleComponentQuantitiesRow, error) {
+	rows, err := q.db.Query(ctx, listBundleComponentQuantities, bundleProductID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBundleComponentQuantitiesRow{}
+	for rows.Next() {
+		var i ListBundleComponentQuantitiesRow
+		if err := rows.Scan(&i.ComponentProductID, &i.Quantity); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listBundlesOfComponent = `-- name: ListBundlesOfComponent :many
 SELECT p.uuid, p.sku, p.name, c.quantity
 FROM product_bundle_components c
@@ -254,4 +286,38 @@ func (q *Queries) ReplaceProductBundleComponents(ctx context.Context, arg Replac
 		arg.Quantities,
 	)
 	return err
+}
+
+const sumActiveReservedByItemProduct = `-- name: SumActiveReservedByItemProduct :many
+SELECT u.product_id, COALESCE(SUM(r.quantity), 0)::bigint AS quantity
+FROM stock_reservations r
+JOIN units u ON u.id = r.unit_id
+WHERE r.order_item_id = $1 AND r.status = 'active'
+GROUP BY u.product_id
+`
+
+type SumActiveReservedByItemProductRow struct {
+	ProductID int64 `json:"product_id"`
+	Quantity  int64 `json:"quantity"`
+}
+
+// TEC-1341 (C): bir satırın etkin rezervasyonları ürün başına (adet).
+func (q *Queries) SumActiveReservedByItemProduct(ctx context.Context, orderItemID int64) ([]SumActiveReservedByItemProductRow, error) {
+	rows, err := q.db.Query(ctx, sumActiveReservedByItemProduct, orderItemID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SumActiveReservedByItemProductRow{}
+	for rows.Next() {
+		var i SumActiveReservedByItemProductRow
+		if err := rows.Scan(&i.ProductID, &i.Quantity); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

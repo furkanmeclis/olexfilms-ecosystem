@@ -57,6 +57,36 @@ describe("order-level scan (TEC-1032)", () => {
     const full = { items: [item("p1", 2, 2)] } as unknown as Order;
     expect(lineForProduct(full, "p1")).toBeNull();
   });
+
+  it("sends a component barcode to its bundle line (TEC-1341)", () => {
+    const kit = {
+      ...item("kit", 2, 0),
+      bundle_components: [
+        {
+          product_uuid: "sh",
+          sku: "SH",
+          name: "sh",
+          per_bundle: 2,
+          required: 4,
+          assigned: 4,
+        },
+        {
+          product_uuid: "wx",
+          sku: "WX",
+          name: "wx",
+          per_bundle: 1,
+          required: 2,
+          assigned: 0,
+        },
+      ],
+    } as unknown as OrderItem;
+    const order = { items: [item("sh", 1, 0), kit] } as unknown as Order;
+    expect(lineForProduct(order, "wx")?.uuid).toBe("i-kit-2");
+    // The bundle has all its shampoo: the plain shampoo line takes it.
+    expect(lineForProduct(order, "sh")?.uuid).toBe("i-sh-1");
+    // The bundle's own barcode never matches a bundle line.
+    expect(lineForProduct(order, "kit")).toBeNull();
+  });
 });
 
 describe("ready -> preparing (TEC-1032)", () => {

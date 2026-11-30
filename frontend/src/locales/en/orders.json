@@ -536,5 +536,6 @@
   "measure.whole_box": "A whole box is better.",
   "measure.convert": "Convert to {{boxes}} box(es)",
   "measure.convert_with_rest": "Make it {{boxes}} box(es) + {{rest}} m",
-  "measure.stale": "This product is no longer sold by the meter. The line is kept on the draft; convert it to boxes or remove it before sending."
+  "measure.stale": "This product is no longer sold by the meter. The line is kept on the draft; convert it to boxes or remove it before sending.",
+  "bundle.component": "{{name}}: {{assigned}} / {{required}} pcs"
 }

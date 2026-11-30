@@ -1939,6 +1939,8 @@ type Querier interface {
 	ListBulkChangesForJob(ctx context.Context, jobID int64) ([]BulkChange, error)
 	ListBulkJobsForActor(ctx context.Context, arg ListBulkJobsForActorParams) ([]BulkJob, error)
 	ListBulkOperationsForOrganization(ctx context.Context, arg ListBulkOperationsForOrganizationParams) ([]BulkOperation, error)
+	// TEC-1341 (C): bir grup sipariş satırının bileşenleri ve grup başına adet.
+	ListBundleComponentQuantities(ctx context.Context, bundleProductID int64) ([]ListBundleComponentQuantitiesRow, error)
 	// Ürünün bileşen olduğu gruplar.
 	ListBundlesOfComponent(ctx context.Context, arg ListBundlesOfComponentParams) ([]ListBundlesOfComponentRow, error)
 	// TEC-1208: phone book of the mobile caller ID. Customers linked to the
@@ -4361,6 +4363,8 @@ type Querier interface {
 	SubmitDealerShowcase(ctx context.Context, arg SubmitDealerShowcaseParams) (DealerShowcase, error)
 	SubmitStockAdjustment(ctx context.Context, arg SubmitStockAdjustmentParams) (StockAdjustment, error)
 	SubscriptionRefByID(ctx context.Context, id int64) (SubscriptionRefByIDRow, error)
+	// TEC-1341 (C): bir satırın etkin rezervasyonları ürün başına (adet).
+	SumActiveReservedByItemProduct(ctx context.Context, orderItemID int64) ([]SumActiveReservedByItemProductRow, error)
 	// Fixed barcodes: total quantity actively reserved by the seller
 	// organization, checked against what that organization holds by the use
 	// case (sum <= on hand, under the unit row lock).

@@ -30615,6 +30615,16 @@ export interface components {
              * @example 3.00
              */
             ordered_meters?: string | null;
+            /** @description TEC-1341: a bundle line (grup ürün) is picked from the fixed barcodes of these components, per_bundle × quantity of each (required); assigned is what is assigned of each, and the line's assigned counts whole bundles. Absent on any other line. */
+            bundle_components?: {
+                /** Format: uuid */
+                product_uuid: string;
+                sku: string;
+                name: string;
+                per_bundle: number;
+                required: number;
+                assigned: number;
+            }[];
             /**
              * @description TEC-1064: the buyer's purchase price before the discount (NUMERIC(14,4)). Seller side with pricing.sale.read only; null for the buyer, without a list price or without the permission.
              * @example 100.0000

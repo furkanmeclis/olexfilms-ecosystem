@@ -61,3 +61,17 @@ LIMIT 1;
 UPDATE stock_entry_lines SET quantity = quantity + sqlc.arg(quantity)
 WHERE entry_id = sqlc.arg(entry_id) AND unit_id = sqlc.arg(unit_id)
 RETURNING *;
+
+-- name: ListBundleComponentQuantities :many
+-- TEC-1341 (C): bir grup sipariş satırının bileşenleri ve grup başına adet.
+SELECT component_product_id, quantity FROM product_bundle_components
+WHERE bundle_product_id = sqlc.arg(bundle_product_id)
+ORDER BY sort, id;
+
+-- name: SumActiveReservedByItemProduct :many
+-- TEC-1341 (C): bir satırın etkin rezervasyonları ürün başına (adet).
+SELECT u.product_id, COALESCE(SUM(r.quantity), 0)::bigint AS quantity
+FROM stock_reservations r
+JOIN units u ON u.id = r.unit_id
+WHERE r.order_item_id = sqlc.arg(order_item_id) AND r.status = 'active'
+GROUP BY u.product_id;

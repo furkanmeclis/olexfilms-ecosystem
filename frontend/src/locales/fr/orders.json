@@ -536,5 +536,6 @@
   "measure.whole_box": "Un carton entier est plus avantageux.",
   "measure.convert": "Convertir en {{boxes}} carton(s)",
   "measure.convert_with_rest": "Passer à {{boxes}} carton(s) + {{rest}} m",
-  "measure.stale": "Ce produit n'est plus vendu au mètre. La ligne est conservée dans le brouillon ; convertissez-la en cartons ou supprimez-la avant l'envoi."
+  "measure.stale": "Ce produit n'est plus vendu au mètre. La ligne est conservée dans le brouillon ; convertissez-la en cartons ou supprimez-la avant l'envoi.",
+  "bundle.component": "{{name}} : {{assigned}} / {{required}} pcs"
 }

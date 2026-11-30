@@ -124,7 +124,14 @@ func (s *Service) suggest(ctx context.Context, q *db.Queries, o db.Order, it db.
 		if err != nil {
 			return SuggestionsView{}, fmt.Errorf("orders: product: %w", err)
 		}
+		parts, perr := lineBundle(ctx, q, it)
+		if perr != nil {
+			return SuggestionsView{}, perr
+		}
 		switch {
+		case parts != nil:
+			// TEC-1341: a bundle line is picked from its components.
+			out.Suggestions, err = s.suggestBundle(ctx, q, o, it, parts, done, in, covered)
 		case p.UsesFixedBarcode:
 			out.Suggestions, err = s.suggestFixed(ctx, q, o, it, missing, in, covered)
 		case isCutLine(it):
