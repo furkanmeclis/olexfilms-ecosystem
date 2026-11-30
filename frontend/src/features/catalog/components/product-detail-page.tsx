@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { routes } from "@/config/routes";
 import { DistributorPricesCard } from "@/features/catalog/components/distributor-prices-card";
 import { ProductPricesCard } from "@/features/catalog/components/product-prices-card";
+import { ProductBundleCard } from "@/features/catalog/components/product-bundle-card";
 import { ProductRelatedTabs } from "@/features/catalog/components/product-related-tabs";
 import { ProductRollCard } from "@/features/catalog/components/product-roll-card";
 import {
@@ -248,6 +249,7 @@ export function ProductDetailPage({
         product={p}
         canWrite={catalog.canWrite}
       />
+      <ProductBundleCard product={p} canWrite={catalog.canWrite} />
       <ProductPricesCard
         productUuid={p.uuid}
         access={pricing}

@@ -328,5 +328,21 @@
   "roll.sellable_fixed": "Un prodotto con codice a barre fisso non può essere venduto al metro.",
   "prices.meter_price": "Prezzo di listino al metro",
   "prices.meter_computed": "Se vuoto, il sistema calcola {{price}} / m (prezzo scatola ÷ metri della scatola).",
-  "prices.meter_computed_hint": "Se vuoto, si usa prezzo scatola ÷ metri della scatola."
+  "prices.meter_computed_hint": "Se vuoto, si usa prezzo scatola ÷ metri della scatola.",
+  "bundle.title": "Prodotto di gruppo",
+  "bundle.hint": "Un prodotto di gruppo è un prodotto con codice a barre fisso, con codice, nome e prezzo propri e senza stock proprio. Si vende come una sola riga d'ordine; alla spedizione da ogni componente si scarica «quantità per gruppo × quantità ordinata». Un carico di magazzino del prodotto di gruppo carica i suoi componenti. Solo i prodotti con codice a barre fisso possono essere componenti.",
+  "bundle.available": "Componibili: {{n}}",
+  "bundle.used_in": "Questo prodotto è un componente di:",
+  "bundle.per_bundle": "{{n}} per gruppo",
+  "bundle.component_locked": "Un componente non può essere un prodotto di gruppo e deve restare un prodotto con codice a barre fisso.",
+  "bundle.empty": "Nessun componente; è un normale prodotto con codice a barre fisso.",
+  "bundle.on_hand": "In magazzino: {{n}}",
+  "bundle.quantity": "Per gruppo",
+  "bundle.remove": "Rimuovi componente",
+  "bundle.add": "Aggiungi componente",
+  "bundle.pick": "Scegli un prodotto con codice a barre fisso",
+  "bundle.save": "Salva componenti",
+  "bundle.saved": "Prodotto di gruppo salvato.",
+  "bundle.failed": "Impossibile salvare il prodotto di gruppo.",
+  "bundle.invalid_quantity": "La quantità deve essere un numero intero da 1 a 10.000."
 }

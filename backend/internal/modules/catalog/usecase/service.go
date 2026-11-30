@@ -115,6 +115,11 @@ type Store interface {
 	GetActiveProductUUIDByImageKey(ctx context.Context, key string) (uuid.UUID, error)
 	// TEC-1008: roll defaults.
 	UpdateProductRollSettings(ctx context.Context, arg db.UpdateProductRollSettingsParams) (db.Product, error)
+	// TEC-1341: bundle products.
+	ListProductBundleComponents(ctx context.Context, arg db.ListProductBundleComponentsParams) ([]db.ListProductBundleComponentsRow, error)
+	ListBundlesOfComponent(ctx context.Context, arg db.ListBundlesOfComponentParams) ([]db.ListBundlesOfComponentRow, error)
+	GetProductBundleRole(ctx context.Context, productID int64) (db.GetProductBundleRoleRow, error)
+	ReplaceProductBundleComponents(ctx context.Context, arg db.ReplaceProductBundleComponentsParams) error
 }
 
 // Indexer receives search index mutations (searchengine.Indexer).
@@ -424,6 +429,10 @@ func (s *Service) UpdateProduct(ctx context.Context, org orgctx.Scope, id uuid.U
 		if err := verr.orNil(); err != nil {
 			return model.Product{}, err
 		}
+	}
+	// TEC-1341: a bundle or a component stays a fixed barcode piece product.
+	if err := s.checkBundleMember(ctx, cur, p.UsesFixedBarcode, p.UnitType); err != nil {
+		return model.Product{}, err
 	}
 	row, err := s.store.UpdateProduct(ctx, p.updateParams(cur.ID, org.BrandID, cat.ID))
 	if err != nil {
