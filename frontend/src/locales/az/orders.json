@@ -536,5 +536,6 @@
   "measure.whole_box": "Bütöv qutu daha sərfəlidir.",
   "measure.convert": "{{boxes}} qutuya çevir",
   "measure.convert_with_rest": "{{boxes}} qutu + {{rest}} m et",
-  "measure.stale": "Bu məhsulun metrlə satışı bağlanıb. Sətir qaralamada saxlanılır; göndərməzdən əvvəl qutuya çevirin və ya silin."
+  "measure.stale": "Bu məhsulun metrlə satışı bağlanıb. Sətir qaralamada saxlanılır; göndərməzdən əvvəl qutuya çevirin və ya silin.",
+  "bundle.component": "{{name}}: {{assigned}} / {{required}} ədəd"
 }

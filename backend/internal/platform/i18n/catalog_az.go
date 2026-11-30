@@ -864,6 +864,7 @@ var azCatalog = map[string]string{
 	"stock_import.error.sku_required":             "Məhsul kodu mütləqdir.",
 	"stock_import.error.product_not_found":        "Brenddə bu kodla məhsul yoxdur.",
 	"stock_import.error.product_inactive":         "Məhsul passivdir.",
+	"stock_import.error.bundle_not_supported":     "Qrup məhsulunun ayrıca stoku yoxdur; komponentlərini idxal edin.",
 	"stock_import.error.quantity_invalid":         "Say sıfırdan böyük tam ədəd olmalıdır (sabit barkodda mütləqdir).",
 	"stock_import.error.quantity_not_allowed":     "Bu məhsulun hər barkodu bir vahiddir; sayı boş saxlayın və ya 1 yazın.",
 	"stock_import.error.meters_invalid":           "Metr ən çox iki onluq rəqəmli müsbət ədəd olmalıdır (rulonda mütləqdir).",
@@ -1310,6 +1311,7 @@ var azCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} istifadə haqqı", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "Mövcud barkod qaydaya görə ötürüldü.",
 	"entry_import.error.center_only":            "Yeni vahidi yalnız mərkəz yarada bilər.",
+	"entry_import.error.bundle_not_supported":   "Qrup məhsulu idxal edilə bilməz; komponentlərini daxil edin və ya girişdə qrupu oxudun.",
 	"entry_import.error.roll_meters_required":   "Yeni rulon üçün uzunluq lazımdır; stok idxalından istifadə edin.",
 	"entry_import.error.undo_touched":           "Giriş dəyişib; geri alma rədd edildi.",
 	"entry_import.status.new":                   "Yeni",

@@ -864,6 +864,7 @@ var zhCNCatalog = map[string]string{
 	"stock_import.error.sku_required":             "产品编码为必填项。",
 	"stock_import.error.product_not_found":        "该品牌下没有此编码的产品。",
 	"stock_import.error.product_inactive":         "该产品已停用。",
+	"stock_import.error.bundle_not_supported":     "组合产品没有独立库存；请导入其组件。",
 	"stock_import.error.quantity_invalid":         "数量必须是大于零的整数（固定条码必填）。",
 	"stock_import.error.quantity_not_allowed":     "此产品的每个条码代表一个单元；数量请留空或填 1。",
 	"stock_import.error.meters_invalid":           "米数必须是最多两位小数的正数（卷材必填）。",
@@ -1310,6 +1311,7 @@ var zhCNCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} 次使用", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "已按策略跳过现有条码。",
 	"entry_import.error.center_only":            "只有品牌中心可创建新单元。",
+	"entry_import.error.bundle_not_supported":   "组合产品无法导入；请录入其组件，或在入库单中扫描组合产品。",
 	"entry_import.error.roll_meters_required":   "新卷材需要长度；请使用库存导入。",
 	"entry_import.error.undo_touched":           "入库单已变更；撤销被拒绝。",
 	"entry_import.status.new":                   "新增",

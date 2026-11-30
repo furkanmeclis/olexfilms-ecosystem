@@ -825,6 +825,7 @@ var faCatalog = map[string]string{
 	"stock_import.error.sku_required":                       "کد کالا (SKU) الزامی است.",
 	"stock_import.error.product_not_found":                  "محصولی با این SKU در این برند وجود ندارد.",
 	"stock_import.error.product_inactive":                   "این محصول غیرفعال است.",
+	"stock_import.error.bundle_not_supported":               "محصول گروهی موجودی جداگانه ندارد؛ اجزای آن را درون\u200cریزی کنید.",
 	"stock_import.error.quantity_invalid":                   "مقدار باید عدد صحیح بزرگ\u200cتر از صفر باشد (برای بارکدهای ثابت الزامی است).",
 	"stock_import.error.quantity_not_allowed":               "هر بارکد این محصول یک واحد است؛ مقدار را خالی بگذارید یا 1 وارد کنید.",
 	"stock_import.error.meters_invalid":                     "متراژ باید عددی مثبت با حداکثر دو رقم اعشار باشد (برای رول\u200cها الزامی است).",
@@ -1260,6 +1261,7 @@ var faCatalog = map[string]string{
 	"labels.unit.credits":                                   "{{n}} حق استفاده", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":                   "یک بارکد موجود طبق سیاست تعریف\u200cشده نادیده گرفته شد.",
 	"entry_import.error.center_only":                        "فقط مرکز برند می\u200cتواند واحد جدید ایجاد کند.",
+	"entry_import.error.bundle_not_supported":               "محصول گروهی قابل درون\u200cریزی نیست؛ اجزای آن را وارد کنید یا محصول گروهی را در ورود اسکن کنید.",
 	"entry_import.error.roll_meters_required":               "رول جدید به متراژ نیاز دارد (ستون متراژ یا طول پیش\u200cفرض رول محصول).",
 	"entry_import.error.undo_touched":                       "ورودی یا واحد پس از ورود تغییر کرده است؛ برگشت رد شد.",
 	"entry_import.status.new":                               "جدید",

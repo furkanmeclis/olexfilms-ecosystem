@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "Οι εκτυπωμένες ετικέτες εμποδίζουν την ακύρωση αυτής της εισαγωγής.",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "Αυτή η ετικέτα δεν είναι εκτυπωμένη ετικέτα που περιμένει εισαγωγή.",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "Αυτή η μονάδα βρίσκεται ήδη σε άλλη ανοιχτή εισαγωγή.",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "Ένα συστατικό του ομαδικού προϊόντος δεν έχει σταθερό barcode· το εκδίδει το κέντρο.",
   "errors.STOCK_ENTRY_UNPLACED": "Κάθε γραμμή χρειάζεται πρώτα θέση.",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "Η υπηρεσία PDF δεν είναι διαθέσιμη· δοκιμάστε ξανά σε λίγο.",
   "errors.STOCK_PRODUCT_INACTIVE": "Το προϊόν είναι ανενεργό.",

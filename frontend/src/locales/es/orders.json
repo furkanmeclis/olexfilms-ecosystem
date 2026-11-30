@@ -536,5 +536,6 @@
   "measure.whole_box": "Una caja entera es más conveniente.",
   "measure.convert": "Convertir en {{boxes}} caja(s)",
   "measure.convert_with_rest": "Pasar a {{boxes}} caja(s) + {{rest}} m",
-  "measure.stale": "Este producto ya no se vende por metro. La línea se conserva en el borrador; conviértala en cajas o elimínela antes de enviar."
+  "measure.stale": "Este producto ya no se vende por metro. La línea se conserva en el borrador; conviértala en cajas o elimínela antes de enviar.",
+  "bundle.component": "{{name}}: {{assigned}} / {{required}} uds."
 }

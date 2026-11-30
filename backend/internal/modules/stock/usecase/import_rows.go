@@ -44,6 +44,9 @@ const (
 	ImportErrProductMismatch        = "STOCK_IMPORT_PRODUCT_MISMATCH"
 	ImportErrBarcodeTaken           = "STOCK_IMPORT_BARCODE_TAKEN"
 	ImportErrUndoUnitTouched        = "STOCK_IMPORT_UNDO_UNIT_TOUCHED"
+	// ImportErrBundle (TEC-1341): a bundle has no stock of its own; its
+	// components are imported instead.
+	ImportErrBundle = "STOCK_IMPORT_BUNDLE_NOT_SUPPORTED"
 )
 
 // ImportErrorCodes lists every row error code (catalog parity test).
@@ -53,7 +56,7 @@ var ImportErrorCodes = []string{
 	ImportErrQuantityForbidden, ImportErrMetersInvalid, ImportErrMetersForbidden,
 	ImportErrLocationNotFound, ImportErrLocationOtherWarehouse, ImportErrDuplicateInFile, ImportErrAlreadyInStock,
 	ImportErrHeldByOtherOrg, ImportErrProductMismatch, ImportErrBarcodeTaken,
-	ImportErrUndoUnitTouched,
+	ImportErrUndoUnitTouched, ImportErrBundle,
 }
 
 // ImportRowStatuses lists every report class (catalog parity test).
@@ -80,7 +83,7 @@ var importErrorField = map[string]string{
 	ImportErrLocationNotFound: "location_code", ImportErrLocationOtherWarehouse: "location_code",
 	ImportErrDuplicateInFile: "barcode",
 	ImportErrAlreadyInStock:  "barcode", ImportErrHeldByOtherOrg: "barcode",
-	ImportErrBarcodeTaken: "barcode",
+	ImportErrBarcodeTaken: "barcode", ImportErrBundle: "product_sku",
 }
 
 // VARCHAR limits of stock_import_rows / units / warehouse_locations.

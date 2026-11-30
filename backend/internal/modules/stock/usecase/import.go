@@ -397,6 +397,15 @@ func (im *Importer) stageRow(ctx context.Context, q *db.Queries, c *importCtx, b
 		default:
 			product = p
 			errs = append(errs, checkImportShape(*p, r)...)
+			if p.UsesFixedBarcode {
+				role, err := q.GetProductBundleRole(ctx, p.ID)
+				if err != nil {
+					return db.StockImportRow{}, err
+				}
+				if role.IsBundle {
+					errs = append(errs, ImportErrBundle)
+				}
+			}
 		}
 	}
 	target := ledger.Owner{Type: ledger.OwnerOrganization, ID: c.org.ID}

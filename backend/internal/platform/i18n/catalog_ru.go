@@ -864,6 +864,7 @@ var ruCatalog = map[string]string{
 	"stock_import.error.sku_required":             "Артикул обязателен.",
 	"stock_import.error.product_not_found":        "В бренде нет товара с этим артикулом.",
 	"stock_import.error.product_inactive":         "Товар неактивен.",
+	"stock_import.error.bundle_not_supported":     "У группового товара нет собственного остатка; импортируйте его компоненты.",
 	"stock_import.error.quantity_invalid":         "Количество должно быть целым числом больше нуля (обязательно для фиксированных штрихкодов).",
 	"stock_import.error.quantity_not_allowed":     "Каждый штрихкод этого товара — одна единица; оставьте количество пустым или укажите 1.",
 	"stock_import.error.meters_invalid":           "Метры должны быть положительным числом не более чем с двумя знаками после запятой (обязательно для рулонов).",
@@ -1310,6 +1311,7 @@ var ruCatalog = map[string]string{
 	"labels.unit.credits":                       "{{n}} использований", // TEC-1241: cut piece label
 	"entry_import.error.existing_skipped":       "Существующий штрихкод пропущен по правилу.",
 	"entry_import.error.center_only":            "Новые единицы создаёт только центр.",
+	"entry_import.error.bundle_not_supported":   "Групповой товар нельзя импортировать; введите его компоненты или отсканируйте его в поступлении.",
 	"entry_import.error.roll_meters_required":   "Для нового рулона нужна длина; используйте импорт запасов.",
 	"entry_import.error.undo_touched":           "Запись изменилась; отмена отклонена.",
 	"entry_import.status.new":                   "Новая",

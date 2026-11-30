@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "Les étiquettes imprimées empêchent l’annulation de cette entrée.",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "Cette étiquette n'est pas une étiquette imprimée en attente d'entrée en stock.",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "Cette unité figure déjà sur une autre entrée ouverte.",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "Un composant du produit groupé n'a pas de code-barres fixe ; le centre l'émet.",
   "errors.STOCK_ENTRY_UNPLACED": "Chaque ligne doit d'abord avoir un emplacement.",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "Le service PDF est indisponible ; réessayez dans un instant.",
   "errors.STOCK_PRODUCT_INACTIVE": "Le produit est inactif.",

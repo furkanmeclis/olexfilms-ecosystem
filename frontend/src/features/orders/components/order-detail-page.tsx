@@ -384,8 +384,13 @@ export function lineForProduct(
   productUuid: string,
   opened?: boolean,
 ): OrderItem | null {
-  const open = (order.items ?? []).filter(
-    (item) => item.product.uuid === productUuid && !lineFullyAssigned(item),
+  const open = (order.items ?? []).filter((item) =>
+    item.bundle_components?.length
+      ? // TEC-1341: a bundle line takes its components' fixed barcodes.
+        item.bundle_components.some(
+          (c) => c.product_uuid === productUuid && c.assigned < c.required,
+        )
+      : item.product.uuid === productUuid && !lineFullyAssigned(item),
   );
   // TEC-1241: one product may have a box and a meter line (K10). An open
   // roll or a cut piece goes to the meter line; a closed box to the box
@@ -728,6 +733,22 @@ function Items({
             const item = row.original;
             return (
               <div className="min-w-48 space-y-2">
+                {item.bundle_components?.length ? (
+                  <ul
+                    className="text-muted-foreground space-y-0.5 text-xs"
+                    data-testid="bundle-components"
+                  >
+                    {item.bundle_components.map((c) => (
+                      <li key={c.product_uuid}>
+                        {t("orders.bundle.component", {
+                          name: `${c.sku} · ${c.name}`,
+                          assigned: format.number(c.assigned),
+                          required: format.number(c.required),
+                        })}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 {item.units.length > 0 ? (
                   <CollapsibleUnits
                     units={item.units}

@@ -13,6 +13,15 @@ export type AssignItem = {
   sale_measure?: string | null;
   /** TEC-1238: set on the meter line of a box product (cut pieces carry it). */
   line_credits?: number | null;
+  /**
+   * TEC-1341: a bundle line is picked from the fixed barcodes of these
+   * components (required = per bundle × quantity).
+   */
+  bundle_components?: readonly {
+    product_uuid: string;
+    required: number;
+    assigned: number;
+  }[];
 };
 
 /** A roll_meter line: a roll is assigned whole or split by the typed meters. */
@@ -50,7 +59,23 @@ export function assignTarget<T extends AssignItem>(
   | { kind: "line"; item: T }
   | { kind: "not_on_order" }
   | { kind: "covered"; item: T } {
-  const lines = items.filter((i) => i.product.uuid === productUuid);
+  // TEC-1341: a component barcode goes to its bundle line while the
+  // component still misses; the bundle's own barcode is never picked.
+  const bundle = items.find((i) =>
+    i.bundle_components?.some(
+      (c) => c.product_uuid === productUuid && c.assigned < c.required,
+    ),
+  );
+  const lines = items.filter(
+    (i) => i.product.uuid === productUuid && !i.bundle_components?.length,
+  );
+  if (!lines.length || lines.every(isCovered)) {
+    if (bundle) return { kind: "line", item: bundle };
+    const full = items.find((i) =>
+      i.bundle_components?.some((c) => c.product_uuid === productUuid),
+    );
+    if (!lines.length && full) return { kind: "covered", item: full };
+  }
   if (!lines.length) return { kind: "not_on_order" };
   const open = lines.filter((i) => !isCovered(i));
   if (!open.length) return { kind: "covered", item: lines[0] };
@@ -237,9 +262,15 @@ export function fixedAssignQuantity(
   chosen: number,
   touched: boolean,
   onHand?: number | null,
+  productUuid?: string | null,
 ): number {
   if (touched) return Math.max(1, Math.round(chosen));
-  const need = Math.max(1, Math.ceil(missingOf(item)));
+  // TEC-1341: on a bundle line the scanned component's own rest counts.
+  const part = item.bundle_components?.find(
+    (c) => c.product_uuid === productUuid,
+  );
+  const missing = part ? part.required - part.assigned : missingOf(item);
+  const need = Math.max(1, Math.ceil(missing));
   return onHand != null && onHand > 0 ? Math.min(need, onHand) : need;
 }
 

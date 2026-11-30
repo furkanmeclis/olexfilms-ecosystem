@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "Напечатанные этикетки не позволяют отменить это поступление.",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "Эта этикетка не является напечатанной этикеткой, ожидающей оприходования.",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "Эта единица уже есть в другом открытом оприходовании.",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "У компонента группового товара нет фиксированного штрихкода; его выдаёт центр.",
   "errors.STOCK_ENTRY_UNPLACED": "Сначала у каждой строки должно быть место.",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "Сервис PDF недоступен; повторите попытку чуть позже.",
   "errors.STOCK_PRODUCT_INACTIVE": "Товар неактивен.",

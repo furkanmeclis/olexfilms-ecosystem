@@ -40,6 +40,8 @@ type Querier interface {
 	AddOrganizationProductStock(ctx context.Context, arg AddOrganizationProductStockParams) (OrganizationProductStock, error)
 	AddQuoteViewedEventIfMissing(ctx context.Context, arg AddQuoteViewedEventIfMissingParams) (LeadEvent, error)
 	AddServiceCatalogModule(ctx context.Context, arg AddServiceCatalogModuleParams) error
+	// TEC-1341 (B): aynı sabit barkod girişe yeniden gelince adet artar.
+	AddStockEntryLineQuantity(ctx context.Context, arg AddStockEntryLineQuantityParams) (StockEntryLine, error)
 	AddWarrantyClaimEvent(ctx context.Context, arg AddWarrantyClaimEventParams) (WarrantyClaimEvent, error)
 	AddWarrantyClaimPart(ctx context.Context, arg AddWarrantyClaimPartParams) (WarrantyClaimPart, error)
 	AddWarrantyClaimPhoto(ctx context.Context, arg AddWarrantyClaimPhotoParams) (WarrantyClaimPhoto, error)
@@ -1316,6 +1318,8 @@ type Querier interface {
 	// The active primary warehouse of an organization (TEC-1006).
 	GetPrimaryWarehouse(ctx context.Context, organizationID int64) (Warehouse, error)
 	GetProduct(ctx context.Context, arg GetProductParams) (Product, error)
+	// Ürün bir grup mu, bir grubun bileşeni mi?
+	GetProductBundleRole(ctx context.Context, productID int64) (GetProductBundleRoleRow, error)
 	// TEC-268 (F2-02c): Glorian catalog pull. A synced product is found by its
 	// connection + remote id; the pull rewrites only the remote-sourced columns
 	// (images, unit type and fixed barcode stay local).
@@ -1935,6 +1939,10 @@ type Querier interface {
 	ListBulkChangesForJob(ctx context.Context, jobID int64) ([]BulkChange, error)
 	ListBulkJobsForActor(ctx context.Context, arg ListBulkJobsForActorParams) ([]BulkJob, error)
 	ListBulkOperationsForOrganization(ctx context.Context, arg ListBulkOperationsForOrganizationParams) ([]BulkOperation, error)
+	// TEC-1341 (C): bir grup sipariş satırının bileşenleri ve grup başına adet.
+	ListBundleComponentQuantities(ctx context.Context, bundleProductID int64) ([]ListBundleComponentQuantitiesRow, error)
+	// Ürünün bileşen olduğu gruplar.
+	ListBundlesOfComponent(ctx context.Context, arg ListBundlesOfComponentParams) ([]ListBundlesOfComponentRow, error)
 	// TEC-1208: phone book of the mobile caller ID. Customers linked to the
 	// scope (same filter as ListOrganizationCustomers) that have a phone and are
 	// not anonymized, disabled or merged away. Ordered by phone so the snapshot
@@ -2724,6 +2732,9 @@ type Querier interface {
 	// dealer prices (000041).
 	// Products of the brand for the price list view.
 	ListPricedProducts(ctx context.Context, arg ListPricedProductsParams) ([]ListPricedProductsRow, error)
+	// TEC-1341: grup ürün bileşenleri.
+	// Bileşenler ve kurumun eldeki adedi (organization_product_stocks; yoksa 0).
+	ListProductBundleComponents(ctx context.Context, arg ListProductBundleComponentsParams) ([]ListProductBundleComponentsRow, error)
 	// Sort keys from model.CategorySort (docs/list-contract.md); default sort.
 	ListProductCategories(ctx context.Context, arg ListProductCategoriesParams) ([]ProductCategory, error)
 	// TEC-369: category order and bulk actions.
@@ -3812,6 +3823,10 @@ type Querier interface {
 	// services only; period_from NULL means all time.
 	OverviewTopCarModels(ctx context.Context, arg OverviewTopCarModelsParams) ([]OverviewTopCarModelsRow, error)
 	OverviewTopProducts(ctx context.Context, arg OverviewTopProductsParams) ([]OverviewTopProductsRow, error)
+	// TEC-1341 (B): grup girişinde bileşenin stoğa girecek sabit barkodu.
+	// Önce bu girişte zaten satırı olan barkod, sonra stokta olan (available),
+	// sonra en yeni etiket; başka bir taslak girişte duran barkod seçilmez.
+	PickBundleComponentFixedUnit(ctx context.Context, arg PickBundleComponentFixedUnitParams) (Unit, error)
 	PingDB(ctx context.Context) (int32, error)
 	// TEC-1043: usage counts of the lookup popularity engine
 	// (internal/platform/popularity, legacy LookupPopularityService parity).
@@ -3888,6 +3903,9 @@ type Querier interface {
 	// Sets sort_order 10, 20, … in the given order; uuids of other showcases
 	// are ignored (the caller compares the row count with the list length).
 	ReorderDealerShowcaseServices(ctx context.Context, arg ReorderDealerShowcaseServicesParams) (int64, error)
+	// Grubun bileşenlerini tek komutta değiştirir (boş dizi grubu kaldırır):
+	// listede olmayanlar silinir, kalanlar güncellenir, yeniler eklenir.
+	ReplaceProductBundleComponents(ctx context.Context, arg ReplaceProductBundleComponentsParams) error
 	// Optimistic replacement of the image list: no row when another request
 	// changed the list since it was read (expected).
 	ReplaceProductImages(ctx context.Context, arg ReplaceProductImagesParams) (Product, error)
@@ -4345,6 +4363,8 @@ type Querier interface {
 	SubmitDealerShowcase(ctx context.Context, arg SubmitDealerShowcaseParams) (DealerShowcase, error)
 	SubmitStockAdjustment(ctx context.Context, arg SubmitStockAdjustmentParams) (StockAdjustment, error)
 	SubscriptionRefByID(ctx context.Context, id int64) (SubscriptionRefByIDRow, error)
+	// TEC-1341 (C): bir satırın etkin rezervasyonları ürün başına (adet).
+	SumActiveReservedByItemProduct(ctx context.Context, orderItemID int64) ([]SumActiveReservedByItemProductRow, error)
 	// Fixed barcodes: total quantity actively reserved by the seller
 	// organization, checked against what that organization holds by the use
 	// case (sum <= on hand, under the unit row lock).

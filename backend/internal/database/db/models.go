@@ -2612,6 +2612,18 @@ type Product struct {
 	SellableByMeter        bool               `json:"sellable_by_meter"`
 }
 
+type ProductBundleComponent struct {
+	ID                 int64              `json:"id"`
+	OrganizationID     int64              `json:"organization_id"`
+	BrandID            int64              `json:"brand_id"`
+	BundleProductID    int64              `json:"bundle_product_id"`
+	ComponentProductID int64              `json:"component_product_id"`
+	Quantity           int32              `json:"quantity"`
+	Sort               int32              `json:"sort"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
+}
+
 type ProductCategory struct {
 	ID             int64              `json:"id"`
 	Uuid           uuid.UUID          `json:"uuid"`

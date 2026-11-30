@@ -328,5 +328,21 @@
   "roll.sellable_fixed": "Un produit à code-barres fixe ne peut pas être vendu au mètre.",
   "prices.meter_price": "Prix catalogue au mètre",
   "prices.meter_computed": "Laissé vide, le système calcule {{price}} / m (prix du carton ÷ mètres du carton).",
-  "prices.meter_computed_hint": "Laissé vide, prix du carton ÷ mètres du carton est utilisé."
+  "prices.meter_computed_hint": "Laissé vide, prix du carton ÷ mètres du carton est utilisé.",
+  "bundle.title": "Produit groupé",
+  "bundle.hint": "Un produit groupé est un produit à code-barres fixe avec sa propre référence, son nom et son prix, sans stock propre. Il est vendu sur une seule ligne de commande ; à l'expédition, chaque composant est débité de « quantité par groupe × quantité commandée ». Une entrée de stock du produit groupé entre ses composants. Seuls les produits à code-barres fixe peuvent être des composants.",
+  "bundle.available": "Réalisable : {{n}}",
+  "bundle.used_in": "Ce produit est un composant de :",
+  "bundle.per_bundle": "{{n}} par groupe",
+  "bundle.component_locked": "Un composant ne peut pas être un produit groupé et doit rester un produit à code-barres fixe.",
+  "bundle.empty": "Aucun composant ; c'est un produit à code-barres fixe ordinaire.",
+  "bundle.on_hand": "Stock : {{n}}",
+  "bundle.quantity": "Par groupe",
+  "bundle.remove": "Retirer le composant",
+  "bundle.add": "Ajouter un composant",
+  "bundle.pick": "Choisissez un produit à code-barres fixe",
+  "bundle.save": "Enregistrer les composants",
+  "bundle.saved": "Produit groupé enregistré.",
+  "bundle.failed": "Le produit groupé n'a pas pu être enregistré.",
+  "bundle.invalid_quantity": "La quantité doit être un nombre entier de 1 à 10 000."
 }

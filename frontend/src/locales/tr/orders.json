@@ -536,5 +536,6 @@
   "measure.whole_box": "Bütün kutu daha uygun.",
   "measure.convert": "{{boxes}} kutuya çevir",
   "measure.convert_with_rest": "{{boxes}} kutu + {{rest}} m yap",
-  "measure.stale": "Bu ürünün metre satışı kapatıldı. Kalem taslakta korunuyor; göndermeden önce kutuya çevirin veya silin."
+  "measure.stale": "Bu ürünün metre satışı kapatıldı. Kalem taslakta korunuyor; göndermeden önce kutuya çevirin veya silin.",
+  "bundle.component": "{{name}}: {{assigned}} / {{required}} adet"
 }

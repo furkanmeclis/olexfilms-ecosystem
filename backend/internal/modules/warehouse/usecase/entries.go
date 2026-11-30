@@ -417,20 +417,30 @@ func (s *StockEntries) AddLines(ctx context.Context, c EntryCaller, id uuid.UUID
 			return err
 		}
 		var units []db.Unit
+		var items []entryItem
 		switch e.Mode {
 		case EntryModeWithExisting:
 			if units, err = s.existingUnits(ctx, q, e, in); err != nil {
 				return err
 			}
 		case EntryModeGenerateNew:
+			// TEC-1341: a bundle has no stock and no label of its own;
+			// its entry enters the components.
+			comps, total, err := s.generateBundle(ctx, q, e, in)
+			if err != nil {
+				return err
+			}
+			if comps != nil {
+				if items, err = s.expandBundle(ctx, q, c, e, comps, total); err != nil {
+					return err
+				}
+				break
+			}
 			if units, err = s.generateUnits(ctx, q, c, in); err != nil {
 				return err
 			}
 		default:
 			return ErrEntryNotDraft
-		}
-		if have+int64(len(units)) > MaxEntryLines {
-			return invalid("barcodes", fmt.Sprintf("an entry holds at most %d lines", MaxEntryLines))
 		}
 		for _, u := range units {
 			qty := int32(1)
@@ -441,18 +451,42 @@ func (s *StockEntries) AddLines(ctx context.Context, c EntryCaller, id uuid.UUID
 			} else if in.FixedQuantity != nil && *in.FixedQuantity != 1 {
 				return invalid("fixed_quantity", "only fixed barcode products carry a quantity")
 			}
+			items = append(items, entryItem{unit: u, qty: qty})
+		}
+		items, bundles, err := s.expandItems(ctx, q, c, e, items)
+		if err != nil {
+			return err
+		}
+		if have+int64(len(items)) > MaxEntryLines {
+			return invalid("barcodes", fmt.Sprintf("an entry holds at most %d lines", MaxEntryLines))
+		}
+		units = units[:0]
+		for _, it := range items {
+			units = append(units, it.unit)
+			if it.merge {
+				if _, err := q.AddStockEntryLineQuantity(ctx, db.AddStockEntryLineQuantityParams{
+					Quantity: it.qty, EntryID: e.ID, UnitID: it.unit.ID,
+				}); err == nil {
+					continue
+				} else if !errors.Is(err, pgx.ErrNoRows) {
+					return err
+				}
+			}
 			// TEC-1007: lines land on the entry's default bin when it has one.
 			if _, err := q.InsertStockEntryLine(ctx, db.InsertStockEntryLineParams{
-				EntryID: e.ID, UnitID: u.ID, Quantity: qty, LocationID: e.DefaultLocationID,
+				EntryID: e.ID, UnitID: it.unit.ID, Quantity: it.qty, LocationID: e.DefaultLocationID,
 			}); err != nil {
 				if isUnique(err) {
-					return invalid("barcodes", "barcode "+u.Barcode+" is already on this entry")
+					return invalid("barcodes", "barcode "+it.unit.Barcode+" is already on this entry")
 				}
 				return err
 			}
 		}
 		if err := applyLineDetails(ctx, q, e, units, lot, prodDate); err != nil {
 			return err
+		}
+		if bundles > 0 {
+			return audit(ctx, q, c, AuditStockEntryLinesAdded, e, map[string]any{"count": len(units), "barcode": firstBarcode(units), "bundles": bundles})
 		}
 		return audit(ctx, q, c, AuditStockEntryLinesAdded, e, map[string]any{"count": len(units), "barcode": firstBarcode(units)})
 	})

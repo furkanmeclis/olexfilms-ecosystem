@@ -328,5 +328,21 @@
   "roll.sellable_fixed": "Un producto con código de barras fijo no se puede vender por metro.",
   "prices.meter_price": "Precio de lista por metro",
   "prices.meter_computed": "Si queda vacío, el sistema calcula {{price}} / m (precio de caja ÷ metros de caja).",
-  "prices.meter_computed_hint": "Si queda vacío, se usa precio de caja ÷ metros de caja."
+  "prices.meter_computed_hint": "Si queda vacío, se usa precio de caja ÷ metros de caja.",
+  "bundle.title": "Producto agrupado",
+  "bundle.hint": "Un producto agrupado es un producto con código de barras fijo, con su propio código, nombre y precio y sin stock propio. Se vende como una sola línea de pedido; al enviar se descuenta de cada componente «cantidad por grupo × cantidad pedida». Una entrada de stock del producto agrupado ingresa sus componentes. Solo los productos con código de barras fijo pueden ser componentes.",
+  "bundle.available": "Se pueden armar: {{n}}",
+  "bundle.used_in": "Este producto es componente de:",
+  "bundle.per_bundle": "{{n}} por grupo",
+  "bundle.component_locked": "Un componente no puede ser un producto agrupado y debe seguir siendo un producto con código de barras fijo.",
+  "bundle.empty": "Sin componentes; es un producto normal con código de barras fijo.",
+  "bundle.on_hand": "En stock: {{n}}",
+  "bundle.quantity": "Por grupo",
+  "bundle.remove": "Quitar componente",
+  "bundle.add": "Añadir componente",
+  "bundle.pick": "Elija un producto con código de barras fijo",
+  "bundle.save": "Guardar componentes",
+  "bundle.saved": "Producto agrupado guardado.",
+  "bundle.failed": "No se pudo guardar el producto agrupado.",
+  "bundle.invalid_quantity": "La cantidad debe ser un número entero de 1 a 10.000."
 }

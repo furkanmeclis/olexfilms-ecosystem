@@ -328,5 +328,21 @@
   "roll.sellable_fixed": "固定条码产品不能按米销售。",
   "prices.meter_price": "每米目录价",
   "prices.meter_computed": "留空时系统计算为 {{price}} / m（整箱价格 ÷ 每箱米数）。",
-  "prices.meter_computed_hint": "留空时使用整箱价格 ÷ 每箱米数。"
+  "prices.meter_computed_hint": "留空时使用整箱价格 ÷ 每箱米数。",
+  "bundle.title": "组合产品",
+  "bundle.hint": "组合产品是具有固定条码、拥有自己的编码、名称和价格但没有独立库存的产品。它在订单中作为一行销售；发货时从每个组件扣减“每组数量 × 订购数量”。组合产品的入库会转为其组件的入库。只有固定条码产品可以作为组件。",
+  "bundle.available": "可组合：{{n}}",
+  "bundle.used_in": "该产品是以下组合的组件：",
+  "bundle.per_bundle": "每组 {{n}} 件",
+  "bundle.component_locked": "组件不能是组合产品，且必须保持为固定条码产品。",
+  "bundle.empty": "没有组件；这是普通的固定条码产品。",
+  "bundle.on_hand": "库存：{{n}}",
+  "bundle.quantity": "每组数量",
+  "bundle.remove": "移除组件",
+  "bundle.add": "添加组件",
+  "bundle.pick": "选择固定条码产品",
+  "bundle.save": "保存组件",
+  "bundle.saved": "组合产品已保存。",
+  "bundle.failed": "无法保存组合产品。",
+  "bundle.invalid_quantity": "数量必须是 1 到 10,000 之间的整数。"
 }

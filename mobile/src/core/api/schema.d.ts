@@ -5648,6 +5648,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/products/{uuid}/bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Bundle components and virtual stock of a product (TEC-1341)
+         * @description A bundle is a fixed barcode piece product with its own SKU, name and
+         *     price and no stock of its own. `available` is how many bundles the
+         *     active organization can make from its component stock (null when
+         *     the product is not a bundle). `used_in` lists the bundles the
+         *     product is a component of.
+         */
+        get: operations["getCatalogProductBundle"];
+        /**
+         * Replace a bundle's components (TEC-1341, center)
+         * @description Bundle and components are fixed barcode piece products of the brand
+         *     (serial barcodes and rolls cannot be components); bundles do not
+         *     nest and a bundle does not contain itself. An empty list removes the
+         *     bundle definition. Field codes: bundle_not_fixed, bundle_nested,
+         *     bundle_self, bundle_duplicate, out_of_range, not_found, too_many.
+         */
+        put: operations["putCatalogProductBundle"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/stock-bulk": {
         parameters: {
             query?: never;
@@ -8037,7 +8072,7 @@ export interface paths {
         put?: never;
         /**
          * Link or reserve barcodes on a draft entry
-         * @description Needs `warehouse.write`. `with_existing`: `barcodes` (also `OFW:UNIT:<barcode>` scans) of the active brand; each must be a printed (or reserved) label not yet in stock (409 STOCK_ENTRY_UNIT_NOT_PRINTED) and not on another open entry (409 STOCK_ENTRY_UNIT_TAKEN); a fixed barcode may enter again. `generate_new`: `product_uuid`, `quantity` barcodes (1-1000), `meters` for rolls, optional `prefix` and `template_uuid`; the batch is reserved through the TEC-202 rules in the same transaction. `fixed_quantity` is the stock quantity of each fixed barcode. A confirmed or cancelled entry is 409 STOCK_ENTRY_NOT_DRAFT.
+         * @description Needs `warehouse.write`. `with_existing`: `barcodes` (also `OFW:UNIT:<barcode>` scans) of the active brand; each must be a printed (or reserved) label not yet in stock (409 STOCK_ENTRY_UNIT_NOT_PRINTED) and not on another open entry (409 STOCK_ENTRY_UNIT_TAKEN); a fixed barcode may enter again. `generate_new`: `product_uuid`, `quantity` barcodes (1-1000), `meters` for rolls, optional `prefix` and `template_uuid`; the batch is reserved through the TEC-202 rules in the same transaction. `fixed_quantity` is the stock quantity of each fixed barcode. A confirmed or cancelled entry is 409 STOCK_ENTRY_NOT_DRAFT. TEC-1341: a bundle product (fixed barcode with components) has no stock of its own. Its scanned label or its `product_uuid` enters "per bundle × quantity" of each component's fixed barcode instead (a barcode already on the entry grows its line; the center issues a label for a component without one, elsewhere 409 STOCK_ENTRY_BUNDLE_COMPONENT_UNIT). Excel imports refuse bundle rows (`bundle_not_supported`).
          */
         post: operations["addStockEntryLines"];
         delete?: never;
@@ -24626,6 +24661,49 @@ export interface components {
             };
             meta: components["schemas"]["ResponseMeta"];
         };
+        CatalogBundleComponent: {
+            /** Format: uuid */
+            product_uuid: string;
+            sku: string;
+            name: string;
+            active: boolean;
+            /** @description Units of the component in one bundle */
+            quantity: number;
+            /** @description Active organization's stock of the component */
+            on_hand: number;
+        };
+        CatalogBundleRef: {
+            /** Format: uuid */
+            uuid: string;
+            sku: string;
+            name: string;
+            quantity: number;
+        };
+        /** @description TEC-1341 bundle view of a product. */
+        CatalogBundle: {
+            /** Format: uuid */
+            product_uuid: string;
+            /** @description The product is a fixed barcode piece product */
+            eligible: boolean;
+            is_bundle: boolean;
+            components: components["schemas"]["CatalogBundleComponent"][];
+            /** @description Bundles the component stock makes */
+            available: number | null;
+            used_in: components["schemas"]["CatalogBundleRef"][];
+        };
+        CatalogBundleInput: {
+            components: {
+                /** Format: uuid */
+                product_uuid: string;
+                quantity: number;
+            }[];
+        };
+        EnvelopeCatalogBundle: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["CatalogBundle"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         EnvelopeCatalogProduct: {
             /** @enum {boolean} */
             success: true;
@@ -30537,6 +30615,16 @@ export interface components {
              * @example 3.00
              */
             ordered_meters?: string | null;
+            /** @description TEC-1341: a bundle line (grup ürün) is picked from the fixed barcodes of these components, per_bundle × quantity of each (required); assigned is what is assigned of each, and the line's assigned counts whole bundles. Absent on any other line. */
+            bundle_components?: {
+                /** Format: uuid */
+                product_uuid: string;
+                sku: string;
+                name: string;
+                per_bundle: number;
+                required: number;
+                assigned: number;
+            }[];
             /**
              * @description TEC-1064: the buyer's purchase price before the discount (NUMERIC(14,4)). Seller side with pricing.sale.read only; null for the buyer, without a list price or without the permission.
              * @example 100.0000
@@ -46101,6 +46189,65 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getCatalogProductBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bundle view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCatalogBundle"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    putCatalogProductBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogBundleInput"];
+            };
+        };
+        responses: {
+            /** @description Updated bundle view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCatalogBundle"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
         };
     };
     listStockBulkJobs: {
