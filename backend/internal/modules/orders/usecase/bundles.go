@@ -175,3 +175,24 @@ func bundleItemView(ctx context.Context, q *db.Queries, brandID int64, it db.Ord
 	n := min(bundlesCovered(parts, assigned), int64(it.Quantity.Int32))
 	return out, strconv.FormatInt(n, 10), nil
 }
+
+// checkBundleSplit refuses a partial shipment of a bundle line whose
+// component assignments do not make whole bundles: the extra components
+// would ship (or move to the backorder) without their bundle.
+func checkBundleSplit(ctx context.Context, q *db.Queries, it db.OrderItem, done *big.Rat) error {
+	parts, err := lineBundle(ctx, q, it)
+	if err != nil || parts == nil {
+		return err
+	}
+	reserved, err := reservedByProduct(ctx, q, it.ID)
+	if err != nil {
+		return err
+	}
+	whole := done.Num().Int64() / max(done.Denom().Int64(), 1)
+	for _, p := range parts {
+		if reserved[p.productID] != p.per*whole {
+			return invalid("items", "a bundle line ships in whole bundles; release the components of the incomplete bundle first")
+		}
+	}
+	return nil
+}

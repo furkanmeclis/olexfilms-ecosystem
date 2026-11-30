@@ -95,7 +95,15 @@ func TestIntegrationOrdersBundleLine(t *testing.T) {
 	if code, ec := it.transition(staffTok, o.UUID, "ready"); code == http.StatusOK {
 		t.Fatalf("ready without wax = %d %s", code, ec)
 	}
-	if code, ec, v := it.assign(staffTok, o.UUID, line, map[string]any{"barcode": wu.Barcode}); code != http.StatusOK || v.Items[0].Assigned != "2" {
+	// One wax makes one whole bundle, but the shampoo of the second one is
+	// assigned too: a partial shipment would ship it without its bundle.
+	if code, ec, v := it.assign(staffTok, o.UUID, line, map[string]any{"barcode": wu.Barcode, "quantity": 1}); code != http.StatusOK || v.Items[0].Assigned != "1" {
+		t.Fatalf("wax 1 = %d %s %+v", code, ec, v.Items)
+	}
+	if code, env := it.do("POST", "/v1/orders/"+o.UUID+"/partial-ship", hostOlex, staffTok, nil); code == http.StatusOK {
+		t.Fatalf("uneven bundle partial ship = %d %s", code, errCode(env))
+	}
+	if code, ec, v := it.assign(staffTok, o.UUID, line, map[string]any{"barcode": wu.Barcode}); code != http.StatusOK || v.Items[0].Assigned != "2" || len(v.Items[0].Units) != 2 {
 		t.Fatalf("wax = %d %s %+v", code, ec, v.Items)
 	}
 

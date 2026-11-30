@@ -97,6 +97,11 @@ func (s *Service) PartialShip(ctx context.Context, c Caller, orderUUID uuid.UUID
 			if err != nil {
 				return err
 			}
+			// TEC-1341: a bundle line splits in whole bundles; components
+			// assigned beyond them would ship without a bundle.
+			if err := checkBundleSplit(ctx, q, it, done); err != nil {
+				return err
+			}
 			rest := new(big.Rat).Sub(lineAmount(it), done)
 			if done.Sign() > 0 {
 				anyPicked = true
