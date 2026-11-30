@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "मुद्रित बारकोड लेबलों के कारण यह प्रविष्टि रद्द नहीं की जा सकती।",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "यह लेबल स्टॉक में प्रवेश की प्रतीक्षा कर रहा मुद्रित लेबल नहीं है।",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "यह इकाई पहले से किसी अन्य खुली प्रविष्टि में है।",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "समूह उत्पाद के एक घटक का फिक्स्ड बारकोड नहीं है; बारकोड केंद्र जारी करता है।",
   "errors.STOCK_ENTRY_UNPLACED": "पहले हर पंक्ति का एक स्थान होना चाहिए।",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "PDF सेवा उपलब्ध नहीं है; थोड़ी देर बाद फिर से प्रयास करें।",
   "errors.STOCK_PRODUCT_INACTIVE": "उत्पाद निष्क्रिय है।",

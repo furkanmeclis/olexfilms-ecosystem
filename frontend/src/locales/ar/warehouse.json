@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "تمنع الملصقات المطبوعة إلغاء إدخال المخزون هذا.",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "هذا الملصق ليس ملصقًا مطبوعًا ينتظر الإدخال.",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "هذه الوحدة موجودة بالفعل في إدخال مفتوح آخر.",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "أحد مكوّنات المنتج المجمّع ليس له باركود ثابت؛ يصدره المركز.",
   "errors.STOCK_ENTRY_UNPLACED": "يجب أن يكون لكل سطر موقع أولًا.",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "خدمة PDF غير متاحة؛ حاول مرة أخرى بعد قليل.",
   "errors.STOCK_PRODUCT_INACTIVE": "المنتج غير نشط.",

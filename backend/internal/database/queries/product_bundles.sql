@@ -39,3 +39,25 @@ FROM ROWS FROM (unnest(sqlc.arg(component_ids)::bigint[]), unnest(sqlc.arg(quant
      WITH ORDINALITY AS x(component_id, quantity, ord)
 ON CONFLICT (bundle_product_id, component_product_id)
 DO UPDATE SET quantity = EXCLUDED.quantity, sort = EXCLUDED.sort;
+
+-- name: PickBundleComponentFixedUnit :one
+-- TEC-1341 (B): grup girişinde bileşenin stoğa girecek sabit barkodu.
+-- Önce bu girişte zaten satırı olan barkod, sonra stokta olan (available),
+-- sonra en yeni etiket; başka bir taslak girişte duran barkod seçilmez.
+SELECT u.* FROM units u
+WHERE u.product_id = sqlc.arg(product_id) AND u.brand_id = sqlc.arg(brand_id)
+  AND u.unit_kind = 'fixed' AND u.status IN ('reserved', 'printed', 'available')
+  AND NOT EXISTS (
+      SELECT 1 FROM stock_entry_lines l JOIN stock_entries e ON e.id = l.entry_id
+      WHERE l.unit_id = u.id AND l.undo_movement_id IS NULL
+        AND e.status = 'draft' AND e.id <> sqlc.arg(entry_id)
+  )
+ORDER BY EXISTS (SELECT 1 FROM stock_entry_lines x WHERE x.unit_id = u.id AND x.entry_id = sqlc.arg(entry_id)) DESC,
+         (u.status = 'available') DESC, u.id DESC
+LIMIT 1;
+
+-- name: AddStockEntryLineQuantity :one
+-- TEC-1341 (B): aynı sabit barkod girişe yeniden gelince adet artar.
+UPDATE stock_entry_lines SET quantity = quantity + sqlc.arg(quantity)
+WHERE entry_id = sqlc.arg(entry_id) AND unit_id = sqlc.arg(unit_id)
+RETURNING *;

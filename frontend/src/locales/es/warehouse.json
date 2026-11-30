@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "Las etiquetas impresas impiden cancelar esta entrada.",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "Esta etiqueta no es una etiqueta impresa pendiente de entrada.",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "Esta unidad ya está en otra entrada abierta.",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "Un componente del producto agrupado no tiene código de barras fijo; lo emite el centro.",
   "errors.STOCK_ENTRY_UNPLACED": "Cada línea necesita primero una ubicación.",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "El servicio de PDF no está disponible; inténtelo de nuevo en breve.",
   "errors.STOCK_PRODUCT_INACTIVE": "El producto está inactivo.",

@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "Отпечатаните етикети пречат на анулирането на този вход.",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "Този етикет не е отпечатан етикет, чакащ заприхождаване.",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "Тази единица вече е в друго отворено заприхождаване.",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "Компонент на груповия продукт няма фиксиран баркод; центърът го издава.",
   "errors.STOCK_ENTRY_UNPLACED": "Първо всеки ред трябва да има местоположение.",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "PDF услугата не е достъпна; опитайте отново след малко.",
   "errors.STOCK_PRODUCT_INACTIVE": "Продуктът е неактивен.",

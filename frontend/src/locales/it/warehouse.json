@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "Le etichette stampate impediscono l’annullamento di questa entrata.",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "Questa etichetta non è un'etichetta stampata in attesa di carico.",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "Questa unità è già in un altro carico aperto.",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "Un componente del prodotto di gruppo non ha un codice a barre fisso; lo emette la sede.",
   "errors.STOCK_ENTRY_UNPLACED": "Ogni riga deve prima avere un'ubicazione.",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "Il servizio PDF non è disponibile; riprovate tra poco.",
   "errors.STOCK_PRODUCT_INACTIVE": "Il prodotto è inattivo.",

@@ -40,6 +40,8 @@ type Querier interface {
 	AddOrganizationProductStock(ctx context.Context, arg AddOrganizationProductStockParams) (OrganizationProductStock, error)
 	AddQuoteViewedEventIfMissing(ctx context.Context, arg AddQuoteViewedEventIfMissingParams) (LeadEvent, error)
 	AddServiceCatalogModule(ctx context.Context, arg AddServiceCatalogModuleParams) error
+	// TEC-1341 (B): aynı sabit barkod girişe yeniden gelince adet artar.
+	AddStockEntryLineQuantity(ctx context.Context, arg AddStockEntryLineQuantityParams) (StockEntryLine, error)
 	AddWarrantyClaimEvent(ctx context.Context, arg AddWarrantyClaimEventParams) (WarrantyClaimEvent, error)
 	AddWarrantyClaimPart(ctx context.Context, arg AddWarrantyClaimPartParams) (WarrantyClaimPart, error)
 	AddWarrantyClaimPhoto(ctx context.Context, arg AddWarrantyClaimPhotoParams) (WarrantyClaimPhoto, error)
@@ -3819,6 +3821,10 @@ type Querier interface {
 	// services only; period_from NULL means all time.
 	OverviewTopCarModels(ctx context.Context, arg OverviewTopCarModelsParams) ([]OverviewTopCarModelsRow, error)
 	OverviewTopProducts(ctx context.Context, arg OverviewTopProductsParams) ([]OverviewTopProductsRow, error)
+	// TEC-1341 (B): grup girişinde bileşenin stoğa girecek sabit barkodu.
+	// Önce bu girişte zaten satırı olan barkod, sonra stokta olan (available),
+	// sonra en yeni etiket; başka bir taslak girişte duran barkod seçilmez.
+	PickBundleComponentFixedUnit(ctx context.Context, arg PickBundleComponentFixedUnitParams) (Unit, error)
 	PingDB(ctx context.Context) (int32, error)
 	// TEC-1043: usage counts of the lookup popularity engine
 	// (internal/platform/popularity, legacy LookupPopularityService parity).

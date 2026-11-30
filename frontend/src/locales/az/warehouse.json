@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "Çap edilmiş barkod etiketləri bu girişi ləğv etməyə imkan vermir.",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "Bu etiket stoka girişi gözləyən çap olunmuş etiket deyil.",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "Bu vahid artıq başqa açıq girişdədir.",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "Qrup məhsulunun bir komponentinin sabit barkodu yoxdur; barkodu mərkəz yaradır.",
   "errors.STOCK_ENTRY_UNPLACED": "Əvvəlcə hər sətrin yeri olmalıdır.",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "PDF xidməti əlçatan deyil; bir az sonra yenidən cəhd edin.",
   "errors.STOCK_PRODUCT_INACTIVE": "Məhsul passivdir.",

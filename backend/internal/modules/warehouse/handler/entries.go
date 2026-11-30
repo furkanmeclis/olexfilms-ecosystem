@@ -14,14 +14,16 @@ import (
 
 // Error codes of the stock entry endpoints (TEC-204).
 const (
-	CodeStockEntryNotDraft      = "STOCK_ENTRY_NOT_DRAFT"
-	CodeStockEntryEmpty         = "STOCK_ENTRY_EMPTY"
-	CodeStockEntryUnplaced      = "STOCK_ENTRY_UNPLACED"
-	CodeStockEntryCenterOnly    = "STOCK_ENTRY_CENTER_ONLY"
-	CodeStockEntryUnitNotLabel  = "STOCK_ENTRY_UNIT_NOT_PRINTED"
-	CodeStockEntryUnitTaken     = "STOCK_ENTRY_UNIT_TAKEN"
-	CodeStockEntryLedgerRefused = "STOCK_ENTRY_LEDGER_REFUSED"
-	CodeStockEntryPrintedLabels = "STOCK_ENTRY_PRINTED_LABELS"
+	CodeStockEntryNotDraft     = "STOCK_ENTRY_NOT_DRAFT"
+	CodeStockEntryEmpty        = "STOCK_ENTRY_EMPTY"
+	CodeStockEntryUnplaced     = "STOCK_ENTRY_UNPLACED"
+	CodeStockEntryCenterOnly   = "STOCK_ENTRY_CENTER_ONLY"
+	CodeStockEntryUnitNotLabel = "STOCK_ENTRY_UNIT_NOT_PRINTED"
+	CodeStockEntryUnitTaken    = "STOCK_ENTRY_UNIT_TAKEN"
+	// TEC-1341: a bundle component without a fixed barcode label.
+	CodeStockEntryBundleComponentUnit = "STOCK_ENTRY_BUNDLE_COMPONENT_UNIT"
+	CodeStockEntryLedgerRefused       = "STOCK_ENTRY_LEDGER_REFUSED"
+	CodeStockEntryPrintedLabels       = "STOCK_ENTRY_PRINTED_LABELS"
 )
 
 // Entries serves /v1/warehouse/stock-entries.
@@ -54,6 +56,8 @@ func writeEntryError(w http.ResponseWriter, r *http.Request, err error) {
 		response.Error(w, r, http.StatusForbidden, CodeStockEntryCenterOnly, "Stock enters and barcodes are generated at the center only")
 	case errors.Is(err, wh.ErrEntryUnitNotEnterable):
 		response.Conflict(w, r, CodeStockEntryUnitNotLabel, "The barcode is not a printed label waiting for stock")
+	case errors.Is(err, wh.ErrEntryBundleComponentUnit):
+		response.Conflict(w, r, CodeStockEntryBundleComponentUnit, "A component of the bundle has no fixed barcode; the center issues one")
 	case errors.Is(err, wh.ErrEntryUnitTaken):
 		response.Conflict(w, r, CodeStockEntryUnitTaken, "The barcode is already on another stock entry")
 	case errors.Is(err, wh.ErrEntryLedger):

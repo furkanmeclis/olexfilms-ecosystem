@@ -238,6 +238,7 @@
   "errors.STOCK_ENTRY_PRINTED_LABELS": "已打印的条码标签阻止取消此入库单。",
   "errors.STOCK_ENTRY_UNIT_NOT_PRINTED": "该标签不是等待入库的已打印标签。",
   "errors.STOCK_ENTRY_UNIT_TAKEN": "该单元已在另一个未完成的入库单中。",
+  "errors.STOCK_ENTRY_BUNDLE_COMPONENT_UNIT": "组合产品的某个组件没有固定条码；条码由总部生成。",
   "errors.STOCK_ENTRY_UNPLACED": "每一行都需要先分配库位。",
   "errors.STOCK_LABEL_RENDERER_UNAVAILABLE": "PDF 服务不可用；请稍后重试。",
   "errors.STOCK_PRODUCT_INACTIVE": "该产品已停用。",
