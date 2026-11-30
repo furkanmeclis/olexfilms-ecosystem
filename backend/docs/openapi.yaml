@@ -10415,6 +10415,60 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /v1/catalog/products/{uuid}/bundle:
+    parameters:
+      - $ref: "#/components/parameters/ResourceUUID"
+    get:
+      tags: [Catalog]
+      operationId: getCatalogProductBundle
+      summary: Bundle components and virtual stock of a product (TEC-1341)
+      description: |
+        A bundle is a fixed barcode piece product with its own SKU, name and
+        price and no stock of its own. `available` is how many bundles the
+        active organization can make from its component stock (null when
+        the product is not a bundle). `used_in` lists the bundles the
+        product is a component of.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Bundle view
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnvelopeCatalogBundle" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Catalog]
+      operationId: putCatalogProductBundle
+      summary: Replace a bundle's components (TEC-1341, center)
+      description: |
+        Bundle and components are fixed barcode piece products of the brand
+        (serial barcodes and rolls cannot be components); bundles do not
+        nest and a bundle does not contain itself. An empty list removes the
+        bundle definition. Field codes: bundle_not_fixed, bundle_nested,
+        bundle_self, bundle_duplicate, out_of_range, not_found, too_many.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CatalogBundleInput" }
+      responses:
+        "200":
+          description: Updated bundle view
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnvelopeCatalogBundle" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/UnprocessableEntity" }
+
   /v1/platform/stock-bulk:
     get:
       tags: [Stock]
@@ -44496,6 +44550,64 @@ components:
             total: { type: integer, format: int64 }
             limit: { type: integer }
             offset: { type: integer }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+
+    CatalogBundleComponent:
+      type: object
+      required: [product_uuid, sku, name, active, quantity, on_hand]
+      properties:
+        product_uuid: { type: string, format: uuid }
+        sku: { type: string }
+        name: { type: string }
+        active: { type: boolean }
+        quantity: { type: integer, description: Units of the component in one bundle }
+        on_hand: { type: integer, description: Active organization's stock of the component }
+
+    CatalogBundleRef:
+      type: object
+      required: [uuid, sku, name, quantity]
+      properties:
+        uuid: { type: string, format: uuid }
+        sku: { type: string }
+        name: { type: string }
+        quantity: { type: integer }
+
+    CatalogBundle:
+      type: object
+      description: TEC-1341 bundle view of a product.
+      required: [product_uuid, eligible, is_bundle, components, available, used_in]
+      properties:
+        product_uuid: { type: string, format: uuid }
+        eligible: { type: boolean, description: The product is a fixed barcode piece product }
+        is_bundle: { type: boolean }
+        components:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogBundleComponent" }
+        available: { type: [integer, "null"], description: Bundles the component stock makes }
+        used_in:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogBundleRef" }
+
+    CatalogBundleInput:
+      type: object
+      required: [components]
+      properties:
+        components:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [product_uuid, quantity]
+            properties:
+              product_uuid: { type: string, format: uuid }
+              quantity: { type: integer, minimum: 1, maximum: 10000 }
+
+    EnvelopeCatalogBundle:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: "#/components/schemas/CatalogBundle" }
         meta: { $ref: "#/components/schemas/ResponseMeta" }
 
     EnvelopeCatalogProduct:

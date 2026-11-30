@@ -500,3 +500,37 @@ func (h *Handler) ImportSample(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Disposition", "attachment; filename=\"products-sample."+string(format)+"\"")
 	_, _ = w.Write(data)
 }
+
+// GetBundle serves GET /v1/catalog/products/{uuid}/bundle (TEC-1341).
+func (h *Handler) GetBundle(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathUUID(w, r)
+	if !ok {
+		return
+	}
+	item, err := h.svc.GetBundle(r.Context(), orgctx.MustScope(r.Context()), id)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	response.JSON(w, r, http.StatusOK, item)
+}
+
+// UpdateBundle serves PUT /v1/catalog/products/{uuid}/bundle (TEC-1341).
+func (h *Handler) UpdateBundle(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathUUID(w, r)
+	if !ok {
+		return
+	}
+	var in model.BundleInput
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&in); err != nil {
+		response.BadRequest(w, r, response.CodeValidationError, "invalid JSON body")
+		return
+	}
+	item, err := h.svc.UpdateBundle(r.Context(), orgctx.MustScope(r.Context()), id, in)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	h.record(r, "catalog.product.bundle_updated", &item.ProductUUID, map[string]any{"components": len(item.Components)})
+	response.JSON(w, r, http.StatusOK, item)
+}

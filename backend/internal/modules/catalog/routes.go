@@ -53,6 +53,9 @@ func RegisterRoutes(
 	mux.Handle("DELETE /v1/catalog/products/{uuid}", write(h.DeleteProduct))
 	// TEC-1008: roll defaults (default length, width, minimum cut, waste).
 	mux.Handle("PUT /v1/catalog/products/{uuid}/roll", write(h.UpdateRollSettings))
+	// TEC-1341: bundle products (fixed barcode components, virtual stock).
+	mux.Handle("GET /v1/catalog/products/{uuid}/bundle", read(h.GetBundle))
+	mux.Handle("PUT /v1/catalog/products/{uuid}/bundle", write(h.UpdateBundle))
 
 	// TEC-152: product images (center only on top of catalog.write, K4).
 	mux.Handle("POST /v1/catalog/products/{uuid}/images", write(h.UploadProductImage))

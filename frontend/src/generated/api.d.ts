@@ -5648,6 +5648,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/catalog/products/{uuid}/bundle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Bundle components and virtual stock of a product (TEC-1341)
+         * @description A bundle is a fixed barcode piece product with its own SKU, name and
+         *     price and no stock of its own. `available` is how many bundles the
+         *     active organization can make from its component stock (null when
+         *     the product is not a bundle). `used_in` lists the bundles the
+         *     product is a component of.
+         */
+        get: operations["getCatalogProductBundle"];
+        /**
+         * Replace a bundle's components (TEC-1341, center)
+         * @description Bundle and components are fixed barcode piece products of the brand
+         *     (serial barcodes and rolls cannot be components); bundles do not
+         *     nest and a bundle does not contain itself. An empty list removes the
+         *     bundle definition. Field codes: bundle_not_fixed, bundle_nested,
+         *     bundle_self, bundle_duplicate, out_of_range, not_found, too_many.
+         */
+        put: operations["putCatalogProductBundle"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/stock-bulk": {
         parameters: {
             query?: never;
@@ -24624,6 +24659,49 @@ export interface components {
                 limit: number;
                 offset: number;
             };
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        CatalogBundleComponent: {
+            /** Format: uuid */
+            product_uuid: string;
+            sku: string;
+            name: string;
+            active: boolean;
+            /** @description Units of the component in one bundle */
+            quantity: number;
+            /** @description Active organization's stock of the component */
+            on_hand: number;
+        };
+        CatalogBundleRef: {
+            /** Format: uuid */
+            uuid: string;
+            sku: string;
+            name: string;
+            quantity: number;
+        };
+        /** @description TEC-1341 bundle view of a product. */
+        CatalogBundle: {
+            /** Format: uuid */
+            product_uuid: string;
+            /** @description The product is a fixed barcode piece product */
+            eligible: boolean;
+            is_bundle: boolean;
+            components: components["schemas"]["CatalogBundleComponent"][];
+            /** @description Bundles the component stock makes */
+            available: number | null;
+            used_in: components["schemas"]["CatalogBundleRef"][];
+        };
+        CatalogBundleInput: {
+            components: {
+                /** Format: uuid */
+                product_uuid: string;
+                quantity: number;
+            }[];
+        };
+        EnvelopeCatalogBundle: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["CatalogBundle"];
             meta: components["schemas"]["ResponseMeta"];
         };
         EnvelopeCatalogProduct: {
@@ -46101,6 +46179,65 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getCatalogProductBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bundle view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCatalogBundle"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    putCatalogProductBundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CatalogBundleInput"];
+            };
+        };
+        responses: {
+            /** @description Updated bundle view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCatalogBundle"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["UnprocessableEntity"];
         };
     };
     listStockBulkJobs: {

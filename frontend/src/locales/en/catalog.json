@@ -328,5 +328,21 @@
   "roll.sellable_fixed": "A fixed barcode product cannot be sold by the meter.",
   "prices.meter_price": "Meter list price",
   "prices.meter_computed": "Left empty, the system computes {{price}} / m (box price ÷ box meters).",
-  "prices.meter_computed_hint": "Left empty, box price ÷ box meters is used."
+  "prices.meter_computed_hint": "Left empty, box price ÷ box meters is used.",
+  "bundle.title": "Bundle product",
+  "bundle.hint": "A bundle is a fixed barcode product with its own SKU, name and price and no stock of its own. It is sold as one order line; shipping takes \"per bundle × ordered\" from each component. A stock entry of the bundle enters its components. Only fixed barcode products can be components.",
+  "bundle.available": "Can make: {{n}}",
+  "bundle.used_in": "This product is a component of:",
+  "bundle.per_bundle": "{{n}} per bundle",
+  "bundle.component_locked": "A component cannot be a bundle and must stay a fixed barcode product.",
+  "bundle.empty": "No components; this is a plain fixed barcode product.",
+  "bundle.on_hand": "Stock: {{n}}",
+  "bundle.quantity": "Per bundle",
+  "bundle.remove": "Remove component",
+  "bundle.add": "Add component",
+  "bundle.pick": "Pick a fixed barcode product",
+  "bundle.save": "Save components",
+  "bundle.saved": "Bundle saved.",
+  "bundle.failed": "The bundle could not be saved.",
+  "bundle.invalid_quantity": "Quantity must be a whole number from 1 to 10,000."
 }
