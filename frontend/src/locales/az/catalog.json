@@ -328,5 +328,21 @@
   "roll.sellable_fixed": "Sabit barkodlu məhsul metrlə satıla bilməz.",
   "prices.meter_price": "Metr üzrə siyahı qiyməti",
   "prices.meter_computed": "Boş qalsa, sistem {{price}} / m hesablayır (qutu qiyməti ÷ qutu metri).",
-  "prices.meter_computed_hint": "Boş qalsa, qutu qiyməti ÷ qutu metri istifadə olunur."
+  "prices.meter_computed_hint": "Boş qalsa, qutu qiyməti ÷ qutu metri istifadə olunur.",
+  "bundle.title": "Qrup məhsulu",
+  "bundle.hint": "Qrup məhsulu öz stok kodu, adı və qiyməti olan, ayrıca stoku saxlanılmayan sabit barkodlu məhsuldur. Sifarişdə bir sətir kimi satılır; göndərişdə hər komponentdən \"qrup başına say × sifariş sayı\" silinir. Qrup məhsuluna edilən stok girişi komponentlərə daxil edilir. Yalnız sabit barkodlu məhsullar komponent ola bilər.",
+  "bundle.available": "Yığıla bilər: {{n}}",
+  "bundle.used_in": "Bu məhsul aşağıdakı qrupların komponentidir:",
+  "bundle.per_bundle": "qrup başına {{n}} ədəd",
+  "bundle.component_locked": "Komponent qrup məhsulu ola bilməz və sabit barkodlu qalmalıdır.",
+  "bundle.empty": "Komponent yoxdur; bu adi sabit barkodlu məhsuldur.",
+  "bundle.on_hand": "Stokda: {{n}}",
+  "bundle.quantity": "Qrup başına say",
+  "bundle.remove": "Komponenti sil",
+  "bundle.add": "Komponent əlavə et",
+  "bundle.pick": "Sabit barkodlu məhsul seçin",
+  "bundle.save": "Komponentləri yadda saxla",
+  "bundle.saved": "Qrup məhsulu yadda saxlanıldı.",
+  "bundle.failed": "Qrup məhsulu yadda saxlanıla bilmədi.",
+  "bundle.invalid_quantity": "Say 1 ilə 10.000 arasında tam ədəd olmalıdır."
 }

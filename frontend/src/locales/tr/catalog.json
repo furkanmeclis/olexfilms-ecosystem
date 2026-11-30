@@ -328,5 +328,21 @@
   "roll.sellable_fixed": "Sabit barkodlu üründe metreyle satış açılamaz.",
   "prices.meter_price": "Metre liste fiyatı",
   "prices.meter_computed": "Boş bırakılırsa sistem hesaplar: {{price}} / m (kutu fiyatı ÷ kutu metresi).",
-  "prices.meter_computed_hint": "Boş bırakılırsa kutu fiyatı ÷ kutu metresi kullanılır."
+  "prices.meter_computed_hint": "Boş bırakılırsa kutu fiyatı ÷ kutu metresi kullanılır.",
+  "bundle.title": "Grup ürün",
+  "bundle.hint": "Grup ürün, kendi stok kodu, adı ve fiyatı olan sabit barkodlu bir üründür; ayrı stoğu tutulmaz. Siparişte tek satır olarak satılır, sevkte her bileşenden \"grup başına adet × sipariş adedi\" düşer. Grup ürüne yapılan stok girişi bileşenlere girilir. Yalnız sabit barkodlu ürünler bileşen olabilir.",
+  "bundle.available": "Yapılabilir: {{n}}",
+  "bundle.used_in": "Bu ürün şu grupların bileşeni:",
+  "bundle.per_bundle": "grup başına {{n}} adet",
+  "bundle.component_locked": "Bileşen olan ürün grup olamaz ve sabit barkodlu kalmalıdır.",
+  "bundle.empty": "Bileşen yok; bu ürün normal sabit barkodlu üründür.",
+  "bundle.on_hand": "Stok: {{n}}",
+  "bundle.quantity": "Grup başına adet",
+  "bundle.remove": "Bileşeni kaldır",
+  "bundle.add": "Bileşen ekle",
+  "bundle.pick": "Sabit barkodlu ürün seçin",
+  "bundle.save": "Bileşenleri kaydet",
+  "bundle.saved": "Grup ürün kaydedildi.",
+  "bundle.failed": "Grup ürün kaydedilemedi.",
+  "bundle.invalid_quantity": "Adet 1 ile 10.000 arasında tam sayı olmalı."
 }

@@ -1316,6 +1316,8 @@ type Querier interface {
 	// The active primary warehouse of an organization (TEC-1006).
 	GetPrimaryWarehouse(ctx context.Context, organizationID int64) (Warehouse, error)
 	GetProduct(ctx context.Context, arg GetProductParams) (Product, error)
+	// Ürün bir grup mu, bir grubun bileşeni mi?
+	GetProductBundleRole(ctx context.Context, productID int64) (GetProductBundleRoleRow, error)
 	// TEC-268 (F2-02c): Glorian catalog pull. A synced product is found by its
 	// connection + remote id; the pull rewrites only the remote-sourced columns
 	// (images, unit type and fixed barcode stay local).
@@ -1935,6 +1937,8 @@ type Querier interface {
 	ListBulkChangesForJob(ctx context.Context, jobID int64) ([]BulkChange, error)
 	ListBulkJobsForActor(ctx context.Context, arg ListBulkJobsForActorParams) ([]BulkJob, error)
 	ListBulkOperationsForOrganization(ctx context.Context, arg ListBulkOperationsForOrganizationParams) ([]BulkOperation, error)
+	// Ürünün bileşen olduğu gruplar.
+	ListBundlesOfComponent(ctx context.Context, arg ListBundlesOfComponentParams) ([]ListBundlesOfComponentRow, error)
 	// TEC-1208: phone book of the mobile caller ID. Customers linked to the
 	// scope (same filter as ListOrganizationCustomers) that have a phone and are
 	// not anonymized, disabled or merged away. Ordered by phone so the snapshot
@@ -2724,6 +2728,9 @@ type Querier interface {
 	// dealer prices (000041).
 	// Products of the brand for the price list view.
 	ListPricedProducts(ctx context.Context, arg ListPricedProductsParams) ([]ListPricedProductsRow, error)
+	// TEC-1341: grup ürün bileşenleri.
+	// Bileşenler ve kurumun eldeki adedi (organization_product_stocks; yoksa 0).
+	ListProductBundleComponents(ctx context.Context, arg ListProductBundleComponentsParams) ([]ListProductBundleComponentsRow, error)
 	// Sort keys from model.CategorySort (docs/list-contract.md); default sort.
 	ListProductCategories(ctx context.Context, arg ListProductCategoriesParams) ([]ProductCategory, error)
 	// TEC-369: category order and bulk actions.
@@ -3888,6 +3895,9 @@ type Querier interface {
 	// Sets sort_order 10, 20, … in the given order; uuids of other showcases
 	// are ignored (the caller compares the row count with the list length).
 	ReorderDealerShowcaseServices(ctx context.Context, arg ReorderDealerShowcaseServicesParams) (int64, error)
+	// Grubun bileşenlerini tek komutta değiştirir (boş dizi grubu kaldırır):
+	// listede olmayanlar silinir, kalanlar güncellenir, yeniler eklenir.
+	ReplaceProductBundleComponents(ctx context.Context, arg ReplaceProductBundleComponentsParams) error
 	// Optimistic replacement of the image list: no row when another request
 	// changed the list since it was read (expected).
 	ReplaceProductImages(ctx context.Context, arg ReplaceProductImagesParams) (Product, error)

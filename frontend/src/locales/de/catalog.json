@@ -328,5 +328,21 @@
   "roll.sellable_fixed": "Ein Produkt mit festem Barcode kann nicht meterweise verkauft werden.",
   "prices.meter_price": "Meter-Listenpreis",
   "prices.meter_computed": "Leer gelassen berechnet das System {{price}} / m (Kartonpreis ÷ Kartonmeter).",
-  "prices.meter_computed_hint": "Leer gelassen wird Kartonpreis ÷ Kartonmeter verwendet."
+  "prices.meter_computed_hint": "Leer gelassen wird Kartonpreis ÷ Kartonmeter verwendet.",
+  "bundle.title": "Set-Produkt",
+  "bundle.hint": "Ein Set ist ein Produkt mit festem Barcode, eigener Artikelnummer, eigenem Namen und Preis, aber ohne eigenen Bestand. Es wird als eine Auftragsposition verkauft; beim Versand wird von jeder Komponente „pro Set × bestellte Menge“ abgebucht. Ein Wareneingang des Sets bucht seine Komponenten ein. Nur Produkte mit festem Barcode können Komponenten sein.",
+  "bundle.available": "Herstellbar: {{n}}",
+  "bundle.used_in": "Dieses Produkt ist Komponente von:",
+  "bundle.per_bundle": "{{n}} pro Set",
+  "bundle.component_locked": "Eine Komponente kann kein Set sein und muss ein Produkt mit festem Barcode bleiben.",
+  "bundle.empty": "Keine Komponenten; dies ist ein normales Produkt mit festem Barcode.",
+  "bundle.on_hand": "Bestand: {{n}}",
+  "bundle.quantity": "Pro Set",
+  "bundle.remove": "Komponente entfernen",
+  "bundle.add": "Komponente hinzufügen",
+  "bundle.pick": "Produkt mit festem Barcode wählen",
+  "bundle.save": "Komponenten speichern",
+  "bundle.saved": "Set gespeichert.",
+  "bundle.failed": "Das Set konnte nicht gespeichert werden.",
+  "bundle.invalid_quantity": "Die Menge muss eine ganze Zahl von 1 bis 10.000 sein."
 }
