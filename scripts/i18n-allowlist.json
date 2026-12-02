@@ -212,7 +212,9 @@
       "warranty:list.columns.status": "Almancada aynı yazılır (Status)",
       "warranty:list.status": "Almancada aynı yazılır (Status)",
       "warranty:public.package": "Almancada doğru (Paket)",
-      "documents:languages.hi": "Dil adı bu dilde de \"Hindi\" yazılır."
+      "documents:languages.hi": "Dil adı bu dilde de \"Hindi\" yazılır.",
+      "integrations:api_keys.name": "Almancada aynı yazılır (Name)",
+      "integrations:api_keys.status": "Almancada aynı yazılır (Status)"
     },
     "es": {
       "announcements:audience.role": "İspanyolca doğru (Rol)",
@@ -469,7 +471,9 @@
       "warranty:claims.photos.title": "Fransızcada aynı yazılır (Photos)",
       "warranty:public.status.active": "Fransızcada aynı yazılır (Active, dişil sıfat)",
       "warranty:status.active": "Fransızcada aynı yazılır (Active, dişil sıfat)",
-      "documents:languages.hi": "Dil adı bu dilde de \"Hindi\" yazılır."
+      "documents:languages.hi": "Dil adı bu dilde de \"Hindi\" yazılır.",
+      "integrations:api_keys.actions": "Fransızcada aynı yazılır (Actions)",
+      "integrations:api_keys.status_value.active": "Fransızcada aynı yazılır (Active, dişil: clé)"
     },
     "it": {
       "ai_admin:columns.tokens": "İtalyancada yerleşik teknik terim (token)",
@@ -1217,7 +1221,10 @@
       "warranty:list.status": "Glossary keep: Status",
       "warranty:portal.back": "Azərbaycan dilində də eyni yazılır (\"Geri\")",
       "warranty:portal.sort.label": "Azərbaycan dilində də eyni yazılır (\"Sıralama\")",
-      "warranty:public.package": "Azərbaycan dilində də eyni yazılır (\"Paket\")"
+      "warranty:public.package": "Azərbaycan dilində də eyni yazılır (\"Paket\")",
+      "integrations:api_keys.status": "Glossary keep: Status",
+      "integrations:api_keys.name": "Azərbaycan dilində də eyni yazılır (\"Ad\")",
+      "integrations:api_keys.copy": "Azərbaycan dilində də eyni yazılır (\"Kopyala\")"
     },
     "fa": {
       "integrations:github.form.section_title": "Ürün adı (GitHub App)",

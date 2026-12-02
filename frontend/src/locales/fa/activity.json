@@ -22,6 +22,8 @@
   "actions.stepup.verified": "تأیید هویت تکمیلی انجام شد",
   "actions.integrations.github.updated": "تنظیمات یکپارچه‌سازی GitHub به‌روزرسانی شد",
   "actions.integrations.oauth.updated": "تنظیمات ارائه‌دهنده OAuth به‌روزرسانی شد",
+  "actions.integration_api_key.created": "کلید API یکپارچه‌سازی ایجاد شد",
+  "actions.integration_api_key.revoked": "کلید API یکپارچه‌سازی لغو شد",
   "actions.auth.settings.updated": "تنظیمات ثبت‌نام احراز هویت به‌روزرسانی شد",
   "actions.users.impersonated": "ورود به جای کاربر آغاز شد",
   "actions.users.impersonation_stopped": "ورود به جای کاربر پایان یافت",

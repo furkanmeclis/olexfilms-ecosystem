@@ -184,6 +184,7 @@
   "groups.tasks": "Завдання",
   "labels.integrations.glorian.view": "Перегляд інтеграції Glorian",
   "labels.integrations.glorian.manage": "Керування інтеграцією Glorian",
+  "labels.platform.integrations.api_keys.manage": "Керування API-ключами інтеграцій",
   "groups.integrations": "Інтеграції",
   "labels.measurements.write": "Завантаження вимірювань",
   "groups.measurements": "Вимірювання",

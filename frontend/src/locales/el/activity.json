@@ -22,6 +22,8 @@
   "actions.stepup.verified": "Ολοκληρώθηκε πρόσθετη επαλήθευση",
   "actions.integrations.github.updated": "Ενημερώθηκαν ρυθμίσεις ενσωμάτωσης GitHub",
   "actions.integrations.oauth.updated": "Ενημερώθηκαν ρυθμίσεις παρόχου OAuth",
+  "actions.integration_api_key.created": "Δημιουργήθηκε κλειδί API ενοποίησης",
+  "actions.integration_api_key.revoked": "Ανακλήθηκε κλειδί API ενοποίησης",
   "actions.auth.settings.updated": "Ενημερώθηκαν ρυθμίσεις σύνδεσης και εγγραφής",
   "actions.users.impersonated": "Ξεκίνησε προσομοίωση χρήστη",
   "actions.users.impersonation_stopped": "Τερματίστηκε προσομοίωση χρήστη",

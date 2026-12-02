@@ -280,6 +280,18 @@ tags:
       `slow_down` with `Retry-After`). The `mcp` module must be on for the
       token's organization at issue and on every use.
 
+  - name: Integration API
+    description: |
+      Machine-to-machine API of external integrations (TEC-1351). Public
+      base URL: the frontend origin + `/api/v1` (the frontend forwards
+      `/api/v1/integrations/*` to Go `/v1/integrations/*` with no session).
+      Authenticate with the `X-Api-Key` header (`olx_sn_…`, issued by a super
+      admin on Platform → Settings → Integration API keys, shown once).
+      Keys are platform wide (no organization or brand) and read only.
+      Limits: 120 requests per minute per key and 300 per minute per IP
+      (429 with `Retry-After`); at most 5000 codes per batch (413
+      `TOO_MANY_CODES`).
+
   - name: Conversations
     description: >-
       WhatsApp conversation inbox (TEC-398, F4-02f). Per the F4 decision S2
@@ -9789,6 +9801,178 @@ paths:
         Blocks the client (authorize and token answer invalid_client) and
         revokes its grants and every token, deletes pending requests and
         unused codes. Activity `oauth.client_revoked`. Idempotent.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Revoked
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/integrations/service-numbers/check:
+    post:
+      tags: [Integration API]
+      operationId: checkServiceNumbers
+      summary: Which service numbers are already in use (X-Api-Key)
+      description: |
+        A code is used when a service number, a warranty public code or a
+        legacy warranty code alias holds it: the addresses
+        `/warranty/{code}` resolves. Letter case is ignored (`qkgVBj1C`
+        and `QKGVBJ1C` are the same code). Codes are trimmed; duplicates
+        (also those differing only in case) are checked once and `used`
+        answers the first spelling sent. A code that is not 4–32 of
+        `A-Z a-z 0-9 _ -` cannot be a service number: it is listed in
+        `invalid`, not checked and not counted in `checked`. At most 5000
+        codes per request (413 `TOO_MANY_CODES`); an empty list is 400.
+      security:
+        - apiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codes]
+              properties:
+                codes:
+                  type: array
+                  maxItems: 5000
+                  items: { type: string }
+                  example: [qkgVBj1C, OLX-a8Kd2p, "bad code"]
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvelopeServiceNumberCheck"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/integrations/service-numbers/{code}:
+    get:
+      tags: [Integration API]
+      operationId: getServiceNumberUsage
+      summary: Whether one service number is already in use (X-Api-Key)
+      description: |
+        Same rule as the batch check, for one code. A malformed code
+        answers 200 with `valid: false, used: false`.
+      security:
+        - apiKeyAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema: { type: string }
+          example: qkgVBj1C
+      responses:
+        "200":
+          description: Result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvelopeServiceNumberUsage"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/platform/integrations/api-keys:
+    get:
+      tags: [Integration API]
+      operationId: listIntegrationAPIKeys
+      summary: Integration API keys (platform.integrations.api_keys.manage)
+      description: |
+        Super admin only. Never returns a key, only its first characters
+        (`key_prefix`). Sort fields `created_at` (default `-created_at`),
+        `last_used_at` (never used last), `name`; `id` tiebreak. `q` matches
+        the name or the key prefix. `last_used_at` is refreshed at most every
+        five minutes.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: status
+          in: query
+          description: CSV of active, revoked. Unknown value → 400.
+          schema: { type: string }
+        - $ref: "#/components/parameters/Q"
+        - $ref: "#/components/parameters/Sort"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Keys
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvelopeIntegrationAPIKeyPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Integration API]
+      operationId: createIntegrationAPIKey
+      summary: Issue an integration API key (platform.integrations.api_keys.manage)
+      description: |
+        Super admin only. The answer carries `api_key` this one time; only
+        its SHA-256 is stored. Scope `service_numbers.read`. Activity
+        `integration_api_key.created`.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, maxLength: 100, example: Kart baskı uygulaması }
+      responses:
+        "201":
+          description: Created; the key is shown once
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvelopeIntegrationAPIKeyCreated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/platform/integrations/api-keys/{uuid}:
+    delete:
+      tags: [Integration API]
+      operationId: revokeIntegrationAPIKey
+      summary: Revoke an integration API key (platform.integrations.api_keys.manage)
+      description: |
+        Super admin only. The key answers 401 at once. Idempotent. Activity
+        `integration_api_key.revoked`.
       security:
         - bearerAuth: []
       parameters:
@@ -37487,6 +37671,11 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: Integration API key (`olx_sn_…`, TEC-1351).
 
   parameters:
     ReportPeriod:
@@ -38482,6 +38671,90 @@ components:
             items:
               type: array
               items: { $ref: "#/components/schemas/OAuthClientSummary" }
+            total: { type: integer, format: int64 }
+            limit: { type: integer }
+            offset: { type: integer }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+
+    ServiceNumberCheck:
+      type: object
+      required: [used, invalid, checked]
+      properties:
+        used:
+          type: array
+          description: Codes already in use, in the spelling of the request.
+          items: { type: string }
+        invalid:
+          type: array
+          description: Codes that cannot be a service number (not checked).
+          items: { type: string }
+        checked:
+          type: integer
+          description: Distinct valid codes checked.
+    EnvelopeServiceNumberCheck:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: "#/components/schemas/ServiceNumberCheck" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+    ServiceNumberUsage:
+      type: object
+      required: [code, valid, used]
+      properties:
+        code: { type: string }
+        valid: { type: boolean }
+        used: { type: boolean }
+    EnvelopeServiceNumberUsage:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: "#/components/schemas/ServiceNumberUsage" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+    IntegrationAPIKey:
+      type: object
+      required: [uuid, name, key_prefix, scopes, status, created_by_name, last_used_at, revoked_at, created_at]
+      properties:
+        uuid: { type: string, format: uuid }
+        name: { type: string }
+        key_prefix: { type: string, example: olx_sn_Ab3d }
+        scopes:
+          type: array
+          items: { type: string, enum: [service_numbers.read] }
+        status: { type: string, enum: [active, revoked] }
+        created_by_name: { type: [string, "null"] }
+        last_used_at: { type: [string, "null"], format: date-time }
+        revoked_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+    IntegrationAPIKeyCreated:
+      allOf:
+        - $ref: "#/components/schemas/IntegrationAPIKey"
+        - type: object
+          required: [api_key]
+          properties:
+            api_key:
+              type: string
+              description: The key, returned only in this answer.
+    EnvelopeIntegrationAPIKeyCreated:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: "#/components/schemas/IntegrationAPIKeyCreated" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+    EnvelopeIntegrationAPIKeyPage:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data:
+          type: object
+          required: [items, total, limit, offset]
+          properties:
+            items:
+              type: array
+              items: { $ref: "#/components/schemas/IntegrationAPIKey" }
             total: { type: integer, format: int64 }
             limit: { type: integer }
             offset: { type: integer }

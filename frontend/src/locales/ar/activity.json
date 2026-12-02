@@ -22,6 +22,8 @@
   "actions.stepup.verified": "اكتمل التحقق الإضافي",
   "actions.integrations.github.updated": "حُدّثت إعدادات تكامل GitHub",
   "actions.integrations.oauth.updated": "حُدّثت إعدادات مزوّد OAuth",
+  "actions.integration_api_key.created": "تم إنشاء مفتاح API للتكامل",
+  "actions.integration_api_key.revoked": "تم إلغاء مفتاح API للتكامل",
   "actions.auth.settings.updated": "حُدّثت إعدادات الدخول والتسجيل",
   "actions.users.impersonated": "بدأ انتحال هوية مستخدم",
   "actions.users.impersonation_stopped": "انتهى انتحال هوية مستخدم",

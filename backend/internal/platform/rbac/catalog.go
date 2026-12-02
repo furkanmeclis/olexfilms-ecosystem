@@ -816,6 +816,14 @@ var Permissions = []PermissionDef{
 		Scopes: scopesAll, Sensitive: true, SuperAdminOnly: true,
 		Description: "Convert, move, reclassify, void or annotate many barcodes at once (preview, step-up, undo).",
 	},
+
+	// TEC-1351: integration API keys. Appended last; migration 000209 seeds
+	// it.
+	{
+		Slug: PermPlatformIntegrationAPIKeysManage, Name: "Manage integration API keys", Module: "integrations",
+		Scopes: scopesAll, Sensitive: true, SuperAdminOnly: true,
+		Description: "Create, list and revoke the machine-to-machine API keys of external integrations (service number check).",
+	},
 }
 
 // BrandIndependentGrants lists the grants a non-super_admin role may hold at

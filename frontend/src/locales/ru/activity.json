@@ -22,6 +22,8 @@
   "actions.stepup.verified": "Подтверждение личности выполнено",
   "actions.integrations.github.updated": "Настройки интеграции с GitHub обновлены",
   "actions.integrations.oauth.updated": "Настройки OAuth-провайдера обновлены",
+  "actions.integration_api_key.created": "Создан API-ключ интеграции",
+  "actions.integration_api_key.revoked": "Отозван API-ключ интеграции",
   "actions.auth.settings.updated": "Настройки входа и регистрации обновлены",
   "actions.users.impersonated": "Начата работа от имени пользователя",
   "actions.users.impersonation_stopped": "Работа от имени пользователя завершена",

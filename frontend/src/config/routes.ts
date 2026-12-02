@@ -482,6 +482,8 @@ export const routes = {
       apple: "/platform/settings/integrations/apple",
       whatsapp: "/platform/settings/integrations/whatsapp",
       glorian: "/platform/settings/integrations/glorian",
+      /** TEC-1351: machine-to-machine integration API keys. */
+      apiKeys: "/platform/settings/integrations/api-keys",
     },
     legalTexts: "/platform/settings/legal-texts",
     /** TEC-403: registered MCP (OAuth) clients. */

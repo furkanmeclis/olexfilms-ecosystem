@@ -347,6 +347,10 @@ const (
 	// distributor end-customer prices against the recommended price.
 	// Publishing stays on PermPricingRecommendedWrite.
 	PermPricingDisciplineRead = "pricing.discipline.read"
+
+	// TEC-1351 (000209): machine-to-machine integration API keys (service
+	// number check of the card printing app), platform wide.
+	PermPlatformIntegrationAPIKeysManage = "platform.integrations.api_keys.manage"
 )
 
 // IsSystemRole reports whether slug is a protected system role.

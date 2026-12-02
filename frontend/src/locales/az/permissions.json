@@ -184,6 +184,7 @@
   "groups.tasks": "Tapşırıqlar",
   "labels.integrations.glorian.view": "Glorian inteqrasiyasına bax",
   "labels.integrations.glorian.manage": "Glorian inteqrasiyasını idarə et",
+  "labels.platform.integrations.api_keys.manage": "İnteqrasiya API açarlarını idarə et",
   "groups.integrations": "İnteqrasiyalar",
   "labels.measurements.write": "Ölçmələri yüklə",
   "groups.measurements": "Ölçmələr",

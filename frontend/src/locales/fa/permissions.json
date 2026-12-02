@@ -184,6 +184,7 @@
   "groups.tasks": "وظایف",
   "labels.integrations.glorian.view": "مشاهده یکپارچه‌سازی Glorian",
   "labels.integrations.glorian.manage": "مدیریت یکپارچه‌سازی Glorian",
+  "labels.platform.integrations.api_keys.manage": "مدیریت کلیدهای API یکپارچه‌سازی",
   "groups.integrations": "یکپارچه‌سازی‌ها",
   "labels.measurements.write": "بارگذاری اندازه‌گیری‌ها",
   "groups.measurements": "اندازه‌گیری‌ها",

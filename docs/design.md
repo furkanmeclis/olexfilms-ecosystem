@@ -305,6 +305,7 @@ Dış ağa yalnızca frontend ve centrifugo bağlı. Lokal compose aynı liste +
 | `/panel` | merkez, distribütör, bayi (tek panel, org değiştirici) |
 | `/portal` | müşteri (telefon OTP), filo (e-posta + şifre) |
 | `/api/v1/...` | BFF → Go |
+| `/api/v1/integrations/...` | dış entegrasyon, `X-Api-Key` (TEC-1351) |
 | `/mcp/dealer`, `/mcp/customer`, `/mcp/user` | MCP |
 | `/hooks/wuzapi` | WhatsApp webhook |
 
@@ -319,6 +320,20 @@ Dış ağa yalnızca frontend ve centrifugo bağlı. Lokal compose aynı liste +
 - WhatsApp: wuzapi webhook → conversation → AI pipeline kuyrukta; panelden mesaj `sender_type=staff`.
 - Mobil API sözleşmesi ilk günden: Bearer JWT, org bağlamı, Expo push token, ölçüm kabul ucu, QR ile web giriş onayı. Referans: olexfilms `docs/mobile-api.md`, warehouse `docs/mobile-api/faz-1..32.md`.
 - Test: modül usecase testleri, sipariş→stok→muhasebe uçtan uca senaryo, Playwright ile 5-6 ana akış.
+
+**Entegrasyon API anahtarları ve hizmet numarası kontrolü (TEC-1351, 02.12):**
+
+- Garanti kartı baskı uygulaması, basmadan önce kart kodlarının (QR'daki `/warranty/{kod}`) kullanılıp kullanılmadığını sorar. `POST /api/v1/integrations/service-numbers/check` (`{codes}` → `{used, invalid, checked}`) ve `GET /api/v1/integrations/service-numbers/{code}` (`{code, valid, used}`).
+- Kimlik: `X-Api-Key` (`olx_sn_` + 32 bayt rastgele, base64url). Oturum yok; frontend `/api/v1/integrations/*` yolunu cookie ve oturum taşımadan Go'ya geçirir, panel BFF bu yolu reddeder.
+- Anahtarlar `integration_api_keys` tablosunda (migration 000209). Yalnız SHA-256 saklanır, anahtar oluşturulunca bir kez gösterilir. Anahtar platform genelidir (org/marka yok), salt okunurdur, scope `service_numbers.read`. `last_used_at` en çok 5 dakikada bir yazılır.
+- Yönetim: süper admin, izin `platform.integrations.api_keys.manage` (super_admin_only). Sayfa Platform → Ayarlar → Entegrasyonlar → Entegrasyon API anahtarları; liste, oluştur, iptal.
+- "Kullanılmış" demek, kodun `/warranty/{kod}` adresinin çözdüğü üç kaynaktan birinde olmasıdır: hizmet numarası, garanti `public_code` ya da eski garanti kodu takma adı. Mevcut `ServiceNoTaken` ile aynı kaynaklardır.
+- Eşleşme büyük/küçük harfe duyarsızdır. `lower()` ifade indeksleri eklendi, veri dönüştürülmedi; panelde girişteki kontrol aynı kaldı.
+- Sınırlar ve hatalar:
+  - Kod biçimi `^[A-Za-z0-9_-]{4,32}$`. Biçime uymayan kodlar 422 yerine `invalid` listesinde döner ve kontrol edilmez.
+  - Toplu istekte en çok 5000 kod; fazlası 413 `TOO_MANY_CODES`. Tekrarlar bir kez kontrol edilir, ilk yazım döner.
+  - İstek sınırı anahtar başına 120/dk ve IP başına 300/dk; aşılırsa 429 + `Retry-After`.
+  - Geçersiz ya da iptal edilmiş anahtar 401 alır.
 
 **Kapasite:** 5 yıl %50 bileşik büyüme ile hizmet ~50 bin, stok birimi ~90 bin, ledger ~500 bin satır. Tek Postgres, tek Meili, iki worker yeterli; partition gerekmez. Worker'lar aynı imaj, kuyruk seti env ile; ikinci replika kod değişikliği gerektirmez.
 

@@ -184,6 +184,7 @@
   "groups.tasks": "Εργασίες",
   "labels.integrations.glorian.view": "Προβολή ενσωμάτωσης Glorian",
   "labels.integrations.glorian.manage": "Διαχείριση ενσωμάτωσης Glorian",
+  "labels.platform.integrations.api_keys.manage": "Διαχείριση κλειδιών API ενοποίησης",
   "groups.integrations": "Ενσωματώσεις",
   "labels.measurements.write": "Μεταφόρτωση μετρήσεων",
   "groups.measurements": "Μετρήσεις",

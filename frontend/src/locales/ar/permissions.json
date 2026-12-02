@@ -184,6 +184,7 @@
   "groups.tasks": "المهام",
   "labels.integrations.glorian.view": "عرض تكامل Glorian",
   "labels.integrations.glorian.manage": "إدارة تكامل Glorian",
+  "labels.platform.integrations.api_keys.manage": "إدارة مفاتيح API للتكامل",
   "groups.integrations": "التكاملات",
   "labels.measurements.write": "رفع القياسات",
   "groups.measurements": "القياسات",

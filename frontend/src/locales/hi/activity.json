@@ -22,6 +22,8 @@
   "actions.stepup.verified": "अतिरिक्त सत्यापन पूर्ण हुआ",
   "actions.integrations.github.updated": "GitHub एकीकरण सेटिंग्स अपडेट की गईं",
   "actions.integrations.oauth.updated": "OAuth प्रदाता सेटिंग्स अपडेट की गईं",
+  "actions.integration_api_key.created": "इंटीग्रेशन API कुंजी बनाई गई",
+  "actions.integration_api_key.revoked": "इंटीग्रेशन API कुंजी रद्द की गई",
   "actions.auth.settings.updated": "प्रमाणीकरण पंजीकरण सेटिंग्स अपडेट की गईं",
   "actions.users.impersonated": "उपयोगकर्ता प्रतिरूपण शुरू हुआ",
   "actions.users.impersonation_stopped": "उपयोगकर्ता प्रतिरूपण समाप्त हुआ",

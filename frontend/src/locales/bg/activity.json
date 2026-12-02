@@ -22,6 +22,8 @@
   "actions.stepup.verified": "Завършена допълнителна проверка",
   "actions.integrations.github.updated": "Обновени настройки за интеграция с GitHub",
   "actions.integrations.oauth.updated": "Обновени настройки на OAuth доставчика",
+  "actions.integration_api_key.created": "Създаден API ключ за интеграция",
+  "actions.integration_api_key.revoked": "Отменен API ключ за интеграция",
   "actions.auth.settings.updated": "Обновени настройки за вход и регистрация",
   "actions.users.impersonated": "Започнато действие от името на потребител",
   "actions.users.impersonation_stopped": "Прекратено действие от името на потребител",

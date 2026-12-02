@@ -22,6 +22,8 @@
   "actions.stepup.verified": "Step-up verification completed",
   "actions.integrations.github.updated": "GitHub integration settings updated",
   "actions.integrations.oauth.updated": "OAuth provider settings updated",
+  "actions.integration_api_key.created": "Integration API key created",
+  "actions.integration_api_key.revoked": "Integration API key revoked",
   "actions.auth.settings.updated": "Auth registration settings updated",
   "actions.users.impersonated": "User impersonation started",
   "actions.users.impersonation_stopped": "User impersonation ended",

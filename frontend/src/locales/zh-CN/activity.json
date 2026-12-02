@@ -22,6 +22,8 @@
   "actions.stepup.verified": "二次验证已完成",
   "actions.integrations.github.updated": "GitHub 集成设置已更新",
   "actions.integrations.oauth.updated": "OAuth 提供方设置已更新",
+  "actions.integration_api_key.created": "已创建集成 API 密钥",
+  "actions.integration_api_key.revoked": "已撤销集成 API 密钥",
   "actions.auth.settings.updated": "登录注册设置已更新",
   "actions.users.impersonated": "已开始模拟用户",
   "actions.users.impersonation_stopped": "已结束模拟用户",

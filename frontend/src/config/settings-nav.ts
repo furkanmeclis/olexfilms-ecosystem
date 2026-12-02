@@ -139,6 +139,14 @@ export const platformSettingsNav = defineNav({
           permission: permissions.integrations.glorian.view,
         },
         {
+          // TEC-1351: API keys of external integrations (card printing).
+          id: "integration-api-keys",
+          titleKey: "integrations.api_keys.nav",
+          href: routes.platform.integrations.apiKeys,
+          icon: KeyRound,
+          permission: permissions.integrations.apiKeys.manage,
+        },
+        {
           // TEC-403: registered MCP clients (AI apps).
           id: "mcp-clients",
           titleKey: "mcp.clients.nav",
