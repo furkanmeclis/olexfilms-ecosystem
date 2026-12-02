@@ -22,6 +22,8 @@
   "actions.stepup.verified": "Əlavə təsdiqləmə tamamlandı",
   "actions.integrations.github.updated": "GitHub inteqrasiya ayarları yeniləndi",
   "actions.integrations.oauth.updated": "OAuth provayder ayarları yeniləndi",
+  "actions.integration_api_key.created": "İnteqrasiya API açarı yaradıldı",
+  "actions.integration_api_key.revoked": "İnteqrasiya API açarı ləğv edildi",
   "actions.auth.settings.updated": "Giriş və qeydiyyat ayarları yeniləndi",
   "actions.users.impersonated": "İstifadəçi adından işləmə başladı",
   "actions.users.impersonation_stopped": "İstifadəçi adından işləmə bitdi",

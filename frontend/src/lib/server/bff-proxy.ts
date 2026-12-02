@@ -527,7 +527,9 @@ const PORTAL_PATHS: readonly RegExp[] = [
 export function isRealmPathAllowed(realm: AuthRealm, path: string): boolean {
   if (realm === "portal") return PORTAL_PATHS.some((re) => re.test(path));
   // The panel BFF never forwards portal routes, the phone OTP flow, the
-  // mobile API (Bearer passthrough `/api/v1/mobile/*`, TEC-91) or the QR
+  // mobile API (Bearer passthrough `/api/v1/mobile/*`, TEC-91), the
+  // integration API (X-Api-Key passthrough `/api/v1/integrations/*`,
+  // TEC-1351) or the QR
   // sign-in exchange (Auth.js calls it server side, so the panel token pair
   // never reaches the browser). Everything else is forwarded, e.g. the
   // vehicle catalog reads `vehicle-catalog/*` and super_admin writes
@@ -538,6 +540,8 @@ export function isRealmPathAllowed(realm: AuthRealm, path: string): boolean {
     path.startsWith("auth/otp/") ||
     path === "mobile" ||
     path.startsWith("mobile/") ||
+    path === "integrations" ||
+    path.startsWith("integrations/") ||
     path === "auth/qr/complete"
   );
 }

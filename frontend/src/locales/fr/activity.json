@@ -22,6 +22,8 @@
   "actions.stepup.verified": "Confirmation d'identité effectuée",
   "actions.integrations.github.updated": "Paramètres de l'intégration GitHub mis à jour",
   "actions.integrations.oauth.updated": "Paramètres du fournisseur OAuth mis à jour",
+  "actions.integration_api_key.created": "Clé API d’intégration créée",
+  "actions.integration_api_key.revoked": "Clé API d’intégration révoquée",
   "actions.auth.settings.updated": "Paramètres de connexion et d'inscription mis à jour",
   "actions.users.impersonated": "Connexion en tant qu'utilisateur démarrée",
   "actions.users.impersonation_stopped": "Connexion en tant qu'utilisateur terminée",

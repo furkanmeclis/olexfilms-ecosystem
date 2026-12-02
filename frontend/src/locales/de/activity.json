@@ -22,6 +22,8 @@
   "actions.stepup.verified": "Identitätsbestätigung abgeschlossen",
   "actions.integrations.github.updated": "GitHub-Integrationseinstellungen aktualisiert",
   "actions.integrations.oauth.updated": "OAuth-Anbietereinstellungen aktualisiert",
+  "actions.integration_api_key.created": "Integrations-API-Schlüssel erstellt",
+  "actions.integration_api_key.revoked": "Integrations-API-Schlüssel widerrufen",
   "actions.auth.settings.updated": "Anmelde- und Registrierungseinstellungen aktualisiert",
   "actions.users.impersonated": "Benutzeransicht gestartet",
   "actions.users.impersonation_stopped": "Benutzeransicht beendet",

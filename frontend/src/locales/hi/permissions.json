@@ -184,6 +184,7 @@
   "groups.tasks": "कार्य",
   "labels.integrations.glorian.view": "Glorian एकीकरण देखें",
   "labels.integrations.glorian.manage": "Glorian एकीकरण प्रबंधित करें",
+  "labels.platform.integrations.api_keys.manage": "इंटीग्रेशन API कुंजियाँ प्रबंधित करें",
   "groups.integrations": "एकीकरण",
   "labels.measurements.write": "माप अपलोड करें",
   "groups.measurements": "माप",

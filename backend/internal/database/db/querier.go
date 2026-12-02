@@ -281,6 +281,7 @@ type Querier interface {
 	CountGlorianOutbounds(ctx context.Context, arg CountGlorianOutboundsParams) (int64, error)
 	CountGlorianSyncRuns(ctx context.Context, arg CountGlorianSyncRunsParams) (int64, error)
 	CountImportJobsFiltered(ctx context.Context, arg CountImportJobsFilteredParams) (int64, error)
+	CountIntegrationAPIKeys(ctx context.Context, arg CountIntegrationAPIKeysParams) (int64, error)
 	CountInvoicedOrderItems(ctx context.Context, orderID int64) (int64, error)
 	CountLeadsByOrganizations(ctx context.Context, arg CountLeadsByOrganizationsParams) (int64, error)
 	CountLeadsInScope(ctx context.Context, arg CountLeadsInScopeParams) (int64, error)
@@ -499,6 +500,9 @@ type Querier interface {
 	// An applied import batch is a confirmed entry at once.
 	CreateImportStockEntry(ctx context.Context, arg CreateImportStockEntryParams) (StockEntry, error)
 	CreateIntakePhoto(ctx context.Context, arg CreateIntakePhotoParams) (IntakePhoto, error)
+	// TEC-1351: machine-to-machine API keys (platform wide, super admin) and
+	// the case-insensitive service number check of the card printing app.
+	CreateIntegrationAPIKey(ctx context.Context, arg CreateIntegrationAPIKeyParams) (IntegrationApiKey, error)
 	// TEC-266 (F2-02a): Glorian sync schema. api_key_enc is always the
 	// crypto.SecretBox ciphertext; callers never pass a plain key here.
 	CreateIntegrationConnection(ctx context.Context, arg CreateIntegrationConnectionParams) (IntegrationConnection, error)
@@ -1003,6 +1007,7 @@ type Querier interface {
 	GetActiveFullWarrantyByVehicleUnit(ctx context.Context, arg GetActiveFullWarrantyByVehicleUnitParams) (Warranty, error)
 	GetActiveIntakePhotoByAngle(ctx context.Context, arg GetActiveIntakePhotoByAngleParams) (IntakePhoto, error)
 	GetActiveIntakePhotoByUUID(ctx context.Context, arg GetActiveIntakePhotoByUUIDParams) (IntakePhoto, error)
+	GetActiveIntegrationAPIKeyByHash(ctx context.Context, keyHash []byte) (IntegrationApiKey, error)
 	// A live token of a live grant and client, with the user's status.
 	GetActiveOAuthToken(ctx context.Context, arg GetActiveOAuthTokenParams) (GetActiveOAuthTokenRow, error)
 	GetActiveOTPByEmailType(ctx context.Context, arg GetActiveOTPByEmailTypeParams) (OtpCode, error)
@@ -1173,6 +1178,7 @@ type Querier interface {
 	GetGlorianSyncRunByUUID(ctx context.Context, arg GetGlorianSyncRunByUUIDParams) (IntegrationSyncRun, error)
 	GetImportJobByID(ctx context.Context, id int64) (ImportJob, error)
 	GetImportJobByUUID(ctx context.Context, argUuid uuid.UUID) (ImportJob, error)
+	GetIntegrationAPIKeyByUUID(ctx context.Context, argUuid uuid.UUID) (IntegrationApiKey, error)
 	// TEC-270 (F2-02e): Glorian barcode push. Units of products synced from a
 	// connection (products.connection_id + external_id) are pushed to the hub:
 	// entries and placements into a center bin in bulk, exits by barcode.
@@ -2369,6 +2375,8 @@ type Querier interface {
 	// Inbound contact messages of a conversation newer than after_id and since,
 	// newest first (the pipeline turns them oldest first).
 	ListInboundMessagesAfter(ctx context.Context, arg ListInboundMessagesAfterParams) ([]Message, error)
+	// Sort: docs/list-contract.md, keys from apikeys usecase SortSpec.
+	ListIntegrationAPIKeys(ctx context.Context, arg ListIntegrationAPIKeysParams) ([]ListIntegrationAPIKeysRow, error)
 	ListIntegrationConnections(ctx context.Context, brandID int64) ([]IntegrationConnection, error)
 	ListIntegrationConnectionsByKey(ctx context.Context, key string) ([]IntegrationConnection, error)
 	ListIntegrationExternalParties(ctx context.Context, connectionID int64) ([]IntegrationExternalParty, error)
@@ -4048,6 +4056,8 @@ type Querier interface {
 	RevokeDevicePushToken(ctx context.Context, arg RevokeDevicePushTokenParams) (int64, error)
 	// TEC-91: mobile sign-out drops the device's Expo tokens.
 	RevokeDevicePushTokensForDevice(ctx context.Context, arg RevokeDevicePushTokensForDeviceParams) (int64, error)
+	// Revoking a revoked key keeps the first revocation.
+	RevokeIntegrationAPIKey(ctx context.Context, arg RevokeIntegrationAPIKeyParams) (IntegrationApiKey, error)
 	RevokeMobileSessionsForDevice(ctx context.Context, arg RevokeMobileSessionsForDeviceParams) (int64, error)
 	// Blocks the client and everything issued to it: grants, tokens, pending
 	// requests and unused codes.
@@ -4443,6 +4453,9 @@ type Querier interface {
 	TouchConversationInbound(ctx context.Context, arg TouchConversationInboundParams) (Conversation, error)
 	// Counters of a newly stored outbound (staff, AI, system) message.
 	TouchConversationOutbound(ctx context.Context, arg TouchConversationOutboundParams) (Conversation, error)
+	// last_used_at is refreshed at most every five minutes (a print run sends
+	// many requests).
+	TouchIntegrationAPIKey(ctx context.Context, id int64) error
 	TouchOAuthClient(ctx context.Context, clientID string) error
 	// Last use of the token and its grant (connected apps list).
 	TouchOAuthToken(ctx context.Context, id int64) error
@@ -4703,6 +4716,10 @@ type Querier interface {
 	UpsertWhatsAppLID(ctx context.Context, arg UpsertWhatsAppLIDParams) error
 	// Marking the code used is the claim; an expired or used code returns no row.
 	UseOAuthCode(ctx context.Context, arg UseOAuthCodeParams) (OauthCode, error)
+	// The lower-cased codes (input already lower-cased) that a service number,
+	// a warranty public code or a legacy warranty code alias holds: the three
+	// addresses /warranty/{code} resolves (same sources as ServiceNoTaken).
+	UsedServiceNumbers(ctx context.Context, codes []string) ([]string, error)
 	UserHasRoleSlug(ctx context.Context, arg UserHasRoleSlugParams) (bool, error)
 	// Unrevoked, unexpired refresh sessions (newest first).
 	UserOverviewActiveSessions(ctx context.Context, userID int64) ([]UserOverviewActiveSessionsRow, error)

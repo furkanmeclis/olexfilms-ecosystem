@@ -116,6 +116,8 @@ export const Permission = {
   WhatsAppManage: "whatsapp.manage",
   IntegrationsGlorianView: "integrations.glorian.view",
   IntegrationsGlorianManage: "integrations.glorian.manage",
+  /** TEC-1351: machine-to-machine integration API keys (super admin). */
+  PlatformIntegrationApiKeysManage: "platform.integrations.api_keys.manage",
 
   NotificationTemplatesManage: "notifications.templates.manage",
   NotificationDeliveriesRead: "notification_deliveries.read",
@@ -409,6 +411,9 @@ export const permissions = {
     glorian: {
       view: Permission.IntegrationsGlorianView,
       manage: Permission.IntegrationsGlorianManage,
+    },
+    apiKeys: {
+      manage: Permission.PlatformIntegrationApiKeysManage,
     },
   },
   legalTexts: {

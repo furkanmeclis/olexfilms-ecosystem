@@ -22,6 +22,8 @@
   "actions.stepup.verified": "Step-up doğrulaması tamamlandı",
   "actions.integrations.github.updated": "GitHub entegrasyon ayarları güncellendi",
   "actions.integrations.oauth.updated": "OAuth sağlayıcı ayarları güncellendi",
+  "actions.integration_api_key.created": "Entegrasyon API anahtarı oluşturuldu",
+  "actions.integration_api_key.revoked": "Entegrasyon API anahtarı iptal edildi",
   "actions.auth.settings.updated": "Auth kayıt ayarları güncellendi",
   "actions.users.impersonated": "Kullanıcı taklit oturumu başlatıldı",
   "actions.users.impersonation_stopped": "Kullanıcı taklit oturumu sonlandırıldı",

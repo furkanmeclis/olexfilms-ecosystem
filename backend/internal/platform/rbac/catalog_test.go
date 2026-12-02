@@ -1050,8 +1050,9 @@ func TestPhotoStandardGrants(t *testing.T) {
 			t.Fatalf("%s def = %+v", slug, def)
 		}
 	}
-	// Append-only: TEC-1008 stock.bulk follows it.
-	if prev := Permissions[len(Permissions)-2]; prev.Slug != PermPhotoStandardOverride {
+	// Append-only: TEC-1008 stock.bulk and TEC-1351 integration API keys
+	// follow it.
+	if prev := Permissions[len(Permissions)-3]; prev.Slug != PermPhotoStandardOverride {
 		t.Fatalf("catalog is append-only; before the last = %s", prev.Slug)
 	}
 	want := map[string]map[string]Scope{
@@ -1108,8 +1109,9 @@ func TestStockBulkGrant(t *testing.T) {
 	if !ok || !def.SuperAdminOnly || !def.Sensitive || def.Module != "stock" {
 		t.Fatalf("stock.bulk def = %+v", def)
 	}
-	if last := Permissions[len(Permissions)-1]; last.Slug != PermStockBulk {
-		t.Fatalf("catalog is append-only; last = %s", last.Slug)
+	// Append-only: TEC-1351 integration API keys follow it.
+	if prev := Permissions[len(Permissions)-2]; prev.Slug != PermStockBulk {
+		t.Fatalf("catalog is append-only; before the last = %s", prev.Slug)
 	}
 	for _, r := range Roles {
 		if r.Slug == RoleCenterOwner {
@@ -1121,6 +1123,29 @@ func TestStockBulkGrant(t *testing.T) {
 	}
 	if RoleGrants(RoleDef{Slug: RoleSuperAdmin})[PermStockBulk] != ScopeAll {
 		t.Fatal("super_admin stock.bulk")
+	}
+}
+
+// TEC-1351: integration API keys are super admin only and last in the
+// catalog (append-only).
+func TestIntegrationAPIKeysGrant(t *testing.T) {
+	def, ok := PermissionBySlug(PermPlatformIntegrationAPIKeysManage)
+	if !ok || !def.SuperAdminOnly || !def.Sensitive || def.Module != "integrations" {
+		t.Fatalf("api keys def = %+v", def)
+	}
+	if last := Permissions[len(Permissions)-1]; last.Slug != PermPlatformIntegrationAPIKeysManage {
+		t.Fatalf("catalog is append-only; last = %s", last.Slug)
+	}
+	for _, r := range Roles {
+		if r.Slug == RoleSuperAdmin {
+			continue
+		}
+		if _, ok := RoleGrants(r)[PermPlatformIntegrationAPIKeysManage]; ok {
+			t.Fatalf("%s must not hold %s", r.Slug, PermPlatformIntegrationAPIKeysManage)
+		}
+	}
+	if RoleGrants(RoleDef{Slug: RoleSuperAdmin})[PermPlatformIntegrationAPIKeysManage] != ScopeAll {
+		t.Fatal("super_admin api keys")
 	}
 }
 

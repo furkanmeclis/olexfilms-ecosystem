@@ -184,6 +184,7 @@
   "groups.tasks": "Tâches",
   "labels.integrations.glorian.view": "Voir l'intégration Glorian",
   "labels.integrations.glorian.manage": "Gérer l'intégration Glorian",
+  "labels.platform.integrations.api_keys.manage": "Gérer les clés API d’intégration",
   "groups.integrations": "Intégrations",
   "labels.measurements.write": "Téléverser des mesures",
   "groups.measurements": "Mesures",

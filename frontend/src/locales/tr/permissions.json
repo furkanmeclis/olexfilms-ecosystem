@@ -184,6 +184,7 @@
   "groups.tasks": "Görevler",
   "labels.integrations.glorian.view": "Glorian entegrasyonunu görüntüle",
   "labels.integrations.glorian.manage": "Glorian entegrasyonunu yönet",
+  "labels.platform.integrations.api_keys.manage": "Entegrasyon API anahtarlarını yönet",
   "groups.integrations": "Entegrasyonlar",
   "labels.measurements.write": "Ölçüm yükle",
   "groups.measurements": "Ölçümler",

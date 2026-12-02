@@ -5388,6 +5388,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/integrations/service-numbers/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Which service numbers are already in use (X-Api-Key)
+         * @description A code is used when a service number, a warranty public code or a
+         *     legacy warranty code alias holds it: the addresses
+         *     `/warranty/{code}` resolves. Letter case is ignored (`qkgVBj1C`
+         *     and `QKGVBJ1C` are the same code). Codes are trimmed; duplicates
+         *     (also those differing only in case) are checked once and `used`
+         *     answers the first spelling sent. A code that is not 4–32 of
+         *     `A-Z a-z 0-9 _ -` cannot be a service number: it is listed in
+         *     `invalid`, not checked and not counted in `checked`. At most 5000
+         *     codes per request (413 `TOO_MANY_CODES`); an empty list is 400.
+         */
+        post: operations["checkServiceNumbers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/integrations/service-numbers/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether one service number is already in use (X-Api-Key)
+         * @description Same rule as the batch check, for one code. A malformed code
+         *     answers 200 with `valid: false, used: false`.
+         */
+        get: operations["getServiceNumberUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/integrations/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Integration API keys (platform.integrations.api_keys.manage)
+         * @description Super admin only. Never returns a key, only its first characters
+         *     (`key_prefix`). Sort fields `created_at` (default `-created_at`),
+         *     `last_used_at` (never used last), `name`; `id` tiebreak. `q` matches
+         *     the name or the key prefix. `last_used_at` is refreshed at most every
+         *     five minutes.
+         */
+        get: operations["listIntegrationAPIKeys"];
+        put?: never;
+        /**
+         * Issue an integration API key (platform.integrations.api_keys.manage)
+         * @description Super admin only. The answer carries `api_key` this one time; only
+         *     its SHA-256 is stored. Scope `service_numbers.read`. Activity
+         *     `integration_api_key.created`.
+         */
+        post: operations["createIntegrationAPIKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/integrations/api-keys/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke an integration API key (platform.integrations.api_keys.manage)
+         * @description Super admin only. The key answers 401 at once. Idempotent. Activity
+         *     `integration_api_key.revoked`.
+         */
+        delete: operations["revokeIntegrationAPIKey"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/hooks/wuzapi": {
         parameters: {
             query?: never;
@@ -20112,6 +20212,70 @@ export interface components {
             success: true;
             data: {
                 items: components["schemas"]["OAuthClientSummary"][];
+                /** Format: int64 */
+                total: number;
+                limit: number;
+                offset: number;
+            };
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ServiceNumberCheck: {
+            /** @description Codes already in use, in the spelling of the request. */
+            used: string[];
+            /** @description Codes that cannot be a service number (not checked). */
+            invalid: string[];
+            /** @description Distinct valid codes checked. */
+            checked: number;
+        };
+        EnvelopeServiceNumberCheck: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["ServiceNumberCheck"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ServiceNumberUsage: {
+            code: string;
+            valid: boolean;
+            used: boolean;
+        };
+        EnvelopeServiceNumberUsage: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["ServiceNumberUsage"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        IntegrationAPIKey: {
+            /** Format: uuid */
+            uuid: string;
+            name: string;
+            /** @example olx_sn_Ab3d */
+            key_prefix: string;
+            scopes: "service_numbers.read"[];
+            /** @enum {string} */
+            status: "active" | "revoked";
+            created_by_name: string | null;
+            /** Format: date-time */
+            last_used_at: string | null;
+            /** Format: date-time */
+            revoked_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        IntegrationAPIKeyCreated: components["schemas"]["IntegrationAPIKey"] & {
+            /** @description The key, returned only in this answer. */
+            api_key: string;
+        };
+        EnvelopeIntegrationAPIKeyCreated: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["IntegrationAPIKeyCreated"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        EnvelopeIntegrationAPIKeyPage: {
+            /** @enum {boolean} */
+            success: true;
+            data: {
+                items: components["schemas"]["IntegrationAPIKey"][];
                 /** Format: int64 */
                 total: number;
                 limit: number;
@@ -45619,6 +45783,154 @@ export interface operations {
         };
     };
     revokePlatformOAuthClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    checkServiceNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * @example [
+                     *       "qkgVBj1C",
+                     *       "OLX-a8Kd2p",
+                     *       "bad code"
+                     *     ]
+                     */
+                    codes: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeServiceNumberCheck"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            413: components["responses"]["PayloadTooLarge"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getServiceNumberUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example qkgVBj1C */
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeServiceNumberUsage"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listIntegrationAPIKeys: {
+        parameters: {
+            query?: {
+                /** @description CSV of active, revoked. Unknown value → 400. */
+                status?: string;
+                q?: components["parameters"]["Q"];
+                /** @description One primary sort field from the endpoint whitelist; prefix `-` for descending. Extra comma-separated fields are validated but ignored. Unknown field → 400 VALIDATION_ERROR. See docs/list-contract.md. */
+                sort?: components["parameters"]["Sort"];
+                limit?: components["parameters"]["Limit"];
+                offset?: components["parameters"]["Offset"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Keys */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeIntegrationAPIKeyPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createIntegrationAPIKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example Kart baskı uygulaması */
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created; the key is shown once */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeIntegrationAPIKeyCreated"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    revokeIntegrationAPIKey: {
         parameters: {
             query?: never;
             header?: never;

@@ -1506,6 +1506,20 @@ type IntakePhoto struct {
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 }
 
+type IntegrationApiKey struct {
+	ID              int64              `json:"id"`
+	Uuid            uuid.UUID          `json:"uuid"`
+	Name            string             `json:"name"`
+	KeyPrefix       string             `json:"key_prefix"`
+	KeyHash         []byte             `json:"key_hash"`
+	Scopes          []string           `json:"scopes"`
+	CreatedByUserID pgtype.Int8        `json:"created_by_user_id"`
+	RevokedByUserID pgtype.Int8        `json:"revoked_by_user_id"`
+	LastUsedAt      pgtype.Timestamptz `json:"last_used_at"`
+	RevokedAt       pgtype.Timestamptz `json:"revoked_at"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+}
+
 type IntegrationConnection struct {
 	ID                 int64              `json:"id"`
 	Uuid               uuid.UUID          `json:"uuid"`

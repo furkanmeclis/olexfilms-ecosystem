@@ -93,6 +93,7 @@ import (
 	importmodule "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/imports"
 	importhandler "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/imports/handler"
 	importusecase "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/imports/usecase"
+	apikeysmodule "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/integrations/apikeys"
 	githubmodule "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/integrations/github"
 	githubhandler "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/integrations/github/handler"
 	githubusecase "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/integrations/github/usecase"
@@ -1154,6 +1155,8 @@ func New(cfg config.Config, log *slog.Logger, deps Deps) (*Server, error) {
 		whatsappmodule.NewInbox(s.waMessaging, deps.DB, deps.Queries, deps.Storage, deps.Realtime), deps.Queries), tokens, loader)
 	legalmodule.RegisterRoutes(mux, legalhandler.New(legalusecase.New(deps.Queries), activityRec), tokens, loader)
 	oauthprovidermodule.RegisterRoutes(mux, oauthproviderhandler.New(oauthProvSvc, activityRec), tokens, loader)
+	// TEC-1351: integration API keys and the service number check.
+	apikeysmodule.RegisterRoutes(mux, deps.DB, deps.Queries, ratelimit.New(deps.Redis, cfg.App.Env), tokens, loader)
 	activitymodule.RegisterRoutes(mux, activityhandler.New(activityusecase.New(deps.Queries)), tokens, loader)
 	logsmodule.RegisterRoutes(mux, logshandler.New(logsSvc), tokens, loader)
 	searchSvc := searchusecase.New(searchClient, searchReg, deps.Queries, log)

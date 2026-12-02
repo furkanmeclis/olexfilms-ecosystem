@@ -299,6 +299,7 @@ describe("BFF realms (TEC-90)", () => {
       "mobile/auth/me",
       "mobile/auth/login",
       "mobile/push-token",
+      "integrations/service-numbers/check",
       "auth/qr/complete",
     ]) {
       const res = await get(path);
