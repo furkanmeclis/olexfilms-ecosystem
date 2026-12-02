@@ -284,9 +284,7 @@ export function CustomerVehicleStep({
           aria-invalid={kmError ? true : undefined}
           onChange={(e) => setKm(e.target.value)}
         />
-        {kmError ? (
-          <p className="text-destructive text-xs">{kmError}</p>
-        ) : null}
+        {kmError ? <p className="text-destructive text-xs">{kmError}</p> : null}
       </div>
       <div className="space-y-2">
         <Label htmlFor="service-package">{t("services.wizard.package")}</Label>
