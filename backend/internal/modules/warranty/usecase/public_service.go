@@ -29,9 +29,30 @@ type PublicService struct {
 	Package     *string                 `json:"package"`
 	ServiceDate time.Time               `json:"service_date"`
 	Brand       PublicWarrantyBrand     `json:"brand"`
-	Dealer      PublicDealer            `json:"dealer"`
-	Vehicle     PublicWarrantyCar       `json:"vehicle"`
+	Dealer      PublicServiceDealer     `json:"dealer"`
+	Vehicle     PublicServiceCar        `json:"vehicle"`
 	Warranties  []PublicServiceWarranty `json:"warranties"`
+}
+
+// PublicServiceDealer is the dealer of the service page with its contact
+// (TEC-1353, the owner's decision): the organization's phone, address and
+// map point, null when not set. The single-warranty lookup and the AI
+// visitor tool keep PublicDealer (name and city only).
+type PublicServiceDealer struct {
+	PublicDealer
+	Phone     *string  `json:"phone"`
+	Address   *string  `json:"address"`
+	Latitude  *float64 `json:"latitude"`
+	Longitude *float64 `json:"longitude"`
+}
+
+// PublicServiceCar is the vehicle of the service page: the masked car plus
+// the whole plate and its country (TEC-1353, the owner's decision). The
+// VIN stays at its last four characters.
+type PublicServiceCar struct {
+	PublicWarrantyCar
+	Plate        *string `json:"plate"`
+	PlateCountry *string `json:"plate_country"`
 }
 
 // PublicServiceWarranty is one warranty of the public service page.
@@ -100,7 +121,8 @@ func BuildPublicService(head db.GetPublicServiceRow, rows []db.ListPublicService
 		ServiceNo:   head.ServiceNo,
 		ServiceDate: date,
 		Brand:       brand,
-		Dealer:      PublicDealer{Name: head.OrganizationName, City: city},
+		Dealer: publicDealerContact(PublicDealer{Name: head.OrganizationName, City: city},
+			head.OrganizationPhone, head.OrganizationAddress, head.OrganizationLatitude, head.OrganizationLongitude),
 		Vehicle: publicCar(head.CarBrandName, head.CarModelName, head.CarBrandUuid, head.CarBrandHasLogo,
 			firstInt2(head.ServiceModelYear, head.VehicleModelYear),
 			head.ServicePlate, head.ServicePlateCountry, head.VehiclePlate, head.VehiclePlateCountry,
@@ -133,11 +155,31 @@ func BuildPublicService(head db.GetPublicServiceRow, rows []db.ListPublicService
 	return out
 }
 
-// publicCar is the masked vehicle: the service's plate snapshot, else the
-// vehicle's; only the last four VIN characters.
+// publicDealerContact adds the dealer's contact of the service page
+// (TEC-1353): phone, address and the map point when both coordinates are
+// set. Empty values stay null so the page hides them.
+func publicDealerContact(base PublicDealer, phone, address string, lat, lng pgtype.Numeric) PublicServiceDealer {
+	d := PublicServiceDealer{PublicDealer: base}
+	if p := strings.TrimSpace(phone); p != "" {
+		d.Phone = &p
+	}
+	if a := strings.TrimSpace(address); a != "" {
+		d.Address = &a
+	}
+	la, errLat := lat.Float64Value()
+	lo, errLng := lng.Float64Value()
+	if errLat == nil && errLng == nil && la.Valid && lo.Valid {
+		d.Latitude, d.Longitude = &la.Float64, &lo.Float64
+	}
+	return d
+}
+
+// publicCar is the vehicle of the service page: the service's plate
+// snapshot, else the vehicle's (masked and whole); only the last four VIN
+// characters.
 func publicCar(brandName, modelName string, brandUUID uuid.UUID, hasLogo bool, year pgtype.Int2,
-	plate, country, vehiclePlate, vehicleCountry, vin pgtype.Text) PublicWarrantyCar {
-	car := PublicWarrantyCar{BrandName: brandName, ModelName: modelName}
+	plate, country, vehiclePlate, vehicleCountry, vin pgtype.Text) PublicServiceCar {
+	car := PublicServiceCar{PublicWarrantyCar: PublicWarrantyCar{BrandName: brandName, ModelName: modelName}}
 	if hasLogo {
 		id := brandUUID
 		car.BrandLogoUUID = &id
@@ -152,6 +194,13 @@ func publicCar(brandName, modelName string, brandUUID uuid.UUID, hasLogo bool, y
 	if plate.Valid {
 		if m := geo.MaskPlate(country.String, plate.String); m != "" {
 			car.PlateMasked = &m
+		}
+		// TEC-1353: the service page shows the whole plate.
+		if full := strings.ToUpper(strings.TrimSpace(plate.String)); full != "" {
+			car.Plate = &full
+			if c := strings.ToUpper(strings.TrimSpace(country.String)); c != "" {
+				car.PlateCountry = &c
+			}
 		}
 	}
 	if vin.Valid {

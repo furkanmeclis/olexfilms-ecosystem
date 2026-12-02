@@ -1665,8 +1665,10 @@ export interface paths {
          *     else a warranty public code of the service (per-warranty links
          *     before TEC-1005), else a legacy alias; service_no in the answer is
          *     the canonical page address. Only a service with a warranty in the
-         *     domain brand is found. No personal data: masked plate, last four
-         *     VIN characters, no holder. Same per-IP limit and 404 rules as
+         *     domain brand is found. No holder data. Since TEC-1353 (the owner's
+         *     decision) the page carries the whole plate and the dealer's phone,
+         *     address and map point; the VIN stays at its last four characters.
+         *     Same per-IP limit and 404 rules as
          *     GET /v1/public/warranties/{public_code}.
          */
         get: operations["getPublicServiceWarranties"];
@@ -22150,10 +22152,14 @@ export interface components {
             data: components["schemas"]["PublicBrand"];
             meta: components["schemas"]["ResponseMeta"];
         };
-        /** @description Public warranty page of a service (TEC-1005); never carries personal data. */
+        /**
+         * @description Public warranty page of a service (TEC-1005). No holder data. Since
+         *     TEC-1353 it carries the whole plate and the dealer's contact.
+         */
         PublicService: {
             /** @description Canonical page address /warranty/{service_no} */
             service_no: string;
+            /** @description The vehicle's trim package as typed on the service form */
             package: string | null;
             /**
              * Format: date-time
@@ -22161,8 +22167,19 @@ export interface components {
              */
             service_date: string;
             brand: components["schemas"]["PublicWarranty"]["brand"];
-            dealer: components["schemas"]["PublicWarranty"]["dealer"];
-            vehicle: components["schemas"]["PublicWarranty"]["vehicle"];
+            dealer: components["schemas"]["PublicWarranty"]["dealer"] & {
+                /** @description Organization phone (E.164 when normalized) */
+                phone: string | null;
+                address: string | null;
+                /** @description Set together with longitude */
+                latitude: number | null;
+                longitude: number | null;
+            };
+            vehicle: components["schemas"]["PublicWarranty"]["vehicle"] & {
+                plate: string | null;
+                /** @description ISO 3166-1 alpha-2 of the plate, e.g. TR */
+                plate_country: string | null;
+            };
             warranties: components["schemas"]["PublicServiceWarranty"][];
         };
         PublicServiceWarranty: {

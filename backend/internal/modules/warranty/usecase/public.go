@@ -188,6 +188,24 @@ var piiKeys = map[string]bool{
 	"plate": true, "vin": true,
 }
 
+// servicePageKeys are the keys the service page carries on purpose since
+// TEC-1353 (the owner's decision): the dealer's phone and address and the
+// vehicle's whole plate.
+var servicePageKeys = map[string]bool{"phone": true, "address": true, "plate": true}
+
+// FindServicePagePIIKeys is FindPIIKeys for the service page: the dealer's
+// contact and the plate are expected there, every other personal data key
+// is still reported.
+func FindServicePagePIIKeys(doc []byte) []string {
+	var found []string
+	for _, k := range FindPIIKeys(doc) {
+		if !servicePageKeys[strings.ToLower(k)] {
+			found = append(found, k)
+		}
+	}
+	return found
+}
+
 // FindPIIKeys returns the personal data keys found anywhere in a JSON
 // document (nil when there are none or the document is not JSON).
 func FindPIIKeys(doc []byte) []string {

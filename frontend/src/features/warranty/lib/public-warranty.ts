@@ -5,8 +5,8 @@ import type { components } from "@/generated/api";
  * `/warranty/{code}` reads Go `GET /v1/public/service-warranties/{code}` on
  * the server. code is the service number (printed warranty cards), else a
  * warranty public code (per-warranty links before TEC-1005); the page then
- * moves to `/warranty/{service_no}`. The response has no personal data
- * (masked plate, last 4 VIN characters only).
+ * moves to `/warranty/{service_no}`. The response has no holder data; since
+ * TEC-1353 it carries the whole plate and the dealer's contact.
  */
 export type PublicService = components["schemas"]["PublicService"];
 export type PublicServiceWarranty =
@@ -180,6 +180,61 @@ export async function fetchPublicWarranty(
   } catch {
     return { kind: "error" };
   }
+}
+
+/** The warranties counted by the summary of the page (TEC-1353). */
+export function warrantyCounts(warranties: readonly PublicServiceWarranty[]): {
+  active: number;
+  ended: number;
+} {
+  const active = warranties.filter((w) => w.status === "active").length;
+  return { active, ended: warranties.length - active };
+}
+
+/** Length of a warranty in the largest whole unit (TEC-1353). */
+export type WarrantyTerm = { value: number; unit: "year" | "month" | "day" };
+
+const DAY_MS = 86_400_000;
+/** Mean month of the Gregorian calendar, in days. */
+const MONTH_DAYS = 30.436875;
+
+/**
+ * Start → end as "5 years", "18 months" or "20 days": whole years when the
+ * period is a multiple of twelve months, else months, else days. null for
+ * an unreadable or empty period.
+ */
+export function warrantyTerm(
+  startAt: string,
+  endAt: string,
+): WarrantyTerm | null {
+  const start = Date.parse(startAt);
+  const end = Date.parse(endAt);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start)
+    return null;
+  const days = (end - start) / DAY_MS;
+  const months = Math.round(days / MONTH_DAYS);
+  if (months >= 12 && months % 12 === 0)
+    return { value: months / 12, unit: "year" };
+  if (months >= 1) return { value: months, unit: "month" };
+  return { value: Math.max(1, Math.round(days)), unit: "day" };
+}
+
+/** `tel:` target of a phone as typed (digits and a leading plus only). */
+export function phoneHref(phone: string): string {
+  const digits = phone.replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "");
+  return `tel:${digits}`;
+}
+
+/**
+ * Map link of the dealer (TEC-1353): the point when both coordinates are
+ * set, else the address search; null without either.
+ */
+export function dealerMapHref(dealer: PublicService["dealer"]): string | null {
+  const base = "https://www.google.com/maps/search/?api=1&query=";
+  if (dealer.latitude != null && dealer.longitude != null)
+    return `${base}${dealer.latitude},${dealer.longitude}`;
+  const address = [dealer.address, dealer.city].filter(Boolean).join(", ");
+  return dealer.address ? `${base}${encodeURIComponent(address)}` : null;
 }
 
 /** Badge tone of a warranty status. */

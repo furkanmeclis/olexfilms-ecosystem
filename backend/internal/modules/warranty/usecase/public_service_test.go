@@ -18,6 +18,8 @@ func publicServiceRows(now time.Time) (db.GetPublicServiceRow, []db.ListPublicSe
 		CompletedAt:      pgtype.Timestamptz{Time: now.AddDate(0, -2, 0), Valid: true},
 		CreatedAt:        pgtype.Timestamptz{Time: now.AddDate(0, -3, 0), Valid: true},
 		OrganizationName: "AFM Florya", OrganizationCity: "bakirkoy", OrganizationProvince: "İstanbul",
+		OrganizationPhone: " +902125550142 ", OrganizationAddress: "Florya Cad. No: 1",
+		OrganizationLatitude: numeric("40.976500"), OrganizationLongitude: numeric("28.787300"),
 		CarBrandUuid: uuid.New(), CarBrandName: "BMW", CarBrandHasLogo: true, CarModelName: "X2",
 		ServiceModelYear: pgtype.Int2{Int16: 2024, Valid: true},
 		ServicePlate:     txt("34 AYS 984"), ServicePlateCountry: txt("TR"),
@@ -44,8 +46,16 @@ func TestBuildPublicService(t *testing.T) {
 	if p.Dealer.Name != "AFM Florya" || p.Dealer.City != "İstanbul" {
 		t.Fatalf("dealer = %+v", p.Dealer)
 	}
+	if p.Dealer.Phone == nil || *p.Dealer.Phone != "+902125550142" || p.Dealer.Address == nil || *p.Dealer.Address != "Florya Cad. No: 1" ||
+		p.Dealer.Latitude == nil || *p.Dealer.Latitude != 40.9765 || p.Dealer.Longitude == nil || *p.Dealer.Longitude != 28.7873 {
+		t.Fatalf("dealer contact = %+v", p.Dealer)
+	}
 	if p.Vehicle.PlateMasked == nil || *p.Vehicle.PlateMasked == "34 AYS 984" || p.Vehicle.VINLast4 == nil || *p.Vehicle.VINLast4 != "2345" {
 		t.Fatalf("vehicle = %+v", p.Vehicle)
+	}
+	// TEC-1353: the service page carries the whole plate with its country.
+	if p.Vehicle.Plate == nil || *p.Vehicle.Plate != "34 AYS 984" || p.Vehicle.PlateCountry == nil || *p.Vehicle.PlateCountry != "TR" {
+		t.Fatalf("plate = %+v", p.Vehicle)
 	}
 	if len(p.Warranties) != 3 {
 		t.Fatalf("warranties = %d", len(p.Warranties))
@@ -67,12 +77,46 @@ func TestBuildPublicService(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if keys := FindPIIKeys(doc); len(keys) != 0 {
+	if keys := FindServicePagePIIKeys(doc); len(keys) != 0 {
 		t.Fatalf("PII keys on the wire: %v", keys)
 	}
-	if strings.Contains(string(doc), "34 AYS 984") || strings.Contains(string(doc), "WBAYH9100P5X12345") {
-		t.Fatal("unmasked plate or VIN on the wire")
+	if strings.Contains(string(doc), "WBAYH9100P5X12345") {
+		t.Fatal("unmasked VIN on the wire")
 	}
+}
+
+// TEC-1353: a dealer without contact and a service without plate keep the
+// new fields null (the page hides them).
+func TestBuildPublicServiceWithoutContact(t *testing.T) {
+	now := time.Date(2026, 10, 26, 12, 0, 0, 0, time.UTC)
+	head, rows := publicServiceRows(now)
+	head.OrganizationPhone, head.OrganizationAddress = "  ", ""
+	head.OrganizationLongitude = pgtype.Numeric{}
+	head.ServicePlate, head.ServicePlateCountry = pgtype.Text{}, pgtype.Text{}
+	p := BuildPublicService(head, rows, PublicWarrantyBrand{Name: "Olex", Slug: "olex"}, now)
+	if p.Dealer.Phone != nil || p.Dealer.Address != nil || p.Dealer.Latitude != nil || p.Dealer.Longitude != nil {
+		t.Fatalf("dealer contact = %+v", p.Dealer)
+	}
+	if p.Vehicle.Plate != nil || p.Vehicle.PlateCountry != nil || p.Vehicle.PlateMasked != nil {
+		t.Fatalf("plate = %+v", p.Vehicle)
+	}
+	doc, err := json.Marshal(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"phone":null`, `"address":null`, `"latitude":null`, `"plate":null`, `"plate_country":null`} {
+		if !strings.Contains(string(doc), want) {
+			t.Errorf("document misses %s", want)
+		}
+	}
+}
+
+func numeric(s string) pgtype.Numeric {
+	var n pgtype.Numeric
+	if err := n.Scan(s); err != nil {
+		panic(err)
+	}
+	return n
 }
 
 func TestPublicServiceCertificateHTML(t *testing.T) {
@@ -85,13 +129,14 @@ func TestPublicServiceCertificateHTML(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, want := range []string{"1EVMEEI9", "Olex PPF Gloss", "Olex Ceramic", "Olex Glass", "AFM Florya",
+			"34 AYS 984", "+902125550142", "Florya Cad. No: 1",
 			"https://olexfilms.app/warranty/1EVMEEI9", "Aktif", "Süresi doldu", "Geçersiz"} {
 			if !strings.Contains(doc, want) {
 				t.Errorf("%s: document misses %q", slug, want)
 			}
 		}
-		if strings.Contains(doc, "34 AYS 984") || strings.Contains(doc, "WBAYH9100P5X12345") {
-			t.Errorf("%s: unmasked plate or VIN", slug)
+		if strings.Contains(doc, "WBAYH9100P5X12345") {
+			t.Errorf("%s: unmasked VIN", slug)
 		}
 	}
 }

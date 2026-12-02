@@ -12,6 +12,9 @@ export const brand = {
   productName: "Olexfilms",
   subtitle: "Ecosystem",
   tagline: "Garanti, depo ve bayi ağı platformu",
+  /** Footer credit of the public warranty page (TEC-1353); not translated. */
+  poweredByPrefix: "Powered by",
+  poweredBy: "Technowide",
   colors: {
     /** Brand deep green — light-mode primary, logo star details */
     primary: "#003D25",

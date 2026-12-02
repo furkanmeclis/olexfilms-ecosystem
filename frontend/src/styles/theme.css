@@ -248,6 +248,45 @@
   --ring: var(--sidebar-ring);
 }
 
+/* TEC-1353: the public warranty page is one brand surface in both modes
+   (deep green, gold accent), like the sidebar. The generic tokens follow
+   the sidebar palette inside it, so the shared components (badges, logo,
+   brand placeholder) need no page-specific colours. "ended" is the bordeaux
+   of an expired / voided warranty and of the PDF notice. */
+[data-slot="public-warranty"] {
+  --brand-glyph: var(--sidebar-foreground);
+  --background: var(--sidebar);
+  --foreground: var(--sidebar-foreground);
+  --card: color-mix(in oklch, var(--sidebar) 72%, black);
+  --card-foreground: var(--sidebar-foreground);
+  --popover: color-mix(in oklch, var(--sidebar) 72%, black);
+  --popover-foreground: var(--sidebar-foreground);
+  --muted: var(--sidebar-accent);
+  --muted-foreground: color-mix(
+    in oklch,
+    var(--sidebar-foreground) 72%,
+    transparent
+  );
+  --primary: var(--sidebar-primary);
+  --primary-foreground: var(--sidebar-primary-foreground);
+  --border: var(--sidebar-border);
+  --ring: var(--sidebar-ring);
+  --warranty-ended: color-mix(in oklch, var(--destructive) 62%, black);
+  --warranty-ended-foreground: color-mix(
+    in oklch,
+    var(--destructive) 14%,
+    white
+  );
+  color: var(--foreground);
+  background-color: var(--sidebar);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--sidebar) 86%, white) 0,
+    var(--sidebar) 26rem,
+    color-mix(in oklch, var(--sidebar) 70%, black) 100%
+  );
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

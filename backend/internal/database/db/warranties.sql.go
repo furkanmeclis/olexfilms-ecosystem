@@ -497,6 +497,8 @@ SELECT s.service_no, s.package, s.completed_at, s.created_at,
        org_customer_name(o.type, o.name, o.service_point_enabled, o.service_point_name)::text AS organization_name,
        o.city AS organization_city,
        COALESCE(pr.name, '')::text AS organization_province,
+       o.phone AS organization_phone, o.address AS organization_address,
+       o.latitude AS organization_latitude, o.longitude AS organization_longitude,
        cb.uuid AS car_brand_uuid, cb.name AS car_brand_name,
        (cb.logo_object_key IS NOT NULL)::boolean AS car_brand_has_logo,
        cm.name AS car_model_name,
@@ -519,25 +521,29 @@ type GetPublicServiceParams struct {
 }
 
 type GetPublicServiceRow struct {
-	ServiceNo            string             `json:"service_no"`
-	Package              pgtype.Text        `json:"package"`
-	CompletedAt          pgtype.Timestamptz `json:"completed_at"`
-	CreatedAt            pgtype.Timestamptz `json:"created_at"`
-	OrganizationName     string             `json:"organization_name"`
-	OrganizationCity     string             `json:"organization_city"`
-	OrganizationProvince string             `json:"organization_province"`
-	CarBrandUuid         uuid.UUID          `json:"car_brand_uuid"`
-	CarBrandName         string             `json:"car_brand_name"`
-	CarBrandHasLogo      bool               `json:"car_brand_has_logo"`
-	CarModelName         string             `json:"car_model_name"`
-	ServiceModelYear     pgtype.Int2        `json:"service_model_year"`
-	ServicePlate         pgtype.Text        `json:"service_plate"`
-	ServicePlateCountry  pgtype.Text        `json:"service_plate_country"`
-	ServiceVin           pgtype.Text        `json:"service_vin"`
-	VehicleModelYear     pgtype.Int2        `json:"vehicle_model_year"`
-	VehiclePlate         pgtype.Text        `json:"vehicle_plate"`
-	VehiclePlateCountry  pgtype.Text        `json:"vehicle_plate_country"`
-	VehicleVin           pgtype.Text        `json:"vehicle_vin"`
+	ServiceNo             string             `json:"service_no"`
+	Package               pgtype.Text        `json:"package"`
+	CompletedAt           pgtype.Timestamptz `json:"completed_at"`
+	CreatedAt             pgtype.Timestamptz `json:"created_at"`
+	OrganizationName      string             `json:"organization_name"`
+	OrganizationCity      string             `json:"organization_city"`
+	OrganizationProvince  string             `json:"organization_province"`
+	OrganizationPhone     string             `json:"organization_phone"`
+	OrganizationAddress   string             `json:"organization_address"`
+	OrganizationLatitude  pgtype.Numeric     `json:"organization_latitude"`
+	OrganizationLongitude pgtype.Numeric     `json:"organization_longitude"`
+	CarBrandUuid          uuid.UUID          `json:"car_brand_uuid"`
+	CarBrandName          string             `json:"car_brand_name"`
+	CarBrandHasLogo       bool               `json:"car_brand_has_logo"`
+	CarModelName          string             `json:"car_model_name"`
+	ServiceModelYear      pgtype.Int2        `json:"service_model_year"`
+	ServicePlate          pgtype.Text        `json:"service_plate"`
+	ServicePlateCountry   pgtype.Text        `json:"service_plate_country"`
+	ServiceVin            pgtype.Text        `json:"service_vin"`
+	VehicleModelYear      pgtype.Int2        `json:"vehicle_model_year"`
+	VehiclePlate          pgtype.Text        `json:"vehicle_plate"`
+	VehiclePlateCountry   pgtype.Text        `json:"vehicle_plate_country"`
+	VehicleVin            pgtype.Text        `json:"vehicle_vin"`
 }
 
 // TEC-1005: the public service summary (no customer data).
@@ -552,6 +558,10 @@ func (q *Queries) GetPublicService(ctx context.Context, arg GetPublicServicePara
 		&i.OrganizationName,
 		&i.OrganizationCity,
 		&i.OrganizationProvince,
+		&i.OrganizationPhone,
+		&i.OrganizationAddress,
+		&i.OrganizationLatitude,
+		&i.OrganizationLongitude,
 		&i.CarBrandUuid,
 		&i.CarBrandName,
 		&i.CarBrandHasLogo,
