@@ -230,6 +230,8 @@ export function finishBlocker(choice: string, itemCount: number): FinishBlocker 
 
 export type SummaryForm = {
   km: string;
+  /** TEC-1352: the package applied (legacy "Paket"). */
+  package: string;
   notes: string;
   serviceNo: string;
   measure: boolean;
@@ -246,6 +248,7 @@ export function summaryError(f: SummaryForm): SummaryError | null {
 
 type Editable = {
   km: number | null;
+  package: string | null;
   notes: string | null;
   service_no: string;
   has_measurement: boolean;
@@ -255,6 +258,7 @@ type Editable = {
 
 export type ServicePatch = {
   km?: number | null;
+  package?: string | null;
   notes?: string | null;
   service_no?: string;
   has_measurement?: boolean;
@@ -269,6 +273,8 @@ export function servicePatch(s: Editable, f: SummaryForm): ServicePatch | null {
   const body: ServicePatch = {};
   const km = parseKm(f.km);
   if (km !== 'invalid' && km !== s.km) body.km = km;
+  const pkg = f.package.trim() || null;
+  if (pkg !== (s.package?.trim() || null)) body.package = pkg;
   const notes = f.notes.trim() || null;
   if (notes !== (s.notes?.trim() || null)) body.notes = notes;
   const no = f.serviceNo.trim();
@@ -282,6 +288,7 @@ export function servicePatch(s: Editable, f: SummaryForm): ServicePatch | null {
 export function summaryFromService(s: Editable): SummaryForm {
   return {
     km: s.km === null ? '' : String(s.km),
+    package: s.package ?? '',
     notes: s.notes ?? '',
     serviceNo: '',
     measure: s.has_measurement,

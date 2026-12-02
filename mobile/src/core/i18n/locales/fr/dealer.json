@@ -289,6 +289,7 @@
   "placeholder_company_name": "Auto Exemple SARL",
   "placeholder_tax_office": "Centre-ville",
   "placeholder_notes": "Une note sur le véhicule ou le travail",
+  "placeholder_package": "ex. PPF carrosserie complète",
   "placeholder_cancel_reason": "ex. Le client a changé d'avis",
   "placeholder_quantity": "1 pce",
   "placeholder_meters": "1,5 m",

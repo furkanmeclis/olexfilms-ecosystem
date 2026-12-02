@@ -28,6 +28,7 @@ import {
 
 const base = {
   km: 1200,
+  package: null,
   notes: null,
   service_no: 'DS12AB34CD',
   has_measurement: false,
@@ -175,6 +176,9 @@ describe('summary', () => {
     const f = summaryFromService(base);
     assert.equal(servicePatch(base, f), null);
     assert.deepEqual(servicePatch(base, { ...f, notes: ' cam filmi ', km: '' }), { km: null, notes: 'cam filmi' });
+    // TEC-1352: the package is patched like the notes.
+    assert.deepEqual(servicePatch(base, { ...f, package: ' Tam gövde PPF ' }), { package: 'Tam gövde PPF' });
+    assert.equal(servicePatch({ ...base, package: 'Tam gövde' }, summaryFromService({ ...base, package: 'Tam gövde' })), null);
     assert.deepEqual(servicePatch(base, { ...f, serviceNo: '1EVMEEI9', measure: true }), {
       service_no: '1EVMEEI9',
       has_measurement: true,
@@ -204,7 +208,7 @@ describe('summary finish', () => {
   });
 
   it('knows when leaving loses input', () => {
-    const empty = { km: '', notes: '', serviceNo: '', measure: false };
+    const empty = { km: '', package: '', notes: '', serviceNo: '', measure: false };
     assert.equal(wizardDirty({ service: null, form: empty, picked: false }), false);
     assert.equal(wizardDirty({ service: null, form: empty, picked: true }), true);
     assert.equal(wizardDirty({ service: null, form: { ...empty, km: '1200' }, picked: false }), true);

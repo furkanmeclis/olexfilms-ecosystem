@@ -14,6 +14,8 @@
   "wizard.loading": "Φόρτωση…",
   "wizard.km": "Χιλιόμετρα (km)",
   "wizard.km_invalid": "Εισαγάγετε ακέραιο αριθμό από 0 έως 5.000.000.",
+  "wizard.package": "Πακέτο",
+  "wizard.package_hint": "Το πακέτο που εφαρμόστηκε, για παράδειγμα «PPF σε όλο το αμάξωμα».",
   "wizard.create_draft": "Δημιουργία προχείρου και συνέχεια",
   "wizard.save_continue": "Αποθήκευση και συνέχεια",
   "wizard.saved": "Η υπηρεσία αποθηκεύτηκε.",

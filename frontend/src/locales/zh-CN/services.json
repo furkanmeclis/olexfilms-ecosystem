@@ -14,6 +14,8 @@
   "wizard.loading": "加载中…",
   "wizard.km": "里程（公里）",
   "wizard.km_invalid": "请输入 0 到 5,000,000 之间的整数。",
+  "wizard.package": "套餐",
+  "wizard.package_hint": "所施工的套餐，例如“全车 PPF”。",
   "wizard.create_draft": "创建草稿并继续",
   "wizard.save_continue": "保存并继续",
   "wizard.saved": "服务已保存。",

@@ -14,6 +14,8 @@
   "wizard.loading": "Yüklənir…",
   "wizard.km": "Yürüş (km)",
   "wizard.km_invalid": "0 ilə 5 000 000 arasında tam ədəd daxil edin.",
+  "wizard.package": "Paket",
+  "wizard.package_hint": "Tətbiq olunan paket, məsələn \"Tam gövdə PPF\".",
   "wizard.create_draft": "Qaralama yarat və davam et",
   "wizard.save_continue": "Yadda saxla və davam et",
   "wizard.saved": "Xidmət yadda saxlanıldı.",

@@ -192,6 +192,8 @@ export function CustomerVehicleStep({
     service?.km !== null && service?.km !== undefined ? String(service.km) : "",
   );
   const [kmError, setKmError] = useState<string | null>(null);
+  // TEC-1352: the package applied (the legacy form's "Paket" field).
+  const [pkg, setPkg] = useState(service?.package ?? "");
   const locked = Boolean(service);
   const performers = usePerformerOptions(slug, locked);
   const [performer, setPerformer] = useState(OWN_PERFORMER);
@@ -211,10 +213,17 @@ export function CustomerVehicleStep({
   const save = useMutation({
     // TEC-1076 (revize 9): the service number is entered on the last step;
     // the draft gets a generated number until then.
-    mutationFn: ({ kmValue }: { kmValue: number | null }) => {
+    mutationFn: ({
+      kmValue,
+      packageValue,
+    }: {
+      kmValue: number | null;
+      packageValue: string;
+    }) => {
       if (service) {
         return serviceWizardService.updateService(service.uuid, {
           km: kmValue,
+          package: packageValue === "" ? null : packageValue,
         });
       }
       return serviceWizardService.createService({
@@ -226,6 +235,7 @@ export function CustomerVehicleStep({
         // Answered in step 3, which also saves the VIN.
         has_measurement: false,
         ...(kmValue !== null ? { km: kmValue } : {}),
+        ...(packageValue !== "" ? { package: packageValue } : {}),
       });
     },
     onSuccess: (saved) => {
@@ -257,23 +267,42 @@ export function CustomerVehicleStep({
     }
     setKmError(null);
     if (!service && (!customer || !vehicle)) return;
-    save.mutate({ kmValue: parsed });
+    save.mutate({ kmValue: parsed, packageValue: pkg.trim() });
   };
 
   const kmField = (
-    <div className="max-w-xs space-y-2">
-      <Label htmlFor="service-km">{t("services.wizard.km")}</Label>
-      <Input
-        id="service-km"
-        name="km"
-        inputMode="numeric"
-        dir="ltr"
-        value={km}
-        disabled={locked && !service?.editable}
-        aria-invalid={kmError ? true : undefined}
-        onChange={(e) => setKm(e.target.value)}
-      />
-      {kmError ? <p className="text-destructive text-xs">{kmError}</p> : null}
+    <div className="grid gap-4 sm:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+      <div className="space-y-2">
+        <Label htmlFor="service-km">{t("services.wizard.km")}</Label>
+        <Input
+          id="service-km"
+          name="km"
+          inputMode="numeric"
+          dir="ltr"
+          value={km}
+          disabled={locked && !service?.editable}
+          aria-invalid={kmError ? true : undefined}
+          onChange={(e) => setKm(e.target.value)}
+        />
+        {kmError ? (
+          <p className="text-destructive text-xs">{kmError}</p>
+        ) : null}
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="service-package">{t("services.wizard.package")}</Label>
+        <Input
+          id="service-package"
+          name="package"
+          data-testid="service-package"
+          maxLength={255}
+          value={pkg}
+          disabled={locked && !service?.editable}
+          onChange={(e) => setPkg(e.target.value)}
+        />
+        <p className="text-muted-foreground text-xs">
+          {t("services.wizard.package_hint")}
+        </p>
+      </div>
     </div>
   );
 

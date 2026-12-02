@@ -81,7 +81,7 @@ export function ServiceRow({ s, onPress }: { s: Service; onPress: () => void }) 
         </Text>
       ) : null}
       <Text variant="footnote" tone="muted" numberOfLines={1}>
-        {[vehicleLabel(s.car_brand?.name, s.car_model?.name, s.model_year), fullName(s.customer), formatDate(s.created_at, i18n.language)]
+        {[vehicleLabel(s.car_brand?.name, s.car_model?.name, s.model_year), s.package, fullName(s.customer), formatDate(s.created_at, i18n.language)]
           .filter(Boolean)
           .join(' · ')}
       </Text>

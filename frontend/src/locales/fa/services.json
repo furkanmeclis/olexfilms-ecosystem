@@ -14,6 +14,8 @@
   "wizard.loading": "در حال بارگذاری…",
   "wizard.km": "کارکرد (km)",
   "wizard.km_invalid": "یک عدد صحیح بین 0 و 5,000,000 وارد کنید.",
+  "wizard.package": "بسته",
+  "wizard.package_hint": "بسته اعمال‌شده، برای مثال «PPF کل بدنه».",
   "wizard.create_draft": "ایجاد پیش‌نویس و ادامه",
   "wizard.save_continue": "ذخیره و ادامه",
   "wizard.saved": "سرویس ذخیره شد.",
