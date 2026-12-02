@@ -164,7 +164,7 @@ export function NewServiceScreen() {
   const [kmInvalid, setKmInvalid] = useState(false);
 
   // Fields saved on the summary step; filled once from the service.
-  const [form, setForm] = useState<SummaryForm>({ km: '', notes: '', serviceNo: '', measure: false });
+  const [form, setForm] = useState<SummaryForm>({ km: '', package: '', notes: '', serviceNo: '', measure: false });
   const [formOf, setFormOf] = useState<string | null>(null);
   if (s && formOf !== s.uuid) {
     setFormOf(s.uuid);
@@ -911,6 +911,16 @@ function SummaryStep({
       {s.service_no_editable !== false ? (
         <ServiceNoField value={form.serviceNo} onChange={(serviceNo) => onForm({ serviceNo })} current={s.service_no} />
       ) : null}
+
+      <Input
+        label={t('package')}
+        placeholder={t('placeholder_package')}
+        value={form.package}
+        onChangeText={(v) => onForm({ package: v })}
+        maxLength={255}
+        editable={s.editable}
+        testID="service-package"
+      />
 
       <Input
         label={t('notes')}

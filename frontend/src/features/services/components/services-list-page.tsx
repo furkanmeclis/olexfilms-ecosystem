@@ -193,7 +193,6 @@ export function ServicesListPage({ slug }: { slug: string }) {
           accessorKey: "package",
           labelKey: "services.detail.package",
           enableSorting: false,
-          defaultHidden: true,
           cell: ({ row }) => row.original.package || "—",
         }),
         createColumn<Service>({

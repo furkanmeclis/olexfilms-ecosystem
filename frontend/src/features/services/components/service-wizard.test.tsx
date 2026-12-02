@@ -545,7 +545,10 @@ describe("Step 1: customer and vehicle", () => {
     ).toContain("/brand-logos/b1");
     await type($("input[name=km]"), "250");
     await click($("[data-testid=step1-continue]"));
-    expect(api.updateService).toHaveBeenCalledWith("s1", { km: 250 });
+    expect(api.updateService).toHaveBeenCalledWith("s1", {
+      km: 250,
+      package: null,
+    });
     expect(onDone).toHaveBeenCalled();
   });
 });
