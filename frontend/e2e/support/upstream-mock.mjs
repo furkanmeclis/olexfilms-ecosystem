@@ -69,7 +69,14 @@ const warrantyService = {
   package: "Full body",
   service_date: "2026-01-15T10:00:00Z",
   brand: { name: "Olexfilms", slug: "olex" },
-  dealer: { name: "Kadıköy Bayi", city: "İstanbul" },
+  dealer: {
+    name: "Kadıköy Bayi",
+    city: "İstanbul",
+    phone: "+90 216 555 01 42",
+    address: "Örnek Mah. Deneme Cad. No: 1",
+    latitude: 40.9903,
+    longitude: 29.0291,
+  },
   vehicle: {
     brand_name: "BMW",
     brand_logo_uuid: null,
@@ -77,6 +84,8 @@ const warrantyService = {
     model_year: 2024,
     plate_masked: "34 *** 12",
     vin_last4: "6752",
+    plate: "34 ABC 112",
+    plate_country: "TR",
   },
   warranties: [
     {

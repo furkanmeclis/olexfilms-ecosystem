@@ -24,7 +24,8 @@ import {
  * (per-warranty links before TEC-1005) resolves to its service and the
  * page moves (308) to /warranty/{service_no}.
  * No session: rendered on the server from Go's public lookup, which rate
- * limits per client IP and returns no personal data. Language: `?lang=`,
+ * limits per client IP and returns no holder data (TEC-1353: the whole
+ * plate and the dealer's contact are shown). Language: `?lang=`,
  * else the language cookie, else the browser's Accept-Language.
  */
 export const dynamic = "force-dynamic";

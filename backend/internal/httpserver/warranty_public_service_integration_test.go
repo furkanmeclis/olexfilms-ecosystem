@@ -40,13 +40,17 @@ func TestIntegrationPublicServiceWarranties(t *testing.T) {
 			t.Fatalf("%s: status %d %s", code, rec.Code, rec.Body)
 		}
 		body := rec.Body.Bytes()
-		if keys := warrantyusecase.FindPIIKeys(body); len(keys) > 0 {
+		// TEC-1353: the dealer's contact and the whole plate are on the
+		// service page on purpose; nothing else personal is, and the VIN
+		// stays at its last four characters.
+		if keys := warrantyusecase.FindServicePagePIIKeys(body); len(keys) > 0 {
 			t.Fatalf("%s: personal data keys %v", code, keys)
 		}
-		for _, leak := range []string{"34ABC112", "34 ABC 112", "WVWZZZ1JZ3W386752"} {
-			if strings.Contains(string(body), leak) {
-				t.Fatalf("%s: %q leaked", code, leak)
-			}
+		if strings.Contains(string(body), "WVWZZZ1JZ3W386752") {
+			t.Fatalf("%s: VIN leaked", code)
+		}
+		if !strings.Contains(string(body), `"plate":"34 ABC 112"`) {
+			t.Fatalf("%s: plate missing in %s", code, body)
 		}
 		var env envelope
 		if err := json.Unmarshal(body, &env); err != nil {

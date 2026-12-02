@@ -3070,8 +3070,10 @@ paths:
         else a warranty public code of the service (per-warranty links
         before TEC-1005), else a legacy alias; service_no in the answer is
         the canonical page address. Only a service with a warranty in the
-        domain brand is found. No personal data: masked plate, last four
-        VIN characters, no holder. Same per-IP limit and 404 rules as
+        domain brand is found. No holder data. Since TEC-1353 (the owner's
+        decision) the page carries the whole plate and the dealer's phone,
+        address and map point; the VIN stays at its last four characters.
+        Same per-IP limit and 404 rules as
         GET /v1/public/warranties/{public_code}.
       security: []
       parameters:
@@ -41402,15 +41404,35 @@ components:
 
     PublicService:
       type: object
-      description: Public warranty page of a service (TEC-1005); never carries personal data.
+      description: |
+        Public warranty page of a service (TEC-1005). No holder data. Since
+        TEC-1353 it carries the whole plate and the dealer's contact.
       required: [service_no, package, service_date, brand, dealer, vehicle, warranties]
       properties:
         service_no: { type: string, description: "Canonical page address /warranty/{service_no}" }
-        package: { type: [string, "null"] }
+        package: { type: [string, "null"], description: "The vehicle's trim package as typed on the service form" }
         service_date: { type: string, format: date-time, description: "Completion time, else creation" }
         brand: { $ref: "#/components/schemas/PublicWarranty/properties/brand" }
-        dealer: { $ref: "#/components/schemas/PublicWarranty/properties/dealer" }
-        vehicle: { $ref: "#/components/schemas/PublicWarranty/properties/vehicle" }
+        dealer:
+          allOf:
+            - $ref: "#/components/schemas/PublicWarranty/properties/dealer"
+            - type: object
+              description: TEC-1353 dealer contact of the service page; null when not set.
+              required: [phone, address, latitude, longitude]
+              properties:
+                phone: { type: [string, "null"], description: "Organization phone (E.164 when normalized)" }
+                address: { type: [string, "null"] }
+                latitude: { type: [number, "null"], description: "Set together with longitude" }
+                longitude: { type: [number, "null"] }
+        vehicle:
+          allOf:
+            - $ref: "#/components/schemas/PublicWarranty/properties/vehicle"
+            - type: object
+              description: TEC-1353 whole plate of the service page; null when the service has no plate.
+              required: [plate, plate_country]
+              properties:
+                plate: { type: [string, "null"] }
+                plate_country: { type: [string, "null"], description: "ISO 3166-1 alpha-2 of the plate, e.g. TR" }
         warranties:
           type: array
           items: { $ref: "#/components/schemas/PublicServiceWarranty" }

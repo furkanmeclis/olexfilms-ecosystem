@@ -16,8 +16,8 @@ import (
 
 // PublicServiceCertificateHTML renders the anonymous certificate of a
 // service (TEC-1005): one document with every warranty of the service,
-// built from the public projection only (masked plate, last four VIN
-// characters, no holder, no dealer contact). An Olex service carries the
+// built from the public projection only (the plate, last four VIN
+// characters, the dealer with its contact, no holder; TEC-1353). An Olex service carries the
 // legacy certificate pages (TEC-772) with the applied parts on the car map.
 // verifyURL is the service page the QR points to.
 func PublicServiceCertificateHTML(p PublicService, verifyURL string, zone *time.Location, loc i18n.Locale, generatedAt time.Time) (string, error) {
@@ -33,8 +33,17 @@ func PublicServiceCertificateHTML(p PublicService, verifyURL string, zone *time.
 		vehicle += " (" + strconv.Itoa(*p.Vehicle.ModelYear) + ")"
 	}
 	plate, vin := "", ""
-	if p.Vehicle.PlateMasked != nil {
+	if p.Vehicle.Plate != nil {
+		plate = *p.Vehicle.Plate
+	} else if p.Vehicle.PlateMasked != nil {
 		plate = *p.Vehicle.PlateMasked
+	}
+	dealerPhone, dealerAddress := "", ""
+	if p.Dealer.Phone != nil {
+		dealerPhone = *p.Dealer.Phone
+	}
+	if p.Dealer.Address != nil {
+		dealerAddress = *p.Dealer.Address
 	}
 	if p.Vehicle.VINLast4 != nil {
 		vin = "…" + *p.Vehicle.VINLast4
@@ -68,6 +77,8 @@ func PublicServiceCertificateHTML(p PublicService, verifyURL string, zone *time.
 		{t("warranty.certificate.service_no"), p.ServiceNo},
 		{t("warranty.certificate.service_date"), FormatCertificateDate(p.ServiceDate, zone, loc)},
 		{t("warranty.certificate.dealer"), ioengine.JoinNonEmpty(" · ", p.Dealer.Name, p.Dealer.City)},
+		{t("services.pdf.phone"), dealerPhone},
+		{t("customers.export.address"), dealerAddress},
 		{t("warranty.certificate.vehicle"), vehicle},
 		{t("warranty.certificate.plate"), plate},
 		{t("warranty.certificate.vin"), vin},

@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  dealerMapHref,
   fetchPublicWarranty,
   parseRetryAfter,
+  phoneHref,
+  warrantyCounts,
+  warrantyTerm,
   hasActiveWarranty,
   sortWarranties,
   statusTone,
@@ -17,7 +21,14 @@ const sampleService: PublicService = {
   package: "Full body",
   service_date: "2026-01-15T10:00:00Z",
   brand: { name: "Olexfilms", slug: "olex" },
-  dealer: { name: "AFM Florya", city: "İstanbul" },
+  dealer: {
+    name: "AFM Florya",
+    city: "İstanbul",
+    phone: "+90 212 555 01 42",
+    address: "Florya Cad. No: 1",
+    latitude: 40.9765,
+    longitude: 28.7873,
+  },
   vehicle: {
     brand_name: "BMW",
     brand_logo_uuid: "0b5c4a39-6a43-4d47-9a3f-1f3a2b4c5d6e",
@@ -25,6 +36,8 @@ const sampleService: PublicService = {
     model_year: 2024,
     plate_masked: "34 *** 12",
     vin_last4: "6752",
+    plate: "34 ABC 112",
+    plate_country: "TR",
   },
   warranties: [
     {
@@ -141,5 +154,79 @@ describe("helpers", () => {
     expect(statusTone("active")).toBe("success");
     expect(statusTone("expired")).toBe("warning");
     expect(statusTone("void")).toBe("danger");
+  });
+});
+
+describe("warrantyCounts (TEC-1353)", () => {
+  it("counts active and ended (expired or void) warranties", () => {
+    const w = sampleService.warranties[0]!;
+    expect(
+      warrantyCounts([
+        w,
+        { ...w, status: "expired" },
+        { ...w, status: "void" },
+      ]),
+    ).toEqual({ active: 1, ended: 2 });
+    expect(warrantyCounts([])).toEqual({ active: 0, ended: 0 });
+  });
+});
+
+describe("warrantyTerm (TEC-1353)", () => {
+  it("is whole years for a multiple of twelve months", () => {
+    expect(
+      warrantyTerm("2026-01-15T10:00:00Z", "2027-01-15T20:59:59Z"),
+    ).toEqual({ value: 1, unit: "year" });
+    expect(
+      warrantyTerm("2026-03-14T00:00:00Z", "2031-03-14T00:00:00Z"),
+    ).toEqual({ value: 5, unit: "year" });
+  });
+
+  it("is months otherwise and days under a month", () => {
+    expect(
+      warrantyTerm("2026-03-14T00:00:00Z", "2026-09-14T00:00:00Z"),
+    ).toEqual({ value: 6, unit: "month" });
+    expect(
+      warrantyTerm("2025-01-20T00:00:00Z", "2026-07-20T00:00:00Z"),
+    ).toEqual({ value: 18, unit: "month" });
+    expect(
+      warrantyTerm("2026-03-01T00:00:00Z", "2026-03-11T00:00:00Z"),
+    ).toEqual({ value: 10, unit: "day" });
+  });
+
+  it("is null for an empty or unreadable period", () => {
+    expect(
+      warrantyTerm("2026-03-01T00:00:00Z", "2026-03-01T00:00:00Z"),
+    ).toBeNull();
+    expect(warrantyTerm("x", "2026-03-01T00:00:00Z")).toBeNull();
+  });
+});
+
+describe("dealer contact links (TEC-1353)", () => {
+  it("keeps digits and the leading plus in the tel link", () => {
+    expect(phoneHref("+90 (212) 555 01 42")).toBe("tel:+902125550142");
+    expect(phoneHref("0212 555+01 42")).toBe("tel:02125550142");
+  });
+
+  it("links the map point, else the address, else nothing", () => {
+    expect(dealerMapHref(sampleService.dealer)).toBe(
+      "https://www.google.com/maps/search/?api=1&query=40.9765,28.7873",
+    );
+    expect(
+      dealerMapHref({
+        ...sampleService.dealer,
+        latitude: null,
+        longitude: null,
+      }),
+    ).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Florya%20Cad.%20No%3A%201%2C%20%C4%B0stanbul",
+    );
+    expect(
+      dealerMapHref({
+        ...sampleService.dealer,
+        latitude: null,
+        longitude: null,
+        address: null,
+      }),
+    ).toBeNull();
   });
 });
