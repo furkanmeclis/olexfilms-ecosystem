@@ -103,6 +103,7 @@
   "approvals.no_access_body": "Запросы, требующие вашего решения, появятся здесь.",
   "home.action.new_service": "Новый сервис",
   "home.action.measure": "Замер",
+  "home.action.scan": "Сканировать",
   "orders.price_missing": "Нет цены",
   "orders.new": "Новый заказ",
   "orders.empty_body": "Выберите товары в каталоге, чтобы оформить заказ.",

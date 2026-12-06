@@ -103,6 +103,7 @@
   "approvals.no_access_body": "需要您决定的申请会显示在这里。",
   "home.action.new_service": "新服务",
   "home.action.measure": "测量",
+  "home.action.scan": "扫描",
   "orders.price_missing": "无价格",
   "orders.new": "新订单",
   "orders.empty_body": "从目录中选择产品来下单。",

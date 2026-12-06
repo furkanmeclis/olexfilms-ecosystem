@@ -103,6 +103,7 @@
   "approvals.no_access_body": "जिन अनुरोधों पर आपके निर्णय की आवश्यकता है, वे यहाँ दिखाई देंगे।",
   "home.action.new_service": "नई सर्विस",
   "home.action.measure": "मापें",
+  "home.action.scan": "स्कैन करें",
   "orders.price_missing": "मूल्य नहीं",
   "orders.new": "नया ऑर्डर",
   "orders.empty_body": "ऑर्डर देने के लिए कैटलॉग से उत्पाद चुनें।",

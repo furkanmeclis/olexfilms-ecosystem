@@ -103,6 +103,7 @@
   "approvals.no_access_body": "تظهر هنا الطلبات التي تحتاج إلى قرارك.",
   "home.action.new_service": "خدمة جديدة",
   "home.action.measure": "قياس",
+  "home.action.scan": "مسح",
   "orders.price_missing": "بلا سعر",
   "orders.new": "طلب جديد",
   "orders.empty_body": "اختر منتجات من الكتالوج لتقديم طلب.",

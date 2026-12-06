@@ -103,6 +103,7 @@
   "approvals.no_access_body": "Τα αιτήματα που περιμένουν την απόφασή σας εμφανίζονται εδώ.",
   "home.action.new_service": "Νέο σέρβις",
   "home.action.measure": "Μέτρηση",
+  "home.action.scan": "Σάρωση",
   "orders.price_missing": "Χωρίς τιμή",
   "orders.new": "Νέα παραγγελία",
   "orders.empty_body": "Επιλέξτε προϊόντα από τον κατάλογο για να παραγγείλετε.",
