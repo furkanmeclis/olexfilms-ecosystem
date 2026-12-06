@@ -135,7 +135,7 @@
   "columns.email": "E-Mail",
   "detail.children": "Unterorganisationen",
   "detail.children_empty": "Noch keine Unterorganisationen.",
-  "accounts.team_title": "Team",
+  "accounts.team_title": "Mitarbeitende",
   "accounts.team_description": "Die Mitarbeitenden Ihrer Organisation und ihre Rollen.",
   "accounts.team_empty": "Noch keine Mitarbeitenden.",
   "accounts.member_title": "Mitarbeiter hinzufügen",
