@@ -237,10 +237,6 @@ function mockStockImport(api: WarehouseMock) {
 
 test.beforeEach(async ({ context, baseURL }) => {
   await signIn(context, baseURL ?? "");
-  // The revision-request widget (TEC-628) floats over the sheet footer.
-  await context.route("https://issue.technowide.tr/**", (route) =>
-    route.abort(),
-  );
 });
 
 test("center imports opening stock from Excel, opens the entry, undoes", async ({
