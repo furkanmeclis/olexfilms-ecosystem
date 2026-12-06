@@ -344,5 +344,15 @@
   "bundle.save": "Запази компонентите",
   "bundle.saved": "Груповият продукт е запазен.",
   "bundle.failed": "Груповият продукт не можа да бъде запазен.",
-  "bundle.invalid_quantity": "Количеството трябва да е цяло число от 1 до 10 000."
+  "bundle.invalid_quantity": "Количеството трябва да е цяло число от 1 до 10 000.",
+  "quick_price.button": "Задай цена",
+  "quick_price.title": "Цена за {{product}}",
+  "quick_price.description_center": "Записва се в ценовата ви листа; използва се в тази и следващите поръчки.",
+  "quick_price.description_distributor": "Записва се като продажна цена към дилърите ви; използва се в следващите поръчки.",
+  "quick_price.price": "Цена",
+  "quick_price.currency": "Валута",
+  "quick_price.scope_buyer": "Само за {{name}}",
+  "quick_price.scope_list": "Обща листова цена (всички купувачи)",
+  "quick_price.save": "Запази",
+  "quick_price.saved": "Цената е записана."
 }

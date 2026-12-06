@@ -344,5 +344,15 @@
   "bundle.save": "Save components",
   "bundle.saved": "Bundle saved.",
   "bundle.failed": "The bundle could not be saved.",
-  "bundle.invalid_quantity": "Quantity must be a whole number from 1 to 10,000."
+  "bundle.invalid_quantity": "Quantity must be a whole number from 1 to 10,000.",
+  "quick_price.button": "Set price",
+  "quick_price.title": "Price for {{product}}",
+  "quick_price.description_center": "Saved to your price list; used on this and later orders.",
+  "quick_price.description_distributor": "Saved as your sale price to your dealers; used on later orders.",
+  "quick_price.price": "Price",
+  "quick_price.currency": "Currency",
+  "quick_price.scope_buyer": "Only for {{name}}",
+  "quick_price.scope_list": "General list price (all buyers)",
+  "quick_price.save": "Save",
+  "quick_price.saved": "Price saved."
 }

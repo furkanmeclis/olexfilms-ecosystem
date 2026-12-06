@@ -71,6 +71,7 @@
   "form.lines_title": "Sifariş sətirləri ({{count}})",
   "form.lines_empty": "Ən azı bir məhsul əlavə edin.",
   "form.price_preview": "Alış qiyməti:",
+  "form.price_missing_hint": "Tədarükçünüz bu məhsula hələ qiymət daxil etməyib.",
   "form.price_snapshot": "Vahid qiymət / sətir cəmi:",
   "form.price_on_save": "yadda saxladıqdan sonra göstərilir",
   "form.quantity": "Miqdar (əd.)",

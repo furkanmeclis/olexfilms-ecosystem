@@ -344,5 +344,15 @@
   "bundle.save": "保存组件",
   "bundle.saved": "组合产品已保存。",
   "bundle.failed": "无法保存组合产品。",
-  "bundle.invalid_quantity": "数量必须是 1 到 10,000 之间的整数。"
+  "bundle.invalid_quantity": "数量必须是 1 到 10,000 之间的整数。",
+  "quick_price.button": "设置价格",
+  "quick_price.title": "{{product}} 的价格",
+  "quick_price.description_center": "保存到您的价目表，用于本订单及后续订单。",
+  "quick_price.description_distributor": "保存为您对经销商的销售价，用于后续订单。",
+  "quick_price.price": "价格",
+  "quick_price.currency": "币种",
+  "quick_price.scope_buyer": "仅适用于 {{name}}",
+  "quick_price.scope_list": "通用目录价（所有买家）",
+  "quick_price.save": "保存",
+  "quick_price.saved": "价格已保存。"
 }

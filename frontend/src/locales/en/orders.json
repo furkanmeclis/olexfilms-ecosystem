@@ -71,6 +71,7 @@
   "form.lines_title": "Order lines ({{count}})",
   "form.lines_empty": "Add at least one product.",
   "form.price_preview": "Purchase price:",
+  "form.price_missing_hint": "Your supplier has not set a price for this product yet.",
   "form.price_snapshot": "Unit price / line total:",
   "form.price_on_save": "shown after saving",
   "form.quantity": "Quantity (pcs)",

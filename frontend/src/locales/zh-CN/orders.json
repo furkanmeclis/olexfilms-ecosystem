@@ -71,6 +71,7 @@
   "form.lines_title": "订单明细（{{count}}）",
   "form.lines_empty": "请至少添加一个产品。",
   "form.price_preview": "采购价：",
+  "form.price_missing_hint": "您的供应商尚未为此产品设置价格。",
   "form.price_snapshot": "单价 / 行合计：",
   "form.price_on_save": "保存后显示",
   "form.quantity": "数量（件）",

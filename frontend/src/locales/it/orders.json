@@ -71,6 +71,7 @@
   "form.lines_title": "Righe d'ordine ({{count}})",
   "form.lines_empty": "Aggiungete almeno un prodotto.",
   "form.price_preview": "Prezzo d'acquisto:",
+  "form.price_missing_hint": "Il tuo fornitore non ha ancora impostato un prezzo per questo prodotto.",
   "form.price_snapshot": "Prezzo unitario / totale riga:",
   "form.price_on_save": "visibile dopo il salvataggio",
   "form.quantity": "Quantità (pz)",

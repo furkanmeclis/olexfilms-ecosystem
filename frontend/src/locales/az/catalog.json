@@ -344,5 +344,15 @@
   "bundle.save": "Komponentləri yadda saxla",
   "bundle.saved": "Qrup məhsulu yadda saxlanıldı.",
   "bundle.failed": "Qrup məhsulu yadda saxlanıla bilmədi.",
-  "bundle.invalid_quantity": "Say 1 ilə 10.000 arasında tam ədəd olmalıdır."
+  "bundle.invalid_quantity": "Say 1 ilə 10.000 arasında tam ədəd olmalıdır.",
+  "quick_price.button": "Qiymət təyin et",
+  "quick_price.title": "{{product}} üçün qiymət",
+  "quick_price.description_center": "Qiymət siyahınıza yazılır; bu və sonrakı sifarişlərdə istifadə olunur.",
+  "quick_price.description_distributor": "Dilerlərinizə satış qiymətiniz kimi yazılır; sonrakı sifarişlərdə istifadə olunur.",
+  "quick_price.price": "Qiymət",
+  "quick_price.currency": "Valyuta",
+  "quick_price.scope_buyer": "Yalnız {{name}} üçün",
+  "quick_price.scope_list": "Ümumi siyahı qiyməti (bütün alıcılar)",
+  "quick_price.save": "Yadda saxla",
+  "quick_price.saved": "Qiymət yadda saxlanıldı."
 }

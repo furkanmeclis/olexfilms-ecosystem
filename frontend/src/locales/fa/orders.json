@@ -71,6 +71,7 @@
   "form.lines_title": "ردیف‌های سفارش ({{count}})",
   "form.lines_empty": "حداقل یک محصول اضافه کنید.",
   "form.price_preview": "قیمت خرید:",
+  "form.price_missing_hint": "تأمین‌کننده شما هنوز برای این محصول قیمتی تعیین نکرده است.",
   "form.price_snapshot": "قیمت واحد / جمع ردیف:",
   "form.price_on_save": "پس از ذخیره نمایش داده می‌شود",
   "form.quantity": "تعداد (عدد)",

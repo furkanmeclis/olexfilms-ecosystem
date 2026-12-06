@@ -71,6 +71,7 @@
   "form.lines_title": "Редове на поръчката ({{count}})",
   "form.lines_empty": "Добавете поне един продукт.",
   "form.price_preview": "Покупна цена:",
+  "form.price_missing_hint": "Доставчикът ви още не е задал цена за този продукт.",
   "form.price_snapshot": "Единична цена / сума на реда:",
   "form.price_on_save": "показва се след запис",
   "form.quantity": "Количество (бр.)",

@@ -344,5 +344,15 @@
   "bundle.save": "Bileşenleri kaydet",
   "bundle.saved": "Grup ürün kaydedildi.",
   "bundle.failed": "Grup ürün kaydedilemedi.",
-  "bundle.invalid_quantity": "Adet 1 ile 10.000 arasında tam sayı olmalı."
+  "bundle.invalid_quantity": "Adet 1 ile 10.000 arasında tam sayı olmalı.",
+  "quick_price.button": "Fiyat belirle",
+  "quick_price.title": "{{product}} için fiyat",
+  "quick_price.description_center": "Fiyat listenize kaydedilir; bu ve sonraki siparişlerde kullanılır.",
+  "quick_price.description_distributor": "Bayilerinize satış fiyatınız olarak kaydedilir; sonraki siparişlerde kullanılır.",
+  "quick_price.price": "Fiyat",
+  "quick_price.currency": "Para birimi",
+  "quick_price.scope_buyer": "Yalnız {{name}} için",
+  "quick_price.scope_list": "Genel liste fiyatı (tüm alıcılar)",
+  "quick_price.save": "Kaydet",
+  "quick_price.saved": "Fiyat kaydedildi."
 }

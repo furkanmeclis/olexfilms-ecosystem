@@ -344,5 +344,15 @@
   "bundle.save": "حفظ المكوّنات",
   "bundle.saved": "تم حفظ المنتج المجمّع.",
   "bundle.failed": "تعذّر حفظ المنتج المجمّع.",
-  "bundle.invalid_quantity": "يجب أن تكون الكمية عددًا صحيحًا من ١ إلى ١٠٬٠٠٠."
+  "bundle.invalid_quantity": "يجب أن تكون الكمية عددًا صحيحًا من ١ إلى ١٠٬٠٠٠.",
+  "quick_price.button": "تحديد السعر",
+  "quick_price.title": "سعر {{product}}",
+  "quick_price.description_center": "يُحفظ في قائمة أسعارك ويُستخدم في هذا الطلب والطلبات اللاحقة.",
+  "quick_price.description_distributor": "يُحفظ كسعر بيعك للوكلاء ويُستخدم في الطلبات اللاحقة.",
+  "quick_price.price": "السعر",
+  "quick_price.currency": "العملة",
+  "quick_price.scope_buyer": "فقط لـ {{name}}",
+  "quick_price.scope_list": "سعر القائمة العام (جميع المشترين)",
+  "quick_price.save": "حفظ",
+  "quick_price.saved": "تم حفظ السعر."
 }

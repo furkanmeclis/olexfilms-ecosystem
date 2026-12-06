@@ -71,6 +71,7 @@
   "form.lines_title": "بنود الطلب ({{count}})",
   "form.lines_empty": "أضف منتجًا واحدًا على الأقل.",
   "form.price_preview": "سعر الشراء:",
+  "form.price_missing_hint": "لم يحدد موردك سعرًا لهذا المنتج بعد.",
   "form.price_snapshot": "سعر الوحدة / إجمالي البند:",
   "form.price_on_save": "يظهر بعد الحفظ",
   "form.quantity": "الكمية (قطعة)",

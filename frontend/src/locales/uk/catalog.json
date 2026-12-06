@@ -344,5 +344,15 @@
   "bundle.save": "Зберегти компоненти",
   "bundle.saved": "Груповий товар збережено.",
   "bundle.failed": "Не вдалося зберегти груповий товар.",
-  "bundle.invalid_quantity": "Кількість має бути цілим числом від 1 до 10 000."
+  "bundle.invalid_quantity": "Кількість має бути цілим числом від 1 до 10 000.",
+  "quick_price.button": "Задати ціну",
+  "quick_price.title": "Ціна для {{product}}",
+  "quick_price.description_center": "Зберігається у вашому прайс-листі; використовується в цьому та наступних замовленнях.",
+  "quick_price.description_distributor": "Зберігається як ваша ціна продажу дилерам; використовується в наступних замовленнях.",
+  "quick_price.price": "Ціна",
+  "quick_price.currency": "Валюта",
+  "quick_price.scope_buyer": "Лише для {{name}}",
+  "quick_price.scope_list": "Загальна ціна прайс-листа (усі покупці)",
+  "quick_price.save": "Зберегти",
+  "quick_price.saved": "Ціну збережено."
 }

@@ -104,6 +104,7 @@ import {
 } from "@/features/orders/components/order-cut";
 import { isApiError } from "@/lib/api";
 import { triggerBrowserDownload } from "@/lib/api/platform-form-request";
+import { QuickPriceButton } from "@/features/pricing/components/quick-price-button";
 import { useLocale } from "@/providers/locale-provider";
 import { usePermission } from "@/providers/permission-provider";
 import { useCanSeePrices } from "@/hooks/use-can-see-prices";
@@ -500,10 +501,12 @@ export const ORDER_ITEMS_PERSIST_KEY = "tenant-order-items-v1";
  * and the assigned units with the barcode form while the seller prepares.
  */
 function Items({
+  slug,
   order,
   assign,
   markPlotter,
 }: {
+  slug: string;
   order: Order;
   assign: boolean;
   markPlotter: boolean;
@@ -606,6 +609,19 @@ function Items({
               >
                 {t("orders.items.price_missing")}
               </Badge>
+            ) : null}
+            {row.original.price_missing && order.role === "seller" ? (
+              <QuickPriceButton
+                slug={slug}
+                productUuid={row.original.product.uuid}
+                productName={row.original.product.name}
+                currency={order.currency}
+                buyer={{
+                  uuid: order.buyer.uuid,
+                  name: order.buyer.name,
+                  isDistributor: order.buyer.type === "distributor",
+                }}
+              />
             ) : null}
           </span>
         ),
@@ -821,6 +837,7 @@ function Items({
     setPlotter,
     showAssigned,
     showInvoice,
+    slug,
     t,
     unassignPending,
     unassignUnit,
@@ -1358,6 +1375,7 @@ export function OrderDetailPage({
           />
         ) : (
           <Items
+            slug={slug}
             order={order}
             assign={assign}
             markPlotter={canMarkPlotter(can, order)}

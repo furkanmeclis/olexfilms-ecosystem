@@ -344,5 +344,15 @@
   "bundle.save": "Enregistrer les composants",
   "bundle.saved": "Produit groupé enregistré.",
   "bundle.failed": "Le produit groupé n'a pas pu être enregistré.",
-  "bundle.invalid_quantity": "La quantité doit être un nombre entier de 1 à 10 000."
+  "bundle.invalid_quantity": "La quantité doit être un nombre entier de 1 à 10 000.",
+  "quick_price.button": "Définir le prix",
+  "quick_price.title": "Prix pour {{product}}",
+  "quick_price.description_center": "Enregistré dans votre liste de prix ; utilisé pour cette commande et les suivantes.",
+  "quick_price.description_distributor": "Enregistré comme votre prix de vente à vos revendeurs ; utilisé pour les commandes suivantes.",
+  "quick_price.price": "Prix",
+  "quick_price.currency": "Devise",
+  "quick_price.scope_buyer": "Uniquement pour {{name}}",
+  "quick_price.scope_list": "Prix catalogue général (tous les acheteurs)",
+  "quick_price.save": "Enregistrer",
+  "quick_price.saved": "Prix enregistré."
 }
