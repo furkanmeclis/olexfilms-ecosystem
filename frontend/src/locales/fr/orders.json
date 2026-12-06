@@ -71,6 +71,7 @@
   "form.lines_title": "Lignes de commande ({{count}})",
   "form.lines_empty": "Ajoutez au moins un produit.",
   "form.price_preview": "Prix d'achat :",
+  "form.price_missing_hint": "Votre fournisseur n’a pas encore défini de prix pour ce produit.",
   "form.price_snapshot": "Prix unitaire / total de ligne :",
   "form.price_on_save": "affiché après l'enregistrement",
   "form.quantity": "Quantité (pcs)",

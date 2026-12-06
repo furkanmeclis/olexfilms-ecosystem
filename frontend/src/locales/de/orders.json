@@ -71,6 +71,7 @@
   "form.lines_title": "Bestellpositionen ({{count}})",
   "form.lines_empty": "Fügen Sie mindestens ein Produkt hinzu.",
   "form.price_preview": "Einkaufspreis:",
+  "form.price_missing_hint": "Ihr Lieferant hat für dieses Produkt noch keinen Preis festgelegt.",
   "form.price_snapshot": "Stückpreis / Positionssumme:",
   "form.price_on_save": "wird nach dem Speichern angezeigt",
   "form.quantity": "Menge (Stk.)",

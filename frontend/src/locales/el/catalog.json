@@ -344,5 +344,15 @@
   "bundle.save": "Αποθήκευση συστατικών",
   "bundle.saved": "Το ομαδικό προϊόν αποθηκεύτηκε.",
   "bundle.failed": "Δεν ήταν δυνατή η αποθήκευση του ομαδικού προϊόντος.",
-  "bundle.invalid_quantity": "Η ποσότητα πρέπει να είναι ακέραιος από 1 έως 10.000."
+  "bundle.invalid_quantity": "Η ποσότητα πρέπει να είναι ακέραιος από 1 έως 10.000.",
+  "quick_price.button": "Ορισμός τιμής",
+  "quick_price.title": "Τιμή για {{product}}",
+  "quick_price.description_center": "Αποθηκεύεται στον τιμοκατάλογό σας· χρησιμοποιείται σε αυτή και στις επόμενες παραγγελίες.",
+  "quick_price.description_distributor": "Αποθηκεύεται ως τιμή πώλησης προς τους αντιπροσώπους σας· χρησιμοποιείται στις επόμενες παραγγελίες.",
+  "quick_price.price": "Τιμή",
+  "quick_price.currency": "Νόμισμα",
+  "quick_price.scope_buyer": "Μόνο για {{name}}",
+  "quick_price.scope_list": "Γενική τιμή καταλόγου (όλοι οι αγοραστές)",
+  "quick_price.save": "Αποθήκευση",
+  "quick_price.saved": "Η τιμή αποθηκεύτηκε."
 }

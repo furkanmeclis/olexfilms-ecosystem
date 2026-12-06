@@ -71,6 +71,7 @@
   "form.lines_title": "Позиции заказа ({{count}})",
   "form.lines_empty": "Добавьте хотя бы один товар.",
   "form.price_preview": "Закупочная цена:",
+  "form.price_missing_hint": "Ваш поставщик ещё не задал цену для этого товара.",
   "form.price_snapshot": "Цена за единицу / сумма позиции:",
   "form.price_on_save": "появится после сохранения",
   "form.quantity": "Количество (шт.)",

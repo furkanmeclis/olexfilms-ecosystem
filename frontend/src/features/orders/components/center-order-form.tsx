@@ -40,6 +40,7 @@ import {
   lineErrorText,
 } from "@/features/orders/components/order-line-measure";
 import { PlotterToggle } from "@/features/orders/components/plotter-toggle";
+import { QuickPriceButton } from "@/features/pricing/components/quick-price-button";
 import { ProductSearch } from "@/features/orders/components/product-search";
 import { ScheduleFields } from "@/features/orders/components/order-work-queue";
 import { orderErrorMessage } from "@/features/orders/lib/errors";
@@ -228,6 +229,7 @@ export function CenterOrderForm({
 
   // Labels of every dealer the search returned, to name the picked one.
   const names = useRef(new Map<string, string>());
+  const distributors = useRef(new Set<string>());
   const loadDealers = useCallback(
     async (q: string): Promise<ComboboxOption[]> => {
       const items = await qc.fetchQuery({
@@ -240,7 +242,10 @@ export function CenterOrderForm({
         o.type === "distributor"
           ? `${o.name} · ${t("orders.center_form.distributor_tag")}`
           : o.name;
-      for (const o of items) names.current.set(o.uuid, label(o));
+      for (const o of items) {
+        names.current.set(o.uuid, label(o));
+        if (o.type === "distributor") distributors.current.add(o.uuid);
+      }
       return items.map((o) => ({ value: o.uuid, label: label(o) }));
     },
     [centerUuid, qc, t],
@@ -658,6 +663,22 @@ export function CenterOrderForm({
                           : money(Number(pv.list))
                         : "—"}
                     </div>
+                    {pricesVisible &&
+                    pv?.loaded === true &&
+                    pv.list === null &&
+                    dealer ? (
+                      <QuickPriceButton
+                        slug={slug}
+                        productUuid={line.product_uuid}
+                        productName={line.name}
+                        currency={currency}
+                        buyer={{
+                          uuid: dealer.value,
+                          name: dealer.label,
+                          isDistributor: distributors.current.has(dealer.value),
+                        }}
+                      />
+                    ) : null}
                   </div>
                   <div className="space-y-1">
                     <Label htmlFor={`${id}-discount`} className="text-xs">

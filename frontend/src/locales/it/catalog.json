@@ -344,5 +344,15 @@
   "bundle.save": "Salva componenti",
   "bundle.saved": "Prodotto di gruppo salvato.",
   "bundle.failed": "Impossibile salvare il prodotto di gruppo.",
-  "bundle.invalid_quantity": "La quantità deve essere un numero intero da 1 a 10.000."
+  "bundle.invalid_quantity": "La quantità deve essere un numero intero da 1 a 10.000.",
+  "quick_price.button": "Imposta prezzo",
+  "quick_price.title": "Prezzo per {{product}}",
+  "quick_price.description_center": "Salvato nel tuo listino; usato in questo ordine e nei successivi.",
+  "quick_price.description_distributor": "Salvato come tuo prezzo di vendita ai rivenditori; usato negli ordini successivi.",
+  "quick_price.price": "Prezzo",
+  "quick_price.currency": "Valuta",
+  "quick_price.scope_buyer": "Solo per {{name}}",
+  "quick_price.scope_list": "Prezzo di listino generale (tutti gli acquirenti)",
+  "quick_price.save": "Salva",
+  "quick_price.saved": "Prezzo salvato."
 }

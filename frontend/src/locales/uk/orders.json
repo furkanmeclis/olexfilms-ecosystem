@@ -71,6 +71,7 @@
   "form.lines_title": "Позиції замовлення ({{count}})",
   "form.lines_empty": "Додайте хоча б один товар.",
   "form.price_preview": "Закупівельна ціна:",
+  "form.price_missing_hint": "Ваш постачальник ще не задав ціну для цього товару.",
   "form.price_snapshot": "Ціна за одиницю / сума позиції:",
   "form.price_on_save": "з'явиться після збереження",
   "form.quantity": "Кількість (шт.)",

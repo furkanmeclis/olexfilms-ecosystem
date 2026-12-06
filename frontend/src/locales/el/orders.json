@@ -71,6 +71,7 @@
   "form.lines_title": "Γραμμές παραγγελίας ({{count}})",
   "form.lines_empty": "Προσθέστε τουλάχιστον ένα προϊόν.",
   "form.price_preview": "Τιμή αγοράς:",
+  "form.price_missing_hint": "Ο προμηθευτής σας δεν έχει ορίσει ακόμη τιμή για αυτό το προϊόν.",
   "form.price_snapshot": "Τιμή μονάδας / σύνολο γραμμής:",
   "form.price_on_save": "εμφανίζεται μετά την αποθήκευση",
   "form.quantity": "Ποσότητα (τεμ.)",

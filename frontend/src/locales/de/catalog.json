@@ -344,5 +344,15 @@
   "bundle.save": "Komponenten speichern",
   "bundle.saved": "Set gespeichert.",
   "bundle.failed": "Das Set konnte nicht gespeichert werden.",
-  "bundle.invalid_quantity": "Die Menge muss eine ganze Zahl von 1 bis 10.000 sein."
+  "bundle.invalid_quantity": "Die Menge muss eine ganze Zahl von 1 bis 10.000 sein.",
+  "quick_price.button": "Preis festlegen",
+  "quick_price.title": "Preis für {{product}}",
+  "quick_price.description_center": "Wird in Ihrer Preisliste gespeichert und für diese und spätere Bestellungen verwendet.",
+  "quick_price.description_distributor": "Wird als Ihr Verkaufspreis an Ihre Händler gespeichert und für spätere Bestellungen verwendet.",
+  "quick_price.price": "Preis",
+  "quick_price.currency": "Währung",
+  "quick_price.scope_buyer": "Nur für {{name}}",
+  "quick_price.scope_list": "Allgemeiner Listenpreis (alle Käufer)",
+  "quick_price.save": "Speichern",
+  "quick_price.saved": "Preis gespeichert."
 }

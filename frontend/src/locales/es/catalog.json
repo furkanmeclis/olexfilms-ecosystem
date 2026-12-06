@@ -344,5 +344,15 @@
   "bundle.save": "Guardar componentes",
   "bundle.saved": "Producto agrupado guardado.",
   "bundle.failed": "No se pudo guardar el producto agrupado.",
-  "bundle.invalid_quantity": "La cantidad debe ser un número entero de 1 a 10.000."
+  "bundle.invalid_quantity": "La cantidad debe ser un número entero de 1 a 10.000.",
+  "quick_price.button": "Fijar precio",
+  "quick_price.title": "Precio de {{product}}",
+  "quick_price.description_center": "Se guarda en su lista de precios; se usa en este y los siguientes pedidos.",
+  "quick_price.description_distributor": "Se guarda como su precio de venta a sus distribuidores; se usa en los siguientes pedidos.",
+  "quick_price.price": "Precio",
+  "quick_price.currency": "Moneda",
+  "quick_price.scope_buyer": "Solo para {{name}}",
+  "quick_price.scope_list": "Precio de lista general (todos los compradores)",
+  "quick_price.save": "Guardar",
+  "quick_price.saved": "Precio guardado."
 }

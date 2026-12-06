@@ -71,6 +71,7 @@
   "form.lines_title": "ऑर्डर पंक्तियाँ ({{count}})",
   "form.lines_empty": "कम से कम एक उत्पाद जोड़ें।",
   "form.price_preview": "खरीद मूल्य:",
+  "form.price_missing_hint": "आपके आपूर्तिकर्ता ने इस उत्पाद का मूल्य अभी तय नहीं किया है।",
   "form.price_snapshot": "इकाई मूल्य / पंक्ति कुल:",
   "form.price_on_save": "सहेजने के बाद दिखाया जाएगा",
   "form.quantity": "मात्रा (नग)",

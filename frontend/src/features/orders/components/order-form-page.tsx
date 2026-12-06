@@ -66,7 +66,7 @@ import { usePermission } from "@/providers/permission-provider";
 
 /** Purchase price preview of a product from the pricing view (K8). */
 function LinePrice({ productUuid }: { productUuid: string }) {
-  const { format } = useLocale();
+  const { t, format } = useLocale();
   const price = useQuery({
     queryKey: orderKeys.price(productUuid),
     queryFn: () => pricingService.getProduct(productUuid),
@@ -74,7 +74,14 @@ function LinePrice({ productUuid }: { productUuid: string }) {
   });
   const rows = (price.data?.prices ?? []).filter((p) => p.purchase_price);
   if (rows.length === 0)
-    return <span className="text-muted-foreground">—</span>;
+    return (
+      <span
+        className="text-amber-700 dark:text-amber-400"
+        data-testid="line-price-missing"
+      >
+        {price.isLoading ? "—" : t("orders.form.price_missing_hint")}
+      </span>
+    );
   return (
     <span data-testid="line-price-preview">
       {rows

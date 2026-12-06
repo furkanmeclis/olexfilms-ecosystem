@@ -71,6 +71,7 @@
   "form.lines_title": "Sipariş kalemleri ({{count}})",
   "form.lines_empty": "En az bir ürün ekleyin.",
   "form.price_preview": "Alış fiyatı:",
+  "form.price_missing_hint": "Tedarikçiniz bu ürüne henüz fiyat girmedi.",
   "form.price_snapshot": "Birim fiyat / satır toplamı:",
   "form.price_on_save": "kaydedince gösterilir",
   "form.quantity": "Miktar (adet)",

@@ -344,5 +344,15 @@
   "bundle.save": "ذخیره اجزا",
   "bundle.saved": "محصول گروهی ذخیره شد.",
   "bundle.failed": "ذخیره محصول گروهی ممکن نشد.",
-  "bundle.invalid_quantity": "تعداد باید عدد صحیحی بین ۱ تا ۱۰٬۰۰۰ باشد."
+  "bundle.invalid_quantity": "تعداد باید عدد صحیحی بین ۱ تا ۱۰٬۰۰۰ باشد.",
+  "quick_price.button": "تعیین قیمت",
+  "quick_price.title": "قیمت برای {{product}}",
+  "quick_price.description_center": "در فهرست قیمت شما ذخیره می‌شود و در این سفارش و سفارش‌های بعدی به کار می‌رود.",
+  "quick_price.description_distributor": "به‌عنوان قیمت فروش شما به نمایندگان ذخیره می‌شود و در سفارش‌های بعدی به کار می‌رود.",
+  "quick_price.price": "قیمت",
+  "quick_price.currency": "واحد پول",
+  "quick_price.scope_buyer": "فقط برای {{name}}",
+  "quick_price.scope_list": "قیمت فهرست عمومی (همه خریداران)",
+  "quick_price.save": "ذخیره",
+  "quick_price.saved": "قیمت ذخیره شد."
 }

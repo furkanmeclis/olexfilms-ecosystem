@@ -71,6 +71,7 @@
   "form.lines_title": "Líneas del pedido ({{count}})",
   "form.lines_empty": "Añada al menos un producto.",
   "form.price_preview": "Precio de compra:",
+  "form.price_missing_hint": "Su proveedor aún no ha fijado un precio para este producto.",
   "form.price_snapshot": "Precio unitario / total de línea:",
   "form.price_on_save": "se muestra al guardar",
   "form.quantity": "Cantidad (uds.)",
