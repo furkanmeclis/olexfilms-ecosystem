@@ -6319,6 +6319,27 @@ paths:
           $ref: "#/components/responses/NotFound"
 
   /v1/tenant/members:
+    get:
+      tags: [Tenant]
+      operationId: listTenantMembers
+      summary: List the members of the active organization
+      description: >-
+        members.read. The staff of the active organization with the
+        membership kind (owner/staff) and the organization roles, oldest
+        first. Deleted users are left out.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvelopeTenantMemberList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
     post:
       tags: [Tenant]
       operationId: createTenantMember
@@ -41187,6 +41208,35 @@ components:
             Optional web sign-in password of a new account (TEC-1330): needs
             email and the password policy (8+ characters, upper, lower, digit).
             Ignored when the phone already belongs to a user.
+
+    TenantMemberListItem:
+      type: object
+      required: [uuid, name, surname, status, role, role_slugs, created_at]
+      properties:
+        uuid: { type: string, format: uuid }
+        email: { type: [string, "null"] }
+        name: { type: string }
+        surname: { type: string }
+        status: { type: string }
+        role: { type: string, enum: [owner, staff] }
+        role_slugs:
+          type: array
+          items: { type: string }
+        created_at: { type: string, format: date-time }
+    EnvelopeTenantMemberList:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+        data:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/TenantMemberListItem"
 
     TenantMemberCreateRequest:
       allOf:

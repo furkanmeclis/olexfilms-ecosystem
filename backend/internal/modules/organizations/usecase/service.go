@@ -872,6 +872,11 @@ func addMember(ctx context.Context, q *db.Queries, org db.Organization, userID i
 	return nil
 }
 
+// ListMembersByID lists the members of an organization by internal id.
+func (s *Service) ListMembersByID(ctx context.Context, orgID int64) ([]db.ListOrganizationMembersRow, error) {
+	return s.q.ListOrganizationMembers(ctx, orgID)
+}
+
 // ListMembers lists organization members.
 func (s *Service) ListMembers(ctx context.Context, orgUUID uuid.UUID) ([]db.ListOrganizationMembersRow, error) {
 	org, err := s.q.GetOrganizationByUUID(ctx, orgUUID)
