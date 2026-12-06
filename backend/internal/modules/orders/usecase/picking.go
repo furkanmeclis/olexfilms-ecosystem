@@ -37,10 +37,10 @@ import (
 )
 
 // suggestScanLimit bounds the serial candidates read for one line.
-const suggestScanLimit = 1000
+const suggestScanLimit = 10000
 
 // MaxApplySuggestions bounds the units of one apply request.
-const MaxApplySuggestions = 500
+const MaxApplySuggestions = 10000
 
 // SuggestionView is one proposed unit and the amount to assign from it.
 type SuggestionView struct {
