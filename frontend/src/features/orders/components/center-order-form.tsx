@@ -229,7 +229,9 @@ export function CenterOrderForm({
 
   // Labels of every dealer the search returned, to name the picked one.
   const names = useRef(new Map<string, string>());
-  const distributors = useRef(new Set<string>());
+  const [distributors, setDistributors] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const loadDealers = useCallback(
     async (q: string): Promise<ComboboxOption[]> => {
       const items = await qc.fetchQuery({
@@ -242,9 +244,12 @@ export function CenterOrderForm({
         o.type === "distributor"
           ? `${o.name} · ${t("orders.center_form.distributor_tag")}`
           : o.name;
-      for (const o of items) {
-        names.current.set(o.uuid, label(o));
-        if (o.type === "distributor") distributors.current.add(o.uuid);
+      for (const o of items) names.current.set(o.uuid, label(o));
+      const found = items.filter((o) => o.type === "distributor");
+      if (found.length > 0) {
+        setDistributors(
+          (prev) => new Set([...prev, ...found.map((o) => o.uuid)]),
+        );
       }
       return items.map((o) => ({ value: o.uuid, label: label(o) }));
     },
@@ -675,7 +680,7 @@ export function CenterOrderForm({
                         buyer={{
                           uuid: dealer.value,
                           name: dealer.label,
-                          isDistributor: distributors.current.has(dealer.value),
+                          isDistributor: distributors.has(dealer.value),
                         }}
                       />
                     ) : null}
