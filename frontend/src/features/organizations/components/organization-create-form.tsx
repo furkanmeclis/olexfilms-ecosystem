@@ -1,8 +1,14 @@
 "use client";
 
-import { Building2, MapPin, Map as MapIcon, UserRound } from "lucide-react";
-import { useMemo } from "react";
-import { useWatch } from "react-hook-form";
+import {
+  Building2,
+  MapPin,
+  Map as MapIcon,
+  UserRound,
+  UserRoundPlus,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import {
   AppCheckbox,
@@ -10,6 +16,7 @@ import {
   AppInput,
   AppSelect,
   AppTextarea,
+  type ComboboxOption,
   FormActions,
   FormLayout,
   FormSection,
@@ -19,6 +26,8 @@ import { Button } from "@/components/ui/button";
 import { permissions } from "@/config/permissions";
 import { AddressFields } from "@/features/geo";
 import { UserAsyncPicker } from "@/features/users/components/user-async-picker";
+import { UserQuickCreateDialog } from "@/features/users/components/user-quick-create-dialog";
+import { userFullName } from "@/features/users/lib/user-display";
 import {
   createOrganizationFormSchema,
   type CreateOrganizationFormValues,
@@ -156,11 +165,7 @@ export function OrganizationCreateForm({
           description={t("organizations.form.section_owner_desc")}
           columns={1}
         >
-          <UserAsyncPicker
-            name="owner_user_uuid"
-            label={t("organizations.fields.owner")}
-            description={t("organizations.fields.owner_hint")}
-          />
+          <OwnerField />
         </FormSection>
 
         <FormActions>
@@ -195,5 +200,60 @@ function WarehousePresetField() {
       description={t("organizations.fields.register_as_warehouse_hint")}
       className="sm:col-span-2"
     />
+  );
+}
+
+/** Owner picker; users with users.write can create the owner on the spot. */
+function OwnerField() {
+  const { t } = useLocale();
+  const { can } = usePermission();
+  const { setValue } = useFormContext();
+  const [open, setOpen] = useState(false);
+  const [created, setCreated] = useState<ComboboxOption[]>([]);
+  const canCreate = can(permissions.users.write);
+
+  return (
+    <div className="space-y-3">
+      <UserAsyncPicker
+        name="owner_user_uuid"
+        label={t("organizations.fields.owner")}
+        description={
+          canCreate
+            ? t("organizations.fields.owner_hint_create")
+            : t("organizations.fields.owner_hint")
+        }
+        extraOptions={created}
+      />
+      {canCreate ? (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setOpen(true)}
+          >
+            <UserRoundPlus className="size-4" />
+            {t("organizations.actions.create_owner")}
+          </Button>
+          <UserQuickCreateDialog
+            open={open}
+            onOpenChange={setOpen}
+            onCreated={(user) => {
+              setCreated((prev) => [
+                ...prev,
+                {
+                  value: user.uuid,
+                  label: `${userFullName(user)} · ${user.email}`,
+                },
+              ]);
+              setValue("owner_user_uuid", user.uuid, {
+                shouldDirty: true,
+                shouldValidate: true,
+              });
+            }}
+          />
+        </>
+      ) : null}
+    </div>
   );
 }

@@ -7,6 +7,8 @@
   "error_boundary": "加载用户时出现问题。",
   "create_title": "创建用户",
   "create_description": "添加新的平台用户。",
+  "quick_create.title": "创建新用户",
+  "quick_create.description": "用户将以启用状态创建并被选为所有者。",
   "edit_title": "编辑用户",
   "edit_description": "更新姓名、状态和已分配的角色。",
   "detail_title": "用户详情",

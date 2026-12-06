@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { AppCombobox, type ComboboxOption } from "@/components/forms";
 import { userFullName } from "@/features/users/lib/user-display";
@@ -13,6 +13,8 @@ type UserAsyncPickerProps = {
   description?: string;
   className?: string;
   disabled?: boolean;
+  /** Options known to the caller (e.g. a user it just created). */
+  extraOptions?: ComboboxOption[];
 };
 
 /**
@@ -25,6 +27,7 @@ export function UserAsyncPicker({
   description,
   className,
   disabled,
+  extraOptions,
 }: UserAsyncPickerProps) {
   const { t } = useLocale();
   const [optionCache, setOptionCache] = useState<ComboboxOption[]>([]);
@@ -44,6 +47,14 @@ export function UserAsyncPicker({
     return options;
   }, []);
 
+  const options = useMemo(
+    () =>
+      extraOptions?.length
+        ? mergeOptions(optionCache, extraOptions)
+        : optionCache,
+    [optionCache, extraOptions],
+  );
+
   return (
     <AppCombobox
       name={name}
@@ -52,7 +63,7 @@ export function UserAsyncPicker({
       className={className}
       disabled={disabled}
       loadOptions={loadOptions}
-      options={optionCache}
+      options={options}
       placeholder={t("users.picker.placeholder")}
       searchPlaceholder={t("users.picker.search")}
       emptyText={t("users.picker.empty")}

@@ -7,6 +7,8 @@
   "error_boundary": "Si è verificato un errore durante il caricamento degli utenti.",
   "create_title": "Crea utente",
   "create_description": "Aggiungi un nuovo utente della piattaforma.",
+  "quick_create.title": "Crea nuovo utente",
+  "quick_create.description": "L’utente viene creato attivo e selezionato come titolare.",
   "edit_title": "Modifica utente",
   "edit_description": "Aggiorna nome, stato e ruoli assegnati.",
   "detail_title": "Dettaglio utente",

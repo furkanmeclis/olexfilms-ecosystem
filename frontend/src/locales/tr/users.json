@@ -7,6 +7,8 @@
   "error_boundary": "Kullanıcılar sayfası yüklenirken bir hata oluştu.",
   "create_title": "Kullanıcı oluştur",
   "create_description": "Yeni platform kullanıcısı ekleyin.",
+  "quick_create.title": "Yeni kullanıcı oluştur",
+  "quick_create.description": "Kullanıcı etkin olarak oluşturulur ve sahip olarak seçilir.",
   "edit_title": "Kullanıcıyı düzenle",
   "edit_description": "Ad, durum ve atanmış rolleri güncelleyin.",
   "detail_title": "Kullanıcı detayı",

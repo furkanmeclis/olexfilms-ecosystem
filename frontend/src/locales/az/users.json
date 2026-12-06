@@ -7,6 +7,8 @@
   "error_boundary": "İstifadəçilər yüklənərkən xəta baş verdi.",
   "create_title": "İstifadəçi yarat",
   "create_description": "Yeni platforma istifadəçisi əlavə edin.",
+  "quick_create.title": "Yeni istifadəçi yarat",
+  "quick_create.description": "İstifadəçi aktiv yaradılır və sahib kimi seçilir.",
   "edit_title": "İstifadəçini redaktə et",
   "edit_description": "Adı, statusu və təyin olunmuş rolları yeniləyin.",
   "detail_title": "İstifadəçinin təfərrüatları",

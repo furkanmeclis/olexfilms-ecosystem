@@ -7,6 +7,8 @@
   "error_boundary": "Beim Laden der Benutzer ist ein Fehler aufgetreten.",
   "create_title": "Benutzer anlegen",
   "create_description": "Neuen Plattformbenutzer hinzufügen.",
+  "quick_create.title": "Neuen Benutzer anlegen",
+  "quick_create.description": "Der Benutzer wird aktiv angelegt und als Inhaber ausgewählt.",
   "edit_title": "Benutzer bearbeiten",
   "edit_description": "Name, Status und zugewiesene Rollen aktualisieren.",
   "detail_title": "Benutzerdetails",

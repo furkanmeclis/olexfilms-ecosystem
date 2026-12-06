@@ -7,6 +7,8 @@
   "error_boundary": "Something went wrong while loading users.",
   "create_title": "Create user",
   "create_description": "Add a new platform user.",
+  "quick_create.title": "Create new user",
+  "quick_create.description": "The user is created as active and selected as the owner.",
   "edit_title": "Edit user",
   "edit_description": "Update name, status, and assigned roles.",
   "detail_title": "User detail",
