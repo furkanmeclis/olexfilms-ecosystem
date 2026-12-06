@@ -3561,7 +3561,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List the members of the active organization
+         * @description members.read. The staff of the active organization with the membership kind (owner/staff) and the organization roles, oldest first. Deleted users are left out.
+         */
+        get: operations["listTenantMembers"];
         put?: never;
         /**
          * Add a staff member to the active organization (phone-first account)
@@ -21980,6 +21984,27 @@ export interface components {
              * @description Optional web sign-in password of a new account (TEC-1330): needs email and the password policy (8+ characters, upper, lower, digit). Ignored when the phone already belongs to a user.
              */
             password?: string;
+        };
+        TenantMemberListItem: {
+            /** Format: uuid */
+            uuid: string;
+            email?: string | null;
+            name: string;
+            surname: string;
+            status: string;
+            /** @enum {string} */
+            role: "owner" | "staff";
+            role_slugs: string[];
+            /** Format: date-time */
+            created_at: string;
+        };
+        EnvelopeTenantMemberList: {
+            /** @enum {boolean} */
+            success: true;
+            meta: components["schemas"]["ResponseMeta"];
+            data: {
+                items: components["schemas"]["TenantMemberListItem"][];
+            };
         };
         TenantMemberCreateRequest: components["schemas"]["TenantAccountInput"] & {
             /**
@@ -42525,6 +42550,28 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listTenantMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeTenantMemberList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     createTenantMember: {
