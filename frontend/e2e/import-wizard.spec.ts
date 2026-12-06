@@ -120,10 +120,6 @@ function asCenter(api: MockApi) {
 
 test.beforeEach(async ({ context, baseURL }) => {
   await signIn(context, baseURL ?? "");
-  // The revision-request widget (TEC-628) floats over the sheet footer.
-  await context.route("https://issue.technowide.tr/**", (route) =>
-    route.abort(),
-  );
 });
 
 test("import wizard: preview errors, confirm counts, result and undo", async ({
