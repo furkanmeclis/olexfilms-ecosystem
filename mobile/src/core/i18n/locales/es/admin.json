@@ -103,6 +103,7 @@
   "approvals.no_access_body": "Las solicitudes que requieren su decisión aparecen aquí.",
   "home.action.new_service": "Nuevo servicio",
   "home.action.measure": "Medición",
+  "home.action.scan": "Escanear",
   "orders.price_missing": "Sin precio",
   "orders.new": "Nuevo pedido",
   "orders.empty_body": "Elige productos del catálogo para hacer un pedido.",

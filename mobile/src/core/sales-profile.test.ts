@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { isSalesProfile, workplaceTabs } from './sales-profile.ts';
+import { isSalesProfile, scanInBar, workplaceTabs } from './sales-profile.ts';
 
 describe('isSalesProfile (TEC-1068)', () => {
   it('is a center account that orders for the dealer network', () => {
@@ -31,5 +31,14 @@ describe('workplaceTabs (TEC-1222)', () => {
   it('keeps the dealer bar: Measure for service writers, Stock otherwise', () => {
     assert.deepEqual(workplaceTabs({ sales: false, can: of(['services.write', 'stock.read']) }), { orders: false, measure: true, stock: false });
     assert.deepEqual(workplaceTabs({ sales: false, can: of(['stock.read']) }), { orders: false, measure: false, stock: true });
+  });
+});
+
+describe('scanInBar', () => {
+  it('keeps Scan in a bar with room', () => {
+    assert.equal(scanInBar(4), true);
+  });
+  it('moves Scan out when five other tabs fill the bar', () => {
+    assert.equal(scanInBar(5), false);
   });
 });

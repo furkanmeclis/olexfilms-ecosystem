@@ -26,6 +26,7 @@ import { Text } from '@/ui/text';
 
 import type { IconName } from '@/ui/icons';
 import { PullRefresh } from '@/ui/pull-refresh';
+import { useWorkplaceBar } from '@/features/shell/workplace-bar';
 
 function greetingKey(hour: number) {
   if (hour < 12) return 'home:greeting_morning';
@@ -43,10 +44,12 @@ type Action = { key: string; icon: IconName; href: Href; permission?: string | s
  * TEC-1016), where service intake comes first and the admin screens live in
  * the menu; a distributor opens it in the `admin` space with its own tabs.
  */
-function actionsFor(workplace: boolean, sales = false): Action[] {
+function actionsFor(workplace: boolean, sales = false, scanTab = true): Action[] {
   if (workplace) {
     // TEC-1068: sales staff have Orders in the tab bar; Measure is a tab for every service writer (TEC-1222).
+    // A full tab bar has no Scan tab; Scan then leads the shortcuts.
     return [
+      ...(scanTab ? [] : [{ key: 'scan', icon: 'scan', href: '/bayi/quick-scan' as Href } satisfies Action]),
       { key: 'new_service', icon: 'add', href: '/bayi/services/new' as Href, permission: 'services.write' },
       { key: 'measure', icon: 'gauge', href: '/bayi/measure' as Href, permission: 'services.write' },
       { key: 'approvals', icon: 'warrantyClaim', href: '/bayi/menu/approvals' as Href, permission: APPROVAL_PERMISSIONS },
@@ -78,7 +81,8 @@ export function AdminHomeScreen() {
   const moduleOn = useModuleFilter();
   // Orders waiting for the center's warehouse, as a badge on the Orders shortcut (TEC-1025).
   const pendingOrders = usePendingOrderCount(isCenterWorkplace(me) && perms.has('orders.read'));
-  const actions = actionsFor(isCenterWorkplace(me), isSalesWorkplace(me)).filter(
+  const bar = useWorkplaceBar();
+  const actions = actionsFor(isCenterWorkplace(me), isSalesWorkplace(me), bar.scan).filter(
     (a) => (!a.permission || me?.user.is_super_admin || [a.permission].flat().some((p) => perms.has(p))) && moduleOn(a.key),
   );
 

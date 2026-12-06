@@ -103,6 +103,7 @@
   "approvals.no_access_body": "Kararınızı bekleyen talepler burada görünür.",
   "home.action.new_service": "Yeni hizmet",
   "home.action.measure": "Ölçüm",
+  "home.action.scan": "Tara",
   "orders.price_missing": "Fiyat yok",
   "orders.new": "Yeni sipariş",
   "orders.empty_body": "Katalogdan ürün seçerek sipariş verin.",

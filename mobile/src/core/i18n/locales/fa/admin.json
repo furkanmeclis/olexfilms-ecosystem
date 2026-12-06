@@ -103,6 +103,7 @@
   "approvals.no_access_body": "درخواست‌هایی که به تصمیم شما نیاز دارند اینجا نمایش داده می‌شوند.",
   "home.action.new_service": "سرویس جدید",
   "home.action.measure": "اندازه‌گیری",
+  "home.action.scan": "اسکن",
   "orders.price_missing": "بدون قیمت",
   "orders.new": "سفارش جدید",
   "orders.empty_body": "برای ثبت سفارش، محصولات را از کاتالوگ انتخاب کنید.",

@@ -103,6 +103,7 @@
   "approvals.no_access_body": "Qərarınızı tələb edən sorğular burada görünəcək.",
   "home.action.new_service": "Yeni xidmət",
   "home.action.measure": "Ölçmə",
+  "home.action.scan": "Skan et",
   "orders.price_missing": "Qiymət yoxdur",
   "orders.new": "Yeni sifariş",
   "orders.empty_body": "Kataloqdan məhsul seçərək sifariş verin.",

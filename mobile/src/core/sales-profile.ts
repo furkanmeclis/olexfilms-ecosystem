@@ -34,3 +34,15 @@ export function workplaceTabs(input: {
     stock: !writes && input.can('stock.read'),
   };
 }
+
+/** Tabs a phone tab bar shows without an overflow ("More") entry. */
+export const MAX_BAR_TABS = 5;
+
+/**
+ * Scan keeps its tab while the bar fits; when the other visible tabs already
+ * fill it (center sales staff who also measure: Home, Orders, Services,
+ * Measure, Menu), Scan moves to a home-screen shortcut instead.
+ */
+export function scanInBar(otherTabs: number): boolean {
+  return otherTabs < MAX_BAR_TABS;
+}
