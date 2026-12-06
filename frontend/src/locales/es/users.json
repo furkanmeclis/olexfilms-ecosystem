@@ -7,6 +7,8 @@
   "error_boundary": "Se produjo un error al cargar los usuarios.",
   "create_title": "Crear usuario",
   "create_description": "Añada un nuevo usuario de la plataforma.",
+  "quick_create.title": "Crear nuevo usuario",
+  "quick_create.description": "El usuario se crea activo y se selecciona como propietario.",
   "edit_title": "Editar usuario",
   "edit_description": "Actualice el nombre, el estado y los roles asignados.",
   "detail_title": "Detalle del usuario",
