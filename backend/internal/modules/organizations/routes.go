@@ -112,6 +112,9 @@ func RegisterRoutes(
 	// Phone-first account opening: staff of the active organization
 	// (members.write) and a dealer with its owner under it
 	// (organizations.write; center or distributor).
+	// The team list of the active organization (members.read).
+	mux.Handle("GET /v1/tenant/members", middleware.Chain(http.HandlerFunc(h.TenantListMembers), authn, requireOrg,
+		require(rbac.PermMembersRead)))
 	mux.Handle("POST /v1/tenant/members", middleware.Chain(http.HandlerFunc(h.TenantCreateMember), authn, requireOrg,
 		require(rbac.PermMembersWrite)))
 	mux.Handle("POST /v1/tenant/dealers", middleware.Chain(http.HandlerFunc(h.TenantCreateDealer), authn, requireOrg,

@@ -32,6 +32,7 @@ import {
   Upload,
   UserPlus,
   Warehouse,
+  Users,
 } from "lucide-react";
 
 import { appleNavIcon } from "@/components/icons/apple-icon";
@@ -406,6 +407,13 @@ export function tenantSettingsNav(slug: string): NavCatalog {
         labelKey: "layout.settings_group_accounts",
         icon: UserPlus,
         items: [
+          {
+            id: "team",
+            titleKey: "layout.nav_team",
+            href: routes.tenant.settings.team(slug),
+            icon: Users,
+            permission: permissions.members.read,
+          },
           {
             id: "team-new",
             titleKey: "layout.nav_team_new",

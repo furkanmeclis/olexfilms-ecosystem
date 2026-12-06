@@ -40,6 +40,7 @@ export const routes = {
       root: (slug: string) => `/t/${slug}/settings`,
       exportDefaults: (slug: string) => `/t/${slug}/settings/export-defaults`,
       /** Phone-first account opening: staff and a dealer with its owner. */
+      team: (slug: string) => `/t/${slug}/settings/team`,
       teamNew: (slug: string) => `/t/${slug}/settings/team/new`,
       dealerNew: (slug: string) => `/t/${slug}/settings/dealers/new`,
       /** TEC-1062: the center's waiting pool of order recipients. */

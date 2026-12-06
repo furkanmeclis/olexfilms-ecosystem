@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
 	orgusecase "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/organizations/usecase"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/authctx"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/orgctx"
@@ -84,4 +85,19 @@ func (h *Handler) TenantCreateDealer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	response.JSON(w, r, http.StatusCreated, out)
+}
+
+// TenantListMembers (GET /v1/tenant/members): the members of the active
+// organization with their organization roles.
+func (h *Handler) TenantListMembers(w http.ResponseWriter, r *http.Request) {
+	scope := orgctx.MustScope(r.Context())
+	rows, err := h.svc.ListMembersByID(r.Context(), scope.InternalID)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if rows == nil {
+		rows = []db.ListOrganizationMembersRow{}
+	}
+	response.JSON(w, r, http.StatusOK, map[string]any{"items": rows})
 }
