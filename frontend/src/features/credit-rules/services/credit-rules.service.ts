@@ -1,4 +1,8 @@
 import type { ServerListQuery } from "@/components/entity";
+import {
+  catalogService,
+  type CatalogProduct,
+} from "@/features/catalog/services/catalog.service";
 import type { components } from "@/generated/api";
 import { platformRequest } from "@/lib/api/platform-request";
 
@@ -32,6 +36,30 @@ export type CreditRulePage = {
 };
 
 const enc = encodeURIComponent;
+const PRODUCT_PAGE = 100;
+
+/** `product_uuid` filter value of the system wide rules (product null). */
+export const ALL_PRODUCTS = "all";
+
+/**
+ * Every product of the brand, sorted by category then name. The pickers
+ * filter on the client: a first page of 20 by name (the old remote search)
+ * showed only the window films, and the server search ignores the
+ * category name.
+ */
+export async function allCatalogProducts(): Promise<CatalogProduct[]> {
+  const out: CatalogProduct[] = [];
+  for (let offset = 0; ; offset += PRODUCT_PAGE) {
+    const page = await catalogService.listProducts({
+      limit: PRODUCT_PAGE,
+      offset,
+      sort: "category",
+    });
+    out.push(...page.items);
+    if (page.items.length === 0 || out.length >= page.total) break;
+  }
+  return out;
+}
 const RULES = "/v1/credit-rules";
 
 /**
@@ -77,11 +105,24 @@ export const creditRulesService = {
   },
 };
 
+/** The system wide default rule (product null, scope default) or null. */
+export async function systemDefaultRule(): Promise<CreditRule | null> {
+  const page = await creditRulesService.list({
+    scope: "default",
+    product_uuid: ALL_PRODUCTS,
+    limit: 1,
+    offset: 0,
+  });
+  return page.items.find((r) => r.product === null) ?? null;
+}
+
 export const creditRulesKeys = {
   all: ["credit-rules"] as const,
   list: (params: ServerListQuery) => ["credit-rules", "list", params] as const,
   defaults: (productUuids: readonly string[]) =>
     ["credit-rules", "defaults", [...productUuids].sort()] as const,
+  system: ["credit-rules", "system"] as const,
+  products: ["credit-rules", "products"] as const,
   bodyTypes: ["credit-rules", "body-types"] as const,
   settings: ["credit-rules", "settings"] as const,
 };
