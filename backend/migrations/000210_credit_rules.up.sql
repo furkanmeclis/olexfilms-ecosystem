@@ -105,7 +105,7 @@ $$;
 CREATE TABLE credit_rules (
     id                  BIGSERIAL    PRIMARY KEY,
     uuid                UUID         NOT NULL DEFAULT gen_random_uuid(),
-    organization_id     BIGINT       NOT NULL REFERENCES organizations (id) ON DELETE RESTRICT,
+    organization_id     BIGINT       NOT NULL REFERENCES organizations (id) ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE,
     brand_id            BIGINT       NOT NULL REFERENCES brands (id) ON DELETE RESTRICT,
     product_id          BIGINT       NOT NULL,
     scope               VARCHAR(16)  NOT NULL,
@@ -119,7 +119,7 @@ CREATE TABLE credit_rules (
     CONSTRAINT uq_credit_rules_uuid UNIQUE (uuid),
     CONSTRAINT uq_credit_rules_id_org_brand UNIQUE (id, organization_id, brand_id),
     CONSTRAINT fk_credit_rules_product
-        FOREIGN KEY (product_id, brand_id) REFERENCES products (id, brand_id) ON DELETE CASCADE,
+        FOREIGN KEY (product_id, brand_id) REFERENCES products (id, brand_id) ON DELETE CASCADE DEFERRABLE INITIALLY IMMEDIATE,
     CONSTRAINT chk_credit_rules_scope CHECK (scope IN ('default', 'car_brand', 'body_type', 'car_model')),
     CONSTRAINT chk_credit_rules_target CHECK (
         (scope = 'default' AND car_brand_id IS NULL AND car_model_id IS NULL AND body_type IS NULL)
@@ -206,7 +206,7 @@ WHERE active AND body_type IS NOT NULL AND btrim(body_type) <> '';
 -- 4. Brand tolerance.
 CREATE TABLE credit_settings (
     id                  BIGSERIAL     PRIMARY KEY,
-    organization_id     BIGINT        NOT NULL REFERENCES organizations (id) ON DELETE RESTRICT,
+    organization_id     BIGINT        NOT NULL REFERENCES organizations (id) ON DELETE RESTRICT DEFERRABLE INITIALLY IMMEDIATE,
     brand_id            BIGINT        NOT NULL REFERENCES brands (id) ON DELETE RESTRICT,
     tolerance_pct       NUMERIC(5,2)  NOT NULL DEFAULT 0,
     extra_credits       NUMERIC(10,2) NOT NULL DEFAULT 0,
