@@ -3,6 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
 
 import { useCan } from '@/core/spaces';
@@ -10,12 +11,11 @@ import { ErrorState, ListSkeleton } from '@/features/admin/kit';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
 import { Screen } from '@/ui/screen';
-import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { eodKeys, saveWarehouseSettings, useWarehouseSettings } from './eod-api';
 import { alertError } from './format';
-import { Card, Field } from './parts';
+import { Note, Panel, StatTile } from './manage-ui';
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -74,42 +74,45 @@ export function WarehouseSettingsScreen() {
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : (
           <>
-            <Card>
-              <Field label={t('settings.timezone')} value={q.data.timezone} />
-              <Field label={t('settings.current')} value={q.data.eod_cutoff ?? t('settings.calendar_day')} />
-            </Card>
+            <View className="flex-row gap-2.5">
+              <StatTile icon="globe" label={t('settings.timezone')} value={q.data.timezone} />
+              <StatTile icon="clock" tint="highlight" label={t('settings.current')} value={q.data.eod_cutoff ?? t('settings.calendar_day')} />
+            </View>
             {write ? (
               <>
-                <Input
-                  label={t('settings.cutoff')}
-                  icon="clock"
-                  value={value}
-                  onChangeText={(s) => {
-                    setDraft(s);
-                    setError(undefined);
-                  }}
-                  placeholder={t('settings.cutoff_placeholder')}
-                  keyboardType="numbers-and-punctuation"
-                  maxLength={5}
-                  error={error}
-                  hint={t('settings.cutoff_hint')}
-                  returnKeyType="done"
-                  onSubmitEditing={submit}
-                />
-                <Button title={t('settings.save')} size="lg" loading={busy} onPress={submit} />
+                <Panel>
+                  <Input
+                    label={t('settings.cutoff')}
+                    icon="clock"
+                    value={value}
+                    onChangeText={(s) => {
+                      setDraft(s);
+                      setError(undefined);
+                    }}
+                    placeholder={t('settings.cutoff_placeholder')}
+                    keyboardType="numbers-and-punctuation"
+                    maxLength={5}
+                    error={error}
+                    hint={t('settings.cutoff_hint')}
+                    returnKeyType="done"
+                    onSubmitEditing={submit}
+                    className="min-h-14 rounded-[14px] bg-background text-center text-[26px] font-bold tabular-nums tracking-wider"
+                  />
+                </Panel>
+                <Button title={t('settings.save')} icon="check" size="lg" loading={busy} onPress={submit} />
                 {q.data.eod_cutoff ? (
                   <Button
                     title={t('settings.use_calendar_day')}
-                    variant="ghost"
+                    icon="calendar"
+                    variant="outline"
+                    size="lg"
                     disabled={busy}
                     onPress={() => void save(null)}
                   />
                 ) : null}
               </>
             ) : (
-              <Text variant="callout" tone="muted">
-                {t('settings.read_only')}
-              </Text>
+              <Note>{t('settings.read_only')}</Note>
             )}
           </>
         )}

@@ -2,17 +2,25 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
+import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
 import { Input } from '@/ui/input';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
 import { toast } from '@/ui/toast';
 
 import { alertError } from './format';
-import { Card, Chips, IconButton } from './parts';
+import { DangerIconButton, DashedAction, MetaChip, Note, Panel } from './manage-ui';
 import { allowedChildTypes, CODE_RE, type GenerateLevel, type LocationType, normalizeCode, setupApi } from './setup-api';
+
+/** Same tiles as the room tree. */
+const TYPE_ICON: Record<LocationType, IconName> = { aisle: 'network', shelf: 'hierarchy', bin: 'package' };
+const FIELD = 'min-h-11 rounded-[10px] bg-background text-[15px]';
+const NUM = 'min-h-11 rounded-[10px] bg-background px-2 text-center text-[15px] font-semibold';
 
 /** Same limits as the web wizard and the backend. */
 const GENERATE_MAX = 2000;
@@ -142,76 +150,151 @@ export function GenerateScreen() {
   return (
     <>
       <Stack.Screen options={{ title: p.pcode ? t('bulk.open_under', { code: p.pcode }) : t('bulk.title'), headerLargeTitle: false }} />
-      <Screen>
-        <Text variant="callout" tone="muted">
+      <Screen keyboardShouldPersistTaps="handled">
+        <Text variant="footnote" tone="muted" className="leading-[19px]">
           {t('bulk.description')}
         </Text>
         {levels.map((lv, i) => {
           const r = results[i];
+          const types = allowedChildTypes(i === 0 ? parentType : levels[i - 1].type);
           return (
-            <Card key={i} className="gap-3">
-              <View className="flex-row items-center justify-between">
-                <Text variant="headline">
+            <Panel key={i} className="gap-3 p-3.5">
+              <View className="flex-row items-center gap-2.5">
+                <View className="size-7 items-center justify-center rounded-full bg-primary">
+                  <Text variant="footnote" tone="onPrimary" className="font-extrabold">
+                    {String(i + 1)}
+                  </Text>
+                </View>
+                <Text variant="headline" className="flex-1 text-[16px] font-bold" numberOfLines={1}>
                   {t('bulk.level_title', { n: i + 1 })} · {t(`type.${lv.type}`)}
                 </Text>
                 {i === levels.length - 1 ? (
-                  <IconButton icon="delete" tone="destructive" label={t('bulk.remove_level')} onPress={() => setLevels((ls) => ls.slice(0, -1))} />
+                  <DangerIconButton size="sm" label={t('bulk.remove_level')} onPress={() => setLevels((ls) => ls.slice(0, -1))} />
                 ) : null}
               </View>
-              {allowedChildTypes(i === 0 ? parentType : levels[i - 1].type).length > 1 ? (
-                <Chips
-                  value={lv.type}
-                  onChange={(type) => setLevels((ls) => [...ls.slice(0, i), { ...ls[i], type }])}
-                  options={allowedChildTypes(i === 0 ? parentType : levels[i - 1].type).map((x) => ({ value: x, label: t(`type.${x}`) }))}
-                />
+              {types.length > 1 ? (
+                <View accessibilityRole="radiogroup" className="flex-row gap-1.5">
+                  {types.map((x) => {
+                    const on = x === lv.type;
+                    return (
+                      <Pressable
+                        key={x}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: on }}
+                        onPress={() => setLevels((ls) => [...ls.slice(0, i), { ...ls[i], type: x }])}
+                        className={cn(
+                          'min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-1 active:opacity-70',
+                          on ? 'border-[1.5px] border-primary bg-primary/10' : 'border border-border bg-muted',
+                        )}>
+                        <Icon name={TYPE_ICON[x]} tone={on ? 'primary' : 'secondary-foreground'} size={15} />
+                        <Text
+                          variant="footnote"
+                          numberOfLines={1}
+                          className={cn('text-[12px] font-bold', on ? 'text-primary' : 'text-secondary-foreground')}>
+                          {t(`type.${x}`)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               ) : null}
-              <Chips
-                value={lv.mode}
-                onChange={(mode) => update(i, { mode })}
-                options={[
-                  { value: 'range', label: t('bulk.mode.range') },
-                  { value: 'list', label: t('bulk.mode.list') },
-                ]}
-              />
+              <View accessibilityRole="tablist" className="flex-row rounded-xl bg-background p-[3px]">
+                {(['range', 'list'] as const).map((mode) => {
+                  const on = lv.mode === mode;
+                  return (
+                    <Pressable
+                      key={mode}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => update(i, { mode })}
+                      className={cn('min-h-[34px] flex-1 items-center justify-center rounded-[9px] px-2', on && 'bg-accent')}>
+                      <Text variant="footnote" numberOfLines={1} className={cn('text-[12px]', on ? 'font-bold text-primary' : 'font-semibold text-muted-foreground')}>
+                        {t(`bulk.mode.${mode}`)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
               {lv.mode === 'list' ? (
-                <Input label={t('bulk.codes')} placeholder={t('placeholder_bulk_codes')} hint={t('bulk.codes_hint')} value={lv.codes} onChangeText={(codes) => update(i, { codes })} autoCapitalize="characters" autoCorrect={false} />
+                <Input
+                  label={t('bulk.codes')}
+                  placeholder={t('placeholder_bulk_codes')}
+                  hint={t('bulk.codes_hint')}
+                  value={lv.codes}
+                  onChangeText={(codes) => update(i, { codes })}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  className={FIELD}
+                />
               ) : (
-                <>
-                  <Input label={t('bulk.prefix')} placeholder={t('placeholder_prefix')} hint={t('bulk.prefix_hint')} value={lv.prefix} onChangeText={(prefix) => update(i, { prefix })} autoCapitalize="characters" autoCorrect={false} />
-                  <View className="flex-row gap-2">
-                    <View className="flex-1">
-                      <Input label={t('bulk.from')} placeholder={t('placeholder_bulk_from')} value={lv.from} onChangeText={(from) => update(i, { from })} keyboardType="number-pad" />
+                <View className="gap-1.5">
+                  <View className="flex-row gap-1.5">
+                    <View className="flex-[1.2]">
+                      <Input label={t('bulk.prefix')} placeholder={t('placeholder_prefix')} value={lv.prefix} onChangeText={(prefix) => update(i, { prefix })} autoCapitalize="characters" autoCorrect={false} className={NUM} />
                     </View>
                     <View className="flex-1">
-                      <Input label={t('bulk.to')} placeholder={t('placeholder_bulk_to')} value={lv.to} onChangeText={(to) => update(i, { to })} keyboardType="number-pad" />
+                      <Input label={t('bulk.from')} placeholder={t('placeholder_bulk_from')} value={lv.from} onChangeText={(from) => update(i, { from })} keyboardType="number-pad" className={NUM} />
                     </View>
                     <View className="flex-1">
-                      <Input label={t('bulk.pad')} placeholder={t('placeholder_bulk_pad')} value={lv.pad} onChangeText={(pad) => update(i, { pad })} keyboardType="number-pad" />
+                      <Input label={t('bulk.to')} placeholder={t('placeholder_bulk_to')} value={lv.to} onChangeText={(to) => update(i, { to })} keyboardType="number-pad" className={NUM} />
+                    </View>
+                    <View className="flex-1">
+                      <Input label={t('bulk.pad')} placeholder={t('placeholder_bulk_pad')} value={lv.pad} onChangeText={(pad) => update(i, { pad })} keyboardType="number-pad" className={NUM} />
                     </View>
                   </View>
-                </>
+                  <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]">
+                    {t('bulk.prefix_hint')}
+                  </Text>
+                </View>
               )}
               {'error' in r ? (
-                <Text variant="footnote" tone="danger">
+                <Note icon="error" tone="danger">
                   {t(r.error, { code: r.code ?? '' })}
-                </Text>
+                </Note>
               ) : (
-                <Text variant="footnote" tone="muted" numberOfLines={1}>
-                  {r.codes.slice(0, 8).join(', ')}
-                  {r.codes.length > 8 ? ' …' : ''}
-                </Text>
+                <View className="flex-row flex-wrap gap-1">
+                  {(r.codes.length > 8 ? [...r.codes.slice(0, 8), '…'] : r.codes).map((c, k) => (
+                    <MetaChip key={`${c}-${k}`} label={c} className="px-[7px] py-0.5" />
+                  ))}
+                </View>
               )}
-            </Card>
+            </Panel>
           );
         })}
         {nextType ? (
-          <Button variant="outline" title={t('bulk.add_level', { type: t(`type.${nextType}`) })} onPress={() => setLevels((ls) => [...ls, newLevel(nextType)])} />
+          <DashedAction
+            icon="add"
+            label={t('bulk.add_level', { type: t(`type.${nextType}`) })}
+            onPress={() => setLevels((ls) => [...ls, newLevel(nextType)])}
+          />
         ) : null}
 
-        <Card>
-          <Field2 label={t('bulk.preview.total')} value={valid ? String(total) : '–'} />
-          {sample.length ? <Field2 label={t('bulk.preview.sample')} value={sample.join(', ')} /> : null}
-          <Text variant="footnote" tone="muted">
+        <View className="gap-2.5 rounded-[20px] border border-primary/30 bg-primary/10 p-4" style={{ borderCurve: 'continuous' }}>
+          <View className="flex-row items-end justify-between gap-3">
+            <Text variant="footnote" tone="muted" className="flex-1 text-[12px] font-semibold">
+              {t('bulk.preview.total')}
+            </Text>
+            <Text variant="title" tone="primary" className="text-[32px] font-extrabold leading-[34px] tabular-nums">
+              {valid ? String(total) : '–'}
+            </Text>
+          </View>
+          {sample.length ? (
+            <>
+              <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]">
+                {t('bulk.preview.sample')}
+              </Text>
+              <View className="flex-row flex-wrap gap-1">
+                {sample.map((c) => (
+                  <View key={c} className="rounded-md bg-background px-2 py-[3px]">
+                    <Text variant="footnote" className="text-[12px] leading-[16px]">
+                      {c}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : null}
+          <Text variant="footnote" tone="muted" className="text-[12px] leading-[17px]">
             {t('bulk.preview.existing_hint')}
           </Text>
           {total > GENERATE_MAX ? (
@@ -219,22 +302,16 @@ export function GenerateScreen() {
               {t('bulk.preview.too_many', { count: total, max: GENERATE_MAX })}
             </Text>
           ) : null}
-        </Card>
-        <Button size="lg" title={t('bulk.create', { count: valid ? total : 0 })} disabled={!valid || total === 0 || total > GENERATE_MAX} loading={busy} onPress={submit} />
+        </View>
+        <Button
+          size="lg"
+          icon="check"
+          title={t('bulk.create', { count: valid ? total : 0 })}
+          disabled={!valid || total === 0 || total > GENERATE_MAX}
+          loading={busy}
+          onPress={submit}
+        />
       </Screen>
     </>
-  );
-}
-
-function Field2({ label, value }: { label: string; value: string }) {
-  return (
-    <View className="gap-0.5 py-1">
-      <Text variant="footnote" tone="muted">
-        {label}
-      </Text>
-      <Text variant="callout" className="font-mono">
-        {value}
-      </Text>
-    </View>
   );
 }

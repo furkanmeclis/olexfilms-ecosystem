@@ -2,19 +2,32 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, type AlertButton, View } from 'react-native';
+import { Alert, type AlertButton, Pressable, Switch, View } from 'react-native';
 
 import { useCan } from '@/core/spaces';
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
-import { SectionHeader } from '@/ui/list';
+import { cn } from '@/ui/cn';
+import type { IconName } from '@/ui/icons';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { CodeNameSheet } from './code-name-sheet';
 import { alertError, confirmAction, go } from './format';
-import { Card, ErrorState, Field, ListSkeleton } from './parts';
+import {
+  DangerIconButton,
+  DashedAction,
+  DashedNote,
+  IconTile,
+  MetaChip,
+  Panel,
+  ReorderButtons,
+  SectionTitle,
+  type Tint,
+  TintBadge,
+} from './manage-ui';
+import { ErrorState, ListSkeleton } from './parts';
 import {
   allowedChildTypes,
   type LocationType,
@@ -25,9 +38,15 @@ import {
   useSetupRoom,
   type WarehouseLocation,
 } from './setup-api';
-import { OrderRow, ToggleRow } from './setup-screen';
 
 type Node = WarehouseLocation & { depth: number };
+
+/** Tile of each level of the tree: aisle blue, shelf violet, bin green. */
+const TYPE_LOOK: Record<LocationType, { icon: IconName; tint: Tint }> = {
+  aisle: { icon: 'network', tint: 'info' },
+  shelf: { icon: 'hierarchy', tint: 'highlight' },
+  bin: { icon: 'package', tint: 'primary' },
+};
 
 /** Flattens the room's locations into tree order (parents before children, siblings by sort order). */
 function flatten(items: WarehouseLocation[]): Node[] {
@@ -137,16 +156,45 @@ export function RoomScreen() {
             }}
           />
         }>
-        <Card>
-          <Field label={t('fields.code')} value={r.code} mono />
-          <Field label={t('fields.name')} value={r.name} />
+        <Panel>
+          <View className="flex-row items-center gap-3">
+            <IconTile icon="spaces" size="xl" tint={r.active ? 'primary' : 'muted'} />
+            <View className="flex-1 gap-1">
+              <Text variant="headline" className="text-[19px] font-bold leading-[24px]" numberOfLines={2} selectable>
+                {r.name || r.code}
+              </Text>
+              <MetaChip label={r.code} mono className="py-px" />
+            </View>
+            {write ? (
+              <View className={cn('flex-row items-center gap-1.5 rounded-full py-1 pe-1 ps-2.5', r.active ? 'bg-success/15' : 'bg-muted')}>
+                <Text variant="footnote" className={cn('text-[12px] font-bold', r.active ? 'text-success' : 'text-muted-foreground')}>
+                  {r.active ? t('fields.active') : t('m.inactive')}
+                </Text>
+                <Switch
+                  accessibilityLabel={t('fields.active')}
+                  value={r.active}
+                  onValueChange={(b) =>
+                    void act(async () => qc.setQueryData(sk.room(uuid), await setupApi.updateRoom(uuid, { active: b })))
+                  }
+                  style={{ transform: [{ scale: 0.8 }] }}
+                />
+              </View>
+            ) : !r.active ? (
+              <TintBadge tint="muted" label={t('m.inactive')} />
+            ) : null}
+          </View>
           {write ? (
-            <View className="flex-row gap-2 pt-2">
-              <Button className="flex-1" variant="secondary" title={t('form.edit_room')} onPress={() => setSheet({ kind: 'room' })} />
+            <View className="flex-row gap-2">
               <Button
-                className="flex-1"
-                variant="outline"
-                title={t('delete.confirm')}
+                className="flex-1 rounded-xl border border-border bg-muted"
+                variant="secondary"
+                icon="edit"
+                title={t('form.edit_room')}
+                onPress={() => setSheet({ kind: 'room' })}
+              />
+              <DangerIconButton
+                size="lg"
+                label={t('delete.confirm')}
                 onPress={() =>
                   confirmAction({
                     title: t('delete.title', { code: r.code }),
@@ -163,34 +211,26 @@ export function RoomScreen() {
               />
             </View>
           ) : null}
-        </Card>
-        {write ? (
-          <ToggleRow
-            label={t('fields.active')}
-            value={r.active}
-            onChange={(b) =>
-              void act(async () => qc.setQueryData(sk.room(uuid), await setupApi.updateRoom(uuid, { active: b })))
-            }
-          />
-        ) : null}
+        </Panel>
 
-        <SectionHeader title={t('locations.tree')} />
+        <SectionTitle title={t('locations.tree')} />
         {write ? (
-          <View className="flex-row gap-2">
-            <Button
-              className="flex-1"
-              variant="secondary"
-              icon={<Icon name="add" tone="primary" size={18} />}
-              title={t('locations.new_root')}
+          <View className="flex-row gap-2.5">
+            <DashedAction
+              className="flex-1 px-2"
+              icon="add"
+              label={t('locations.new_root')}
               onPress={() => setSheet({ kind: 'new', parent: null, types: allowedChildTypes(null) })}
             />
-            <Button
-              className="flex-1"
-              variant="secondary"
-              icon={<Icon name="hierarchy" tone="primary" size={18} />}
-              title={t('bulk.open')}
+            <Pressable
+              accessibilityRole="button"
               onPress={() => go(`/depo/setup/generate?room=${uuid}`)}
-            />
+              className="min-h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-[14px] border border-border bg-card px-2 active:opacity-70">
+              <Icon name="hierarchy" tone="foreground" size={17} />
+              <Text variant="callout" className="font-bold" numberOfLines={1}>
+                {t('bulk.open')}
+              </Text>
+            </Pressable>
           </View>
         ) : null}
         {locs.isLoading ? (
@@ -198,22 +238,41 @@ export function RoomScreen() {
         ) : locs.error && !locs.data ? (
           <ErrorState error={locs.error} onRetry={() => void locs.refetch()} />
         ) : nodes.length === 0 ? (
-          <Text variant="callout" tone="muted" className="px-4">
-            {t('locations.no_locations')}
-          </Text>
+          <DashedNote icon="location">{t('locations.no_locations')}</DashedNote>
         ) : (
-          <View className="gap-1.5">
-            {nodes.map((n) => (
-              <OrderRow
-                key={n.uuid}
-                title={n.full_code}
-                subtitle={[t(`type.${n.type}`), n.name && n.name !== n.code ? n.name : null].filter(Boolean).join(' · ')}
-                inactive={!n.active}
-                indent={Math.min(n.depth, 3)}
-                canEdit={false}
-                onPress={() => menu(n)}
-              />
-            ))}
+          <View className="rounded-[20px] border border-border bg-card py-1.5" style={{ borderCurve: 'continuous' }}>
+            {nodes.map((n) => {
+              const type = TYPE_LOOK[n.type];
+              const reorder = (dir: -1 | 1) => {
+                const o = moved(siblings(n), n.uuid, dir);
+                if (o) void act(() => setupApi.reorderLocations(o));
+              };
+              return (
+                <View key={n.uuid} className={cn('flex-row items-center gap-2.5 py-2 pe-2 ps-3', !n.active && 'opacity-65')}>
+                  {n.depth > 0 ? <View style={{ width: Math.min(n.depth, 3) * 18 }} /> : null}
+                  <IconTile icon={type.icon} tint={n.active ? type.tint : 'muted'} size="sm" />
+                  <Pressable accessibilityRole="button" onPress={() => menu(n)} className="flex-1 gap-px active:opacity-70">
+                    <View className="flex-row items-center gap-2">
+                      <Text variant="footnote" className="shrink text-[14px] font-semibold leading-[19px]" numberOfLines={1}>
+                        {n.full_code}
+                      </Text>
+                      {!n.active ? <TintBadge tint="muted" label={t('m.inactive')} /> : null}
+                    </View>
+                    <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
+                      {[t(`type.${n.type}`), n.name && n.name !== n.code ? n.name : null].filter(Boolean).join(' · ')}
+                    </Text>
+                  </Pressable>
+                  {write ? (
+                    <ReorderButtons
+                      upLabel={t('m.move_up')}
+                      downLabel={t('m.move_down')}
+                      onUp={() => reorder(-1)}
+                      onDown={() => reorder(1)}
+                    />
+                  ) : null}
+                </View>
+              );
+            })}
           </View>
         )}
       </Screen>

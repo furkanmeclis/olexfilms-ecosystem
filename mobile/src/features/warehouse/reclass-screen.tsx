@@ -3,24 +3,34 @@ import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, View } from 'react-native';
 
 import { useSession } from '@/core/auth/session';
 import { useCan } from '@/core/spaces';
-import { CardRow, Chips, ErrorState, ListSkeleton, PagedList, useChildHref, useDebounced, useFormat } from '@/features/admin/kit';
+import { Chips, ErrorState, ListSkeleton, PagedList, useChildHref, useDebounced, useFormat } from '@/features/admin/kit';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
 import { Input } from '@/ui/input';
-import { SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
-import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { resolveScan, type ScanResult } from './api';
 import { ContinuousScanner, type ScanOutcome } from './continuous-scanner';
 import { alertError, confirmAction, isCode, whError } from './format';
-import { Card, Field } from './parts';
+import {
+  DangerOutlineButton,
+  DashedAction,
+  IconTile,
+  MetaChip,
+  Note,
+  Panel,
+  SectionTitle,
+  type Tint,
+  TintBadge,
+} from './manage-ui';
 import {
   createReclassification,
   decideReclassification,
@@ -33,6 +43,94 @@ import {
 } from './reclass-api';
 import { type Product, ProductPicker } from './reserve-sheet';
 import { StepUpCard } from './step-up-card';
+
+type ReclassStatus = Parameters<typeof reclassTone>[0];
+
+const STATUS_LOOK: Record<ReclassStatus, { tint: Tint; icon: IconName }> = {
+  pending: { tint: 'warning', icon: 'clock' },
+  approved: { tint: 'success', icon: 'success' },
+  rejected: { tint: 'destructive', icon: 'error' },
+  cancelled: { tint: 'muted', icon: 'blocked' },
+};
+
+function StatusBadge({ status }: { status: ReclassStatus }) {
+  const { t } = useTranslation('warehouse');
+  return <TintBadge tint={STATUS_LOOK[status].tint} icon={STATUS_LOOK[status].icon} label={t(`reclass.status.${status}`)} />;
+}
+
+/** Old product struck through, arrow, new product highlighted. */
+function ProductSwap({ from, to }: { from: string; to: string }) {
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <View className="flex-1 rounded-[10px] bg-muted px-2.5 py-2">
+        <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px] line-through" numberOfLines={2}>
+          {from}
+        </Text>
+      </View>
+      <Icon name="forward" tone="primary" size={16} />
+      <View className="flex-1 rounded-[10px] bg-primary/10 px-2.5 py-2">
+        <Text variant="footnote" className="text-[12px] font-semibold leading-[16px]" numberOfLines={2}>
+          {to}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function HistoryRow({ label, name, at, note }: { label: string; name?: string | null; at: string; note?: string }) {
+  return (
+    <View className="flex-row gap-3 rounded-2xl border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
+      <View className="size-8 items-center justify-center rounded-full bg-accent">
+        <Icon name="customer" tone="primary" size={15} />
+      </View>
+      <View className="flex-1 gap-0.5">
+        <Text variant="footnote" tone="muted" className="text-[12px]">
+          {label}
+        </Text>
+        <Text variant="callout" className="font-semibold">
+          {name ?? '–'}
+        </Text>
+        <Text variant="footnote" tone="muted" className="text-[12px]">
+          {at}
+        </Text>
+        {note ? (
+          <Text variant="footnote" className="pt-1 text-secondary-foreground">
+            {note}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function StepLabel({ n, label, active }: { n: number; label: string; active?: boolean }) {
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <View className={cn('size-5 items-center justify-center rounded-full', active ? 'bg-primary' : 'bg-accent')}>
+        <Text variant="footnote" className={cn('text-[11px] font-bold leading-[13px]', active ? 'text-primary-foreground' : 'text-primary')}>
+          {String(n)}
+        </Text>
+      </View>
+      <Text variant="caption" className={cn('text-[12px] font-bold leading-[16px]', active ? 'text-primary' : 'text-muted-foreground')}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+function ChangeButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      hitSlop={8}
+      onPress={onPress}
+      className="rounded-full border border-border px-2.5 py-1 active:opacity-70">
+      <Text variant="footnote" tone="primary" className="font-semibold">
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
 
 /** Reclassification requests: the barcode stays, the unit moves to another product once a center approves. */
 export function ReclassListScreen() {
@@ -64,8 +162,8 @@ export function ReclassListScreen() {
                   accessibilityLabel={t('reclass.new')}
                   hitSlop={8}
                   onPress={() => router.push(href('new'))}
-                  className="size-8 items-center justify-center">
-                  <Icon name="add" tone="primary" />
+                  className="size-8 items-center justify-center rounded-full bg-primary active:opacity-80">
+                  <Icon name="add" tone="primary-foreground" size={18} weight="semibold" />
                 </Pressable>
               )
             : undefined,
@@ -87,13 +185,36 @@ export function ReclassListScreen() {
           body: query ? undefined : t('reclass.empty_description'),
         }}
         renderItem={({ item }) => (
-          <CardRow
-            title={item.unit.barcode}
-            subtitle={`${item.from_product.name} → ${item.to_product.name}`}
-            meta={`${item.organization.name} · ${f.date(item.created_at)}`}
-            trailing={<StatusPill label={t(`reclass.status.${item.status}`)} tone={reclassTone(item.status)} />}
+          <Pressable
+            accessibilityRole="button"
             onPress={() => router.push(href(item.uuid))}
-          />
+            className="mx-4 gap-3 rounded-[18px] border border-border bg-card p-3.5 active:opacity-80"
+            style={{ borderCurve: 'continuous' }}>
+            <View className="flex-row items-center gap-2.5">
+              <View className="size-10 items-center justify-center rounded-xl bg-accent">
+                <Icon name="barcode" tone="primary" size={18} />
+              </View>
+              <Text variant="callout" className="flex-1 font-mono text-[16px] font-semibold" numberOfLines={1}>
+                {item.unit.barcode}
+              </Text>
+              <StatusBadge status={item.status} />
+            </View>
+            <ProductSwap from={item.from_product.name} to={item.to_product.name} />
+            <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+              <View className="flex-row items-center gap-1">
+                <Icon name="building" tone="muted-foreground" size={12} />
+                <Text variant="footnote" tone="muted" className="text-[12px]" numberOfLines={1}>
+                  {item.organization.name}
+                </Text>
+              </View>
+              <View className="flex-row items-center gap-1">
+                <Icon name="calendar" tone="muted-foreground" size={12} />
+                <Text variant="footnote" tone="muted" className="text-[12px]">
+                  {f.date(item.created_at)}
+                </Text>
+              </View>
+            </View>
+          </Pressable>
         )}
       />
     </>
@@ -164,72 +285,103 @@ export function ReclassDetailScreen() {
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : (
           <>
-            <Card>
-              <View className="flex-row items-center justify-between gap-2">
-                <Text variant="headline" className="font-mono" selectable>
-                  {r.unit.barcode}
-                </Text>
-                <StatusPill label={t(`reclass.status.${r.status}`)} tone={reclassTone(r.status)} />
+            <Panel>
+              <View className="flex-row items-center gap-3">
+                <IconTile icon="barcode" tint={STATUS_LOOK[r.status].tint} size="xl" />
+                <View className="flex-1 gap-1">
+                  <Text variant="headline" className="font-mono text-[18px]" selectable numberOfLines={1}>
+                    {r.unit.barcode}
+                  </Text>
+                  <StatusBadge status={r.status} />
+                </View>
               </View>
-              <Field label={t('reclass.from')} value={`${r.from_product.name} · ${r.from_product.sku}`} />
-              <Field label={t('reclass.to')} value={`${r.to_product.name} · ${r.to_product.sku}`} />
-              <Field label={t('reclass.organization')} value={r.organization.name} />
-            </Card>
+              <View className="gap-1.5">
+                <View className="gap-0.5 rounded-xl bg-muted px-3 py-2.5">
+                  <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]">
+                    {t('reclass.from')}
+                  </Text>
+                  <Text variant="footnote" selectable className="text-[14px] leading-[19px] text-secondary-foreground line-through">
+                    {`${r.from_product.name} · ${r.from_product.sku}`}
+                  </Text>
+                </View>
+                <View className="items-center">
+                  <Icon name="chevronDown" tone="primary" size={16} />
+                </View>
+                <View className="gap-0.5 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2.5">
+                  <Text variant="footnote" tone="primary" className="text-[11px] leading-[14px]">
+                    {t('reclass.to')}
+                  </Text>
+                  <Text variant="footnote" selectable className="text-[14px] font-semibold leading-[19px]">
+                    {`${r.to_product.name} · ${r.to_product.sku}`}
+                  </Text>
+                </View>
+              </View>
+              <MetaChip icon="building" label={`${t('reclass.organization')} · ${r.organization.name}`} />
+            </Panel>
 
-            <SectionHeader title={t('reclass.reason')} />
-            <Card>
-              <Text variant="callout" selectable>
+            <SectionTitle title={t('reclass.reason')} />
+            <View className="rounded-2xl border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
+              <Text variant="callout" selectable className="leading-[21px]">
                 {r.reason}
               </Text>
-            </Card>
+            </View>
 
-            <SectionHeader title={t('reclass.history')} />
-            <Card>
-              <Field label={t('reclass.requested_by')} value={`${r.requested_by?.name ?? '–'} · ${f.dateTime(r.created_at)}`} />
+            <SectionTitle title={t('reclass.history')} />
+            <View className="gap-2">
+              <HistoryRow label={t('reclass.requested_by')} name={r.requested_by?.name} at={f.dateTime(r.created_at)} />
               {r.decided_at ? (
-                <Field label={t('reclass.decided_by')} value={`${r.decided_by?.name ?? '–'} · ${f.dateTime(r.decided_at)}`} />
+                <HistoryRow
+                  label={t('reclass.decided_by')}
+                  name={r.decided_by?.name}
+                  at={f.dateTime(r.decided_at)}
+                  note={r.decision_note ? `${t('reclass.decision_note')}: ${r.decision_note}` : undefined}
+                />
+              ) : r.decision_note ? (
+                <Note>{`${t('reclass.decision_note')}: ${r.decision_note}`}</Note>
               ) : null}
-              <Field label={t('reclass.decision_note')} value={r.decision_note} />
-            </Card>
+            </View>
 
             {pending && decide && !own ? (
-              <View className="gap-2.5">
+              <View className="mt-1.5 gap-2.5">
                 {stepUp ? (
                   <StepUpCard
                     action={t('reclass.step_up_approve')}
                     onVerified={() => run('approve')}
                     onCancel={() => setStepUp(false)}
                   />
-                ) : (
-                  <Button
-                    title={t('reclass.approve')}
-                    loading={busy === 'approve'}
+                ) : null}
+                <View className="flex-row gap-2.5">
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: !!busy, busy: busy === 'reject' }}
                     disabled={!!busy}
-                    onPress={() => ask('approve')}
-                  />
-                )}
-                <Button
-                  title={t('reclass.reject')}
-                  variant="outline"
-                  loading={busy === 'reject'}
-                  disabled={!!busy}
-                  onPress={() => ask('reject')}
-                />
+                    onPress={() => ask('reject')}
+                    className={cn(
+                      'min-h-[52px] flex-1 flex-row items-center justify-center gap-2 rounded-[14px] border border-destructive/35 bg-destructive/10 px-3 active:opacity-70',
+                      busy && 'opacity-60',
+                    )}>
+                    {busy === 'reject' ? <ActivityIndicator size="small" /> : <Icon name="close" tone="destructive" size={18} />}
+                    <Text variant="callout" tone="danger" className="text-[16px] font-bold">
+                      {t('reclass.reject')}
+                    </Text>
+                  </Pressable>
+                  {stepUp ? null : (
+                    <Button
+                      title={t('reclass.approve')}
+                      icon="check"
+                      size="lg"
+                      className="flex-1 rounded-[14px] px-3"
+                      loading={busy === 'approve'}
+                      disabled={!!busy}
+                      onPress={() => ask('approve')}
+                    />
+                  )}
+                </View>
               </View>
             ) : null}
-            {pending && decide && own ? (
-              <Text variant="footnote" tone="muted">
-                {t('reclass.self_approval_hint')}
-              </Text>
-            ) : null}
+            {pending && decide && own ? <Note>{t('reclass.self_approval_hint')}</Note> : null}
             {pending && write ? (
-              <Button
-                title={t('reclass.cancel')}
-                variant="ghost"
-                loading={busy === 'cancel'}
-                disabled={!!busy}
-                onPress={() => ask('cancel')}
-              />
+              <DangerOutlineButton title={t('reclass.cancel')} loading={busy === 'cancel'} disabled={!!busy} onPress={() => ask('cancel')} />
             ) : null}
           </>
         )}
@@ -292,68 +444,81 @@ export function ReclassNewScreen() {
     <>
       <Stack.Screen options={{ title: t('reclass.new'), headerLargeTitle: false }} />
       <Screen keyboardShouldPersistTaps="handled">
-        <Text variant="callout" tone="muted">
-          {t('reclass.new_description')}
-        </Text>
+        <Note>{t('reclass.new_description')}</Note>
 
-        <SectionHeader title={t('reclass.unit')} />
-        {unit ? (
-          <Card>
+        <View>
+          <View className="gap-2.5 rounded-[18px] border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
             <View className="flex-row items-center justify-between gap-2">
-              <Text variant="headline" className="font-mono">
-                {unit.barcode}
-              </Text>
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setUnit(null)}>
-                <Text variant="callout" tone="primary">
-                  {t('reclass.change')}
-                </Text>
-              </Pressable>
+              <StepLabel n={1} label={t('reclass.unit')} />
+              {unit ? <ChangeButton label={t('reclass.change')} onPress={() => setUnit(null)} /> : null}
             </View>
-            {unit.product ? <Field label={t('reclass.from')} value={`${unit.product.name} · ${unit.product.sku}`} /> : null}
-          </Card>
-        ) : (
-          <View className="gap-2.5">
-            <Button title={t('reclass.scan_unit')} icon="scan" variant="secondary" onPress={() => setScanning(true)} />
-            <Input
-              label={t('reclass.barcode')}
-              icon="barcode"
-              value={manual}
-              onChangeText={setManual}
-              placeholder={t('reclass.barcode_placeholder')}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              error={errors.unit}
-            />
-          </View>
-        )}
-
-        <SectionHeader title={t('reclass.to')} />
-        {product ? (
-          <Card>
-            <View className="flex-row items-center justify-between gap-2">
-              <View className="flex-1 gap-0.5">
-                <Text variant="headline">{product.name}</Text>
-                <Text variant="footnote" tone="muted" className="font-mono">
-                  {product.sku}
-                </Text>
+            {unit ? (
+              <View className="flex-row items-center gap-3">
+                <IconTile icon="barcode" tint="muted" size="lg" />
+                <View className="flex-1 gap-0.5">
+                  <Text variant="headline" className="font-mono" selectable numberOfLines={1}>
+                    {unit.barcode}
+                  </Text>
+                  {unit.product ? (
+                    <Text variant="footnote" tone="muted" className="text-[12px]" numberOfLines={2}>
+                      {`${t('reclass.from')} · ${unit.product.name} · ${unit.product.sku}`}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setProduct(null)}>
-                <Text variant="callout" tone="primary">
-                  {t('reclass.change')}
-                </Text>
-              </Pressable>
+            ) : (
+              <>
+                <DashedAction icon="scan" label={t('reclass.scan_unit')} onPress={() => setScanning(true)} />
+                <Input
+                  label={t('reclass.barcode')}
+                  icon="barcode"
+                  value={manual}
+                  onChangeText={setManual}
+                  placeholder={t('reclass.barcode_placeholder')}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  error={errors.unit}
+                  className="min-h-12 rounded-xl bg-background text-[16px]"
+                />
+              </>
+            )}
+          </View>
+          <View className="z-10 -my-[18px] items-center" pointerEvents="none">
+            <View className="size-9 items-center justify-center rounded-full border-4 border-background bg-primary">
+              <Icon name="chevronDown" tone="primary-foreground" size={16} weight="semibold" />
             </View>
-          </Card>
-        ) : (
-          <>
-            <ProductPicker onPick={(p) => setProduct(p)} />
-            {errors.product ? (
-              <Text variant="footnote" tone="danger">
-                {errors.product}
-              </Text>
-            ) : null}
-          </>
-        )}
+          </View>
+          <View
+            className={cn('gap-2.5 rounded-[18px] p-3.5', product ? 'border-[1.5px] border-primary bg-primary/10' : 'border border-border bg-card')}
+            style={{ borderCurve: 'continuous' }}>
+            <View className="flex-row items-center justify-between gap-2">
+              <StepLabel n={2} label={t('reclass.to')} active={!!product} />
+              {product ? <ChangeButton label={t('reclass.change')} onPress={() => setProduct(null)} /> : null}
+            </View>
+            {product ? (
+              <View className="flex-row items-center gap-3">
+                <IconTile icon="package" size="lg" />
+                <View className="flex-1 gap-0.5">
+                  <Text variant="headline" className="font-bold" numberOfLines={2}>
+                    {product.name}
+                  </Text>
+                  <Text variant="footnote" tone="muted" className="font-mono text-[12px]">
+                    {product.sku}
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              <>
+                <ProductPicker onPick={(p) => setProduct(p)} />
+                {errors.product ? (
+                  <Text variant="footnote" tone="danger">
+                    {errors.product}
+                  </Text>
+                ) : null}
+              </>
+            )}
+          </View>
+        </View>
 
         <Input
           label={t('reclass.reason')}
@@ -364,8 +529,9 @@ export function ReclassNewScreen() {
           multiline
           maxLength={500}
           error={errors.reason}
+          className="min-h-24 rounded-2xl py-3.5 text-[16px]"
         />
-        <Button title={t('reclass.submit')} size="lg" loading={busy} onPress={() => void submit()} />
+        <Button title={t('reclass.submit')} icon="send" size="lg" loading={busy} onPress={() => void submit()} />
       </Screen>
       <ContinuousScanner
         visible={scanning}
