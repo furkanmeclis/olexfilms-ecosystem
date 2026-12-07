@@ -18,8 +18,8 @@ WHERE brand_id = $1 AND product_id = $2
 `
 
 type CountCreditRulesByProductParams struct {
-	BrandID   int64 `json:"brand_id"`
-	ProductID int64 `json:"product_id"`
+	BrandID   int64       `json:"brand_id"`
+	ProductID pgtype.Int8 `json:"product_id"`
 }
 
 func (q *Queries) CountCreditRulesByProduct(ctx context.Context, arg CountCreditRulesByProductParams) (int64, error) {
@@ -44,7 +44,7 @@ RETURNING id, uuid, organization_id, brand_id, product_id, scope, car_brand_id, 
 type CreateCreditRuleParams struct {
 	OrganizationID int64       `json:"organization_id"`
 	BrandID        int64       `json:"brand_id"`
-	ProductID      int64       `json:"product_id"`
+	ProductID      pgtype.Int8 `json:"product_id"`
 	Scope          string      `json:"scope"`
 	CarBrandID     pgtype.Int8 `json:"car_brand_id"`
 	CarModelID     pgtype.Int8 `json:"car_model_id"`
@@ -110,7 +110,8 @@ func (q *Queries) DeleteCreditRuleParts(ctx context.Context, creditRuleID int64)
 
 const findCreditRule = `-- name: FindCreditRule :one
 SELECT id, uuid, organization_id, brand_id, product_id, scope, car_brand_id, car_model_id, body_type, created_by_user_id, updated_by_user_id, created_at, updated_at FROM credit_rules
-WHERE brand_id = $1 AND product_id = $2 AND scope = $3
+WHERE brand_id = $1 AND product_id IS NOT DISTINCT FROM $2::bigint
+  AND scope = $3
   AND car_brand_id IS NOT DISTINCT FROM $4::bigint
   AND car_model_id IS NOT DISTINCT FROM $5::bigint
   AND lower(body_type) IS NOT DISTINCT FROM lower($6::text)
@@ -119,14 +120,15 @@ FOR UPDATE
 
 type FindCreditRuleParams struct {
 	BrandID    int64       `json:"brand_id"`
-	ProductID  int64       `json:"product_id"`
+	ProductID  pgtype.Int8 `json:"product_id"`
 	Scope      string      `json:"scope"`
 	CarBrandID pgtype.Int8 `json:"car_brand_id"`
 	CarModelID pgtype.Int8 `json:"car_model_id"`
 	BodyType   pgtype.Text `json:"body_type"`
 }
 
-// The rule of a product for one target (upsert lookup).
+// The rule of a product (NULL = every product) for one target (upsert
+// lookup).
 func (q *Queries) FindCreditRule(ctx context.Context, arg FindCreditRuleParams) (CreditRule, error) {
 	row := q.db.QueryRow(ctx, findCreditRule,
 		arg.BrandID,
@@ -256,7 +258,7 @@ SELECT r.id, r.uuid, r.scope, r.body_type, r.product_id, r.updated_at,
        cmb.logo_object_key AS car_model_brand_logo_key,
        COALESCE((SELECT SUM(rp.credits) FROM credit_rule_parts rp WHERE rp.credit_rule_id = r.id), 0)::numeric AS total
 FROM credit_rules r
-JOIN products p ON p.id = r.product_id AND p.brand_id = r.brand_id
+LEFT JOIN products p ON p.id = r.product_id AND p.brand_id = r.brand_id
 LEFT JOIN car_brands cb ON cb.id = r.car_brand_id
 LEFT JOIN car_models cm ON cm.id = r.car_model_id
 LEFT JOIN car_brands cmb ON cmb.id = cm.car_brand_id
@@ -273,11 +275,11 @@ type GetCreditRuleViewRow struct {
 	Uuid                 uuid.UUID          `json:"uuid"`
 	Scope                string             `json:"scope"`
 	BodyType             pgtype.Text        `json:"body_type"`
-	ProductID            int64              `json:"product_id"`
+	ProductID            pgtype.Int8        `json:"product_id"`
 	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
-	ProductUuid          uuid.UUID          `json:"product_uuid"`
-	ProductName          string             `json:"product_name"`
-	ProductSku           string             `json:"product_sku"`
+	ProductUuid          pgtype.UUID        `json:"product_uuid"`
+	ProductName          pgtype.Text        `json:"product_name"`
+	ProductSku           pgtype.Text        `json:"product_sku"`
 	ProductUsageCredits  pgtype.Numeric     `json:"product_usage_credits"`
 	CarBrandUuid         pgtype.UUID        `json:"car_brand_uuid"`
 	CarBrandName         pgtype.Text        `json:"car_brand_name"`
@@ -419,10 +421,11 @@ func (q *Queries) ListCreditRuleParts(ctx context.Context, ruleIds []int64) ([]L
 }
 
 const listCreditRulePartsForVehicle = `-- name: ListCreditRulePartsForVehicle :many
-SELECT r.scope, rp.part_key, rp.credits
+SELECT r.scope, (r.product_id IS NULL)::bool AS global, rp.part_key, rp.credits
 FROM credit_rules r
 JOIN credit_rule_parts rp ON rp.credit_rule_id = r.id
-WHERE r.brand_id = $1 AND r.product_id = $2
+WHERE r.brand_id = $1
+  AND (r.product_id = $2 OR r.product_id IS NULL)
   AND (r.scope = 'default'
        OR (r.scope = 'car_brand' AND r.car_brand_id = $3::bigint)
        OR (r.scope = 'car_model' AND r.car_model_id = $4::bigint)
@@ -432,7 +435,7 @@ WHERE r.brand_id = $1 AND r.product_id = $2
 
 type ListCreditRulePartsForVehicleParams struct {
 	BrandID    int64       `json:"brand_id"`
-	ProductID  int64       `json:"product_id"`
+	ProductID  pgtype.Int8 `json:"product_id"`
 	CarBrandID pgtype.Int8 `json:"car_brand_id"`
 	CarModelID pgtype.Int8 `json:"car_model_id"`
 	BodyType   pgtype.Text `json:"body_type"`
@@ -440,13 +443,15 @@ type ListCreditRulePartsForVehicleParams struct {
 
 type ListCreditRulePartsForVehicleRow struct {
 	Scope   string         `json:"scope"`
+	Global  bool           `json:"global"`
 	PartKey string         `json:"part_key"`
 	Credits pgtype.Numeric `json:"credits"`
 }
 
-// Every rule part of a product that applies to a vehicle: the default, the
-// car brand's, the body type's and the car model's (resolved per part by
-// the caller: car_model > body_type > car_brand > default).
+// Every rule part of a product, and of the product less (system wide)
+// rules, that applies to a vehicle: the default, the car brand's, the body
+// type's and the car model's (resolved per part by the caller: scope first,
+// the product's rule before the system wide one).
 func (q *Queries) ListCreditRulePartsForVehicle(ctx context.Context, arg ListCreditRulePartsForVehicleParams) ([]ListCreditRulePartsForVehicleRow, error) {
 	rows, err := q.db.Query(ctx, listCreditRulePartsForVehicle,
 		arg.BrandID,
@@ -462,7 +467,12 @@ func (q *Queries) ListCreditRulePartsForVehicle(ctx context.Context, arg ListCre
 	items := []ListCreditRulePartsForVehicleRow{}
 	for rows.Next() {
 		var i ListCreditRulePartsForVehicleRow
-		if err := rows.Scan(&i.Scope, &i.PartKey, &i.Credits); err != nil {
+		if err := rows.Scan(
+			&i.Scope,
+			&i.Global,
+			&i.PartKey,
+			&i.Credits,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -485,50 +495,56 @@ SELECT r.id, r.uuid, r.scope, r.body_type, r.product_id, r.updated_at,
        COALESCE((SELECT SUM(rp.credits) FROM credit_rule_parts rp WHERE rp.credit_rule_id = r.id), 0)::numeric AS total,
        COUNT(*) OVER()::bigint AS total_count
 FROM credit_rules r
-JOIN products p ON p.id = r.product_id AND p.brand_id = r.brand_id
+LEFT JOIN products p ON p.id = r.product_id AND p.brand_id = r.brand_id
 LEFT JOIN car_brands cb ON cb.id = r.car_brand_id
 LEFT JOIN car_models cm ON cm.id = r.car_model_id
 LEFT JOIN car_brands cmb ON cmb.id = cm.car_brand_id
 WHERE r.brand_id = $1
-  AND (COALESCE(cardinality($2::bigint[]), 0) = 0 OR r.product_id = ANY($2::bigint[]))
-  AND (COALESCE(cardinality($3::text[]), 0) = 0 OR r.scope = ANY($3::text[]))
-  AND ($4::text IS NULL
-       OR p.name ILIKE '%' || $4::text || '%'
-       OR p.sku ILIKE '%' || $4::text || '%'
-       OR cb.name ILIKE '%' || $4::text || '%'
-       OR cm.name ILIKE '%' || $4::text || '%'
-       OR cmb.name ILIKE '%' || $4::text || '%'
-       OR r.body_type ILIKE '%' || $4::text || '%')
+  -- filter_products: only the listed products and, with include_global, the
+  -- product less (system wide) rules.
+  AND (NOT $2::bool
+       OR r.product_id = ANY($3::bigint[])
+       OR ($4::bool AND r.product_id IS NULL))
+  AND (COALESCE(cardinality($5::text[]), 0) = 0 OR r.scope = ANY($5::text[]))
+  AND ($6::text IS NULL
+       OR p.name ILIKE '%' || $6::text || '%'
+       OR p.sku ILIKE '%' || $6::text || '%'
+       OR cb.name ILIKE '%' || $6::text || '%'
+       OR cm.name ILIKE '%' || $6::text || '%'
+       OR cmb.name ILIKE '%' || $6::text || '%'
+       OR r.body_type ILIKE '%' || $6::text || '%')
 ORDER BY
-  CASE WHEN NOT $5::bool THEN
-    CASE $6::text
-      WHEN 'product' THEN p.name
+  CASE WHEN NOT $7::bool THEN
+    CASE $8::text
+      WHEN 'product' THEN COALESCE(p.name, '')
       WHEN 'scope' THEN CASE r.scope WHEN 'default' THEN '0' WHEN 'car_brand' THEN '1' WHEN 'body_type' THEN '2' ELSE '3' END
       WHEN 'target' THEN COALESCE(cb.name, cmb.name || ' ' || cm.name, r.body_type, '')
     END
   END ASC,
-  CASE WHEN $5::bool THEN
-    CASE $6::text
-      WHEN 'product' THEN p.name
+  CASE WHEN $7::bool THEN
+    CASE $8::text
+      WHEN 'product' THEN COALESCE(p.name, '')
       WHEN 'scope' THEN CASE r.scope WHEN 'default' THEN '0' WHEN 'car_brand' THEN '1' WHEN 'body_type' THEN '2' ELSE '3' END
       WHEN 'target' THEN COALESCE(cb.name, cmb.name || ' ' || cm.name, r.body_type, '')
     END
   END DESC,
-  CASE WHEN NOT $5::bool AND $6::text = 'updated_at' THEN r.updated_at END ASC,
-  CASE WHEN $5::bool AND $6::text = 'updated_at' THEN r.updated_at END DESC,
+  CASE WHEN NOT $7::bool AND $8::text = 'updated_at' THEN r.updated_at END ASC,
+  CASE WHEN $7::bool AND $8::text = 'updated_at' THEN r.updated_at END DESC,
   r.id
-LIMIT $8 OFFSET $7
+LIMIT $10 OFFSET $9
 `
 
 type ListCreditRulesParams struct {
-	BrandID    int64       `json:"brand_id"`
-	ProductIds []int64     `json:"product_ids"`
-	Scopes     []string    `json:"scopes"`
-	Q          pgtype.Text `json:"q"`
-	SortDesc   bool        `json:"sort_desc"`
-	SortKey    string      `json:"sort_key"`
-	RowOffset  int32       `json:"row_offset"`
-	RowLimit   int32       `json:"row_limit"`
+	BrandID        int64       `json:"brand_id"`
+	FilterProducts bool        `json:"filter_products"`
+	ProductIds     []int64     `json:"product_ids"`
+	IncludeGlobal  bool        `json:"include_global"`
+	Scopes         []string    `json:"scopes"`
+	Q              pgtype.Text `json:"q"`
+	SortDesc       bool        `json:"sort_desc"`
+	SortKey        string      `json:"sort_key"`
+	RowOffset      int32       `json:"row_offset"`
+	RowLimit       int32       `json:"row_limit"`
 }
 
 type ListCreditRulesRow struct {
@@ -536,11 +552,11 @@ type ListCreditRulesRow struct {
 	Uuid                 uuid.UUID          `json:"uuid"`
 	Scope                string             `json:"scope"`
 	BodyType             pgtype.Text        `json:"body_type"`
-	ProductID            int64              `json:"product_id"`
+	ProductID            pgtype.Int8        `json:"product_id"`
 	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
-	ProductUuid          uuid.UUID          `json:"product_uuid"`
-	ProductName          string             `json:"product_name"`
-	ProductSku           string             `json:"product_sku"`
+	ProductUuid          pgtype.UUID        `json:"product_uuid"`
+	ProductName          pgtype.Text        `json:"product_name"`
+	ProductSku           pgtype.Text        `json:"product_sku"`
 	ProductUsageCredits  pgtype.Numeric     `json:"product_usage_credits"`
 	CarBrandUuid         pgtype.UUID        `json:"car_brand_uuid"`
 	CarBrandName         pgtype.Text        `json:"car_brand_name"`
@@ -559,7 +575,9 @@ type ListCreditRulesRow struct {
 func (q *Queries) ListCreditRules(ctx context.Context, arg ListCreditRulesParams) ([]ListCreditRulesRow, error) {
 	rows, err := q.db.Query(ctx, listCreditRules,
 		arg.BrandID,
+		arg.FilterProducts,
 		arg.ProductIds,
+		arg.IncludeGlobal,
 		arg.Scopes,
 		arg.Q,
 		arg.SortDesc,

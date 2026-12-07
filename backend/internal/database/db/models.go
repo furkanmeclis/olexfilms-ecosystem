@@ -887,7 +887,7 @@ type CreditRule struct {
 	Uuid            uuid.UUID          `json:"uuid"`
 	OrganizationID  int64              `json:"organization_id"`
 	BrandID         int64              `json:"brand_id"`
-	ProductID       int64              `json:"product_id"`
+	ProductID       pgtype.Int8        `json:"product_id"`
 	Scope           string             `json:"scope"`
 	CarBrandID      pgtype.Int8        `json:"car_brand_id"`
 	CarModelID      pgtype.Int8        `json:"car_model_id"`

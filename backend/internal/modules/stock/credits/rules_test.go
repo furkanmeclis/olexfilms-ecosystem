@@ -89,6 +89,75 @@ func TestResolveLegacy(t *testing.T) {
 	}
 }
 
+// System wide rules: per part, model(product) > model(all) > body(product) >
+// body(all) > brand(product) > brand(all) > default(product) > default(all).
+// The source stays the scope.
+func TestResolveGlobalPriority(t *testing.T) {
+	rules := []RulePart{
+		{Scope: ScopeDefault, Global: true, PartKey: "a", Credits: amt("1")},
+		{Scope: ScopeDefault, PartKey: "a", Credits: amt("2")},
+		{Scope: ScopeDefault, Global: true, PartKey: "b", Credits: amt("3")},
+		{Scope: ScopeCarBrand, Global: true, PartKey: "c", Credits: amt("4")},
+		{Scope: ScopeDefault, PartKey: "c", Credits: amt("5")},
+		{Scope: ScopeCarBrand, PartKey: "d", Credits: amt("6")},
+		{Scope: ScopeCarBrand, Global: true, PartKey: "d", Credits: amt("7")},
+		{Scope: ScopeBodyType, Global: true, PartKey: "d", Credits: amt("8")},
+		{Scope: ScopeCarModel, Global: true, PartKey: "e", Credits: amt("9")},
+		{Scope: ScopeBodyType, PartKey: "e", Credits: amt("10")},
+		{Scope: ScopeCarModel, PartKey: "f", Credits: amt("11")},
+		{Scope: ScopeCarModel, Global: true, PartKey: "f", Credits: amt("12")},
+	}
+	want := map[string]struct {
+		credits string
+		source  string
+	}{
+		"a": {"2", ScopeDefault},   // product default over the global default
+		"b": {"3", ScopeDefault},   // only the global default
+		"c": {"4", ScopeCarBrand},  // global brand over the product default
+		"d": {"8", ScopeBodyType},  // global body type over the product brand
+		"e": {"9", ScopeCarModel},  // global model over the product body type
+		"f": {"11", ScopeCarModel}, // product model over the global model
+	}
+	for _, order := range [][]RulePart{rules, reversed(rules)} {
+		res := Resolve([]string{"a", "b", "c", "d", "e", "f"}, order)
+		if res.Legacy || res.Required != amt("37") {
+			t.Fatalf("required = %s legacy=%v, want 37", res.Required, res.Legacy)
+		}
+		for _, p := range res.Parts {
+			w := want[p.PartKey]
+			if p.Credits != amt(w.credits) || p.Source != w.source {
+				t.Errorf("%s = %s (%s), want %s (%s)", p.PartKey, p.Credits, p.Source, w.credits, w.source)
+			}
+		}
+	}
+	// Only system wide rules: they apply; a part none names is legacy.
+	res := Resolve([]string{"a", "z"}, []RulePart{{Scope: ScopeDefault, Global: true, PartKey: "a", Credits: amt("1.5")}})
+	if res.Legacy || res.Required != amt("1.5") || res.Parts[1].Source != SourceLegacy {
+		t.Fatalf("global only = %+v", res)
+	}
+}
+
+func reversed(in []RulePart) []RulePart {
+	out := make([]RulePart, len(in))
+	for i, r := range in {
+		out[len(in)-1-i] = r
+	}
+	return out
+}
+
+func TestKnownParts(t *testing.T) {
+	if len(KnownParts) != 20 {
+		t.Fatalf("known parts = %d, want 20", len(KnownParts))
+	}
+	seen := map[string]bool{}
+	for _, p := range KnownParts {
+		if seen[p] {
+			t.Fatalf("duplicate %s", p)
+		}
+		seen[p] = true
+	}
+}
+
 // Tolerance levels and their bounds: R = remaining, overage = N − R,
 // yellow up to R×pct/100, orange up to that + extra, then red.
 func TestEvaluateLevels(t *testing.T) {

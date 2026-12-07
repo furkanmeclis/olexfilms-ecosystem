@@ -118,10 +118,11 @@ type PartValue struct {
 }
 
 // RuleView is a credit rule. Exactly one target is set for a scope other
-// than default (car_brand, car_model or body_type).
+// than default (car_brand, car_model or body_type). Product is nil for a
+// system wide rule (every product).
 type RuleView struct {
 	UUID      uuid.UUID        `json:"uuid"`
-	Product   ProductRef       `json:"product"`
+	Product   *ProductRef      `json:"product"`
 	Scope     string           `json:"scope"`
 	CarBrand  *BrandRef        `json:"car_brand"`
 	CarModel  *ModelRef        `json:"car_model"`
@@ -131,9 +132,11 @@ type RuleView struct {
 	UpdatedAt time.Time        `json:"updated_at"`
 }
 
-// ListFilter filters the rule list.
+// ListFilter filters the rule list. Global (product_uuid=all) lists the
+// system wide rules (with ProductUUIDs, those products' rules as well).
 type ListFilter struct {
 	ProductUUIDs []uuid.UUID
+	Global       bool
 	Scopes       []string
 	Q            string
 	Limit        int32
@@ -152,13 +155,13 @@ func (s *Service) List(ctx context.Context, c Caller, f ListFilter) ([]RuleView,
 			return nil, 0, invalid("scope", "must be default, car_brand, body_type or car_model")
 		}
 	}
-	var productIDs []int64
+	productIDs := []int64{}
 	if len(f.ProductUUIDs) > 0 {
 		rows, err := s.q.ListProductIDsByUUIDs(ctx, db.ListProductIDsByUUIDsParams{BrandID: c.BrandID, Uuids: f.ProductUUIDs})
 		if err != nil {
 			return nil, 0, fmt.Errorf("creditrules: products: %w", err)
 		}
-		if len(rows) == 0 {
+		if len(rows) == 0 && !f.Global {
 			return []RuleView{}, 0, nil
 		}
 		for _, r := range rows {
@@ -166,7 +169,8 @@ func (s *Service) List(ctx context.Context, c Caller, f ListFilter) ([]RuleView,
 		}
 	}
 	arg := db.ListCreditRulesParams{
-		BrandID: c.BrandID, ProductIds: productIDs, Scopes: f.Scopes,
+		BrandID: c.BrandID, FilterProducts: f.Global || len(f.ProductUUIDs) > 0, ProductIds: productIDs,
+		IncludeGlobal: f.Global, Scopes: f.Scopes,
 		SortKey: sort.Key, SortDesc: sort.Desc, RowLimit: f.Limit, RowOffset: f.Offset,
 	}
 	if q := strings.TrimSpace(f.Q); q != "" {
@@ -238,9 +242,11 @@ func (s *Service) render(ctx context.Context, q *db.Queries, rows []db.GetCredit
 	for _, r := range rows {
 		v := RuleView{
 			UUID: r.Uuid, Scope: r.Scope, Total: creditamt.Of(r.Total), UpdatedAt: r.UpdatedAt.Time,
-			Product: ProductRef{UUID: r.ProductUuid, Name: r.ProductName, SKU: r.ProductSku,
-				UsageCredits: creditamt.Of(r.ProductUsageCredits)},
 			Parts: byRule[r.ID],
+		}
+		if r.ProductUuid.Valid {
+			v.Product = &ProductRef{UUID: uuid.UUID(r.ProductUuid.Bytes), Name: r.ProductName.String,
+				SKU: r.ProductSku.String, UsageCredits: creditamt.Of(r.ProductUsageCredits)}
 		}
 		if v.Parts == nil {
 			v.Parts = []PartValue{}
@@ -276,7 +282,8 @@ type Targets struct {
 	BodyTypes     []string    `json:"body_types"`
 }
 
-// UpsertInput creates or updates one rule per product × target.
+// UpsertInput creates or updates one rule per product × target; no product
+// is one system wide rule per target.
 type UpsertInput struct {
 	ProductUUIDs []uuid.UUID `json:"product_uuids"`
 	Scope        string      `json:"scope"`
@@ -291,6 +298,12 @@ type UpsertResult struct {
 	Updated int        `json:"updated"`
 }
 
+// subject is the product of a write (invalid: every product) and its parts.
+type subject struct {
+	product pgtype.Int8
+	parts   []string
+}
+
 // target is one resolved target of a write.
 type target struct {
 	carBrand pgtype.Int8
@@ -299,14 +312,16 @@ type target struct {
 }
 
 // Upsert writes the rule of every product × target: each part of the
-// product's category gets its value (all are required; 0 is a value).
+// product's category gets its value (all are required; 0 is a value). With
+// no product it writes one system wide rule per target over the given
+// parts (known vehicle parts only).
 func (s *Service) Upsert(ctx context.Context, c Caller, in UpsertInput) (UpsertResult, error) {
 	scope := strings.TrimSpace(in.Scope)
 	if !credits.ValidScope(scope) {
 		return UpsertResult{}, invalid("scope", "must be default, car_brand, body_type or car_model")
 	}
-	if len(in.ProductUUIDs) == 0 || len(in.ProductUUIDs) > MaxProducts {
-		return UpsertResult{}, invalid("product_uuids", fmt.Sprintf("1 to %d products are required", MaxProducts))
+	if len(in.ProductUUIDs) > MaxProducts {
+		return UpsertResult{}, invalid("product_uuids", fmt.Sprintf("at most %d products", MaxProducts))
 	}
 	values, err := partValues(in.Parts)
 	if err != nil {
@@ -316,31 +331,39 @@ func (s *Service) Upsert(ctx context.Context, c Caller, in UpsertInput) (UpsertR
 	if err != nil {
 		return UpsertResult{}, err
 	}
-	products, err := s.products(ctx, c.BrandID, in.ProductUUIDs)
-	if err != nil {
-		return UpsertResult{}, err
-	}
-	used := map[string]bool{}
-	productParts := make([][]string, len(products))
-	for i, p := range products {
-		parts, err := s.availableParts(ctx, s.q, p)
+	var subjects []subject
+	if len(in.ProductUUIDs) == 0 {
+		parts, err := globalParts(values)
 		if err != nil {
 			return UpsertResult{}, err
 		}
-		if len(parts) == 0 {
-			return UpsertResult{}, invalid("product_uuids", "product "+p.Name+" has no parts to define credits for")
+		subjects = []subject{{parts: parts}}
+	} else {
+		products, err := s.products(ctx, c.BrandID, in.ProductUUIDs)
+		if err != nil {
+			return UpsertResult{}, err
 		}
-		for _, k := range parts {
-			if _, ok := values[k]; !ok {
-				return UpsertResult{}, invalid("parts", "every part needs a value; missing "+k+" ("+p.Name+")")
+		used := map[string]bool{}
+		for _, p := range products {
+			parts, err := s.availableParts(ctx, s.q, p)
+			if err != nil {
+				return UpsertResult{}, err
 			}
-			used[k] = true
+			if len(parts) == 0 {
+				return UpsertResult{}, invalid("product_uuids", "product "+p.Name+" has no parts to define credits for")
+			}
+			for _, k := range parts {
+				if _, ok := values[k]; !ok {
+					return UpsertResult{}, invalid("parts", "every part needs a value; missing "+k+" ("+p.Name+")")
+				}
+				used[k] = true
+			}
+			subjects = append(subjects, subject{product: pgtype.Int8{Int64: p.ID, Valid: true}, parts: parts})
 		}
-		productParts[i] = parts
-	}
-	for k := range values {
-		if !used[k] {
-			return UpsertResult{}, invalid("parts", "part "+k+" is not available for the selected products")
+		for k := range values {
+			if !used[k] {
+				return UpsertResult{}, invalid("parts", "part "+k+" is not available for the selected products")
+			}
 		}
 	}
 	center, err := s.center(ctx, c.BrandID)
@@ -350,9 +373,9 @@ func (s *Service) Upsert(ctx context.Context, c Caller, in UpsertInput) (UpsertR
 	res := UpsertResult{Items: []RuleView{}}
 	err = s.inTx(ctx, func(q *db.Queries) error {
 		ids := []int64{}
-		for i, p := range products {
+		for _, sub := range subjects {
 			for _, t := range targets {
-				id, created, err := s.upsertOne(ctx, q, c, center, p, scope, t, productParts[i], values)
+				id, created, err := s.upsertOne(ctx, q, c, center, sub, scope, t, values)
 				if err != nil {
 					return err
 				}
@@ -376,17 +399,17 @@ func (s *Service) Upsert(ctx context.Context, c Caller, in UpsertInput) (UpsertR
 	return res, err
 }
 
-func (s *Service) upsertOne(ctx context.Context, q *db.Queries, c Caller, center db.Organization, p db.Product,
-	scope string, t target, parts []string, values map[string]creditamt.Amount) (int64, bool, error) {
+func (s *Service) upsertOne(ctx context.Context, q *db.Queries, c Caller, center db.Organization, sub subject,
+	scope string, t target, values map[string]creditamt.Amount) (int64, bool, error) {
 	rule, err := q.FindCreditRule(ctx, db.FindCreditRuleParams{
-		BrandID: c.BrandID, ProductID: p.ID, Scope: scope,
+		BrandID: c.BrandID, ProductID: sub.product, Scope: scope,
 		CarBrandID: t.carBrand, CarModelID: t.carModel, BodyType: t.bodyType,
 	})
 	created := false
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		rule, err = q.CreateCreditRule(ctx, db.CreateCreditRuleParams{
-			OrganizationID: center.ID, BrandID: c.BrandID, ProductID: p.ID, Scope: scope,
+			OrganizationID: center.ID, BrandID: c.BrandID, ProductID: sub.product, Scope: scope,
 			CarBrandID: t.carBrand, CarModelID: t.carModel, BodyType: t.bodyType, ActorUserID: c.actor(),
 		})
 		if err != nil {
@@ -400,7 +423,7 @@ func (s *Service) upsertOne(ctx context.Context, q *db.Queries, c Caller, center
 			return 0, false, fmt.Errorf("creditrules: touch: %w", err)
 		}
 	}
-	if err := writeParts(ctx, q, rule, parts, values); err != nil {
+	if err := writeParts(ctx, q, rule, sub.parts, values); err != nil {
 		return 0, false, err
 	}
 	return rule.ID, created, nil
@@ -427,7 +450,7 @@ type UpdateInput struct {
 }
 
 // Update replaces the part values of a rule (every part of the product's
-// category is required).
+// category is required; a system wide rule takes known vehicle parts).
 func (s *Service) Update(ctx context.Context, c Caller, id uuid.UUID, in UpdateInput) (RuleView, error) {
 	values, err := partValues(in.Parts)
 	if err != nil {
@@ -442,16 +465,22 @@ func (s *Service) Update(ctx context.Context, c Caller, id uuid.UUID, in UpdateI
 		if err != nil {
 			return fmt.Errorf("creditrules: rule: %w", err)
 		}
-		p, err := q.GetProduct(ctx, db.GetProductParams{ID: rule.ProductID, BrandID: c.BrandID})
-		if err != nil {
-			return fmt.Errorf("creditrules: product: %w", err)
-		}
-		parts, err := s.availableParts(ctx, q, p)
-		if err != nil {
-			return err
-		}
-		if err := checkCovers(parts, values); err != nil {
-			return err
+		var parts []string
+		if !rule.ProductID.Valid {
+			if parts, err = globalParts(values); err != nil {
+				return err
+			}
+		} else {
+			p, err := q.GetProduct(ctx, db.GetProductParams{ID: rule.ProductID.Int64, BrandID: c.BrandID})
+			if err != nil {
+				return fmt.Errorf("creditrules: product: %w", err)
+			}
+			if parts, err = s.availableParts(ctx, q, p); err != nil {
+				return err
+			}
+			if err := checkCovers(parts, values); err != nil {
+				return err
+			}
 		}
 		if err := q.TouchCreditRule(ctx, db.TouchCreditRuleParams{ID: rule.ID, ActorUserID: c.actor()}); err != nil {
 			return fmt.Errorf("creditrules: touch: %w", err)
@@ -480,7 +509,25 @@ func checkCovers(parts []string, values map[string]creditamt.Amount) error {
 	return nil
 }
 
-// Delete removes a rule other than a default one.
+// globalParts are the parts of a system wide rule: the given ones, each a
+// known vehicle part, in the known order.
+func globalParts(values map[string]creditamt.Amount) ([]string, error) {
+	for k := range values {
+		if !slices.Contains(credits.KnownParts, k) {
+			return nil, invalid("parts", "part "+k+" is not a known vehicle part")
+		}
+	}
+	out := make([]string, 0, len(values))
+	for _, k := range credits.KnownParts {
+		if _, ok := values[k]; ok {
+			out = append(out, k)
+		}
+	}
+	return out, nil
+}
+
+// Delete removes a rule other than a default one (with or without a
+// product).
 func (s *Service) Delete(ctx context.Context, c Caller, id uuid.UUID) error {
 	rule, err := s.q.GetCreditRuleByUUID(ctx, db.GetCreditRuleByUUIDParams{Uuid: id, BrandID: c.BrandID})
 	if errors.Is(err, pgx.ErrNoRows) {
