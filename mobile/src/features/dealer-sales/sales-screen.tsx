@@ -5,9 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { useCan } from '@/core/spaces';
-import { CardRow, Chips, InfoRow, PagedList, useChildHref, useDebounced, useFormat } from '@/features/admin/kit';
+import { InfoRow, PagedList, useChildHref, useDebounced, useFormat } from '@/features/admin/kit';
 import { Sheet } from '@/features/services/sheet';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
 import { List } from '@/ui/list';
@@ -17,6 +18,7 @@ import { Text } from '@/ui/text';
 import { dealerSalesKeys, type ProductSaleListItem, useProductSales, voidSale } from './api';
 import { alertError, success } from './errors';
 import { canVoidSale, SALE_PAYMENT_METHODS, type SalePaymentMethod } from './lib';
+import { Card, Chip, FilterChips, HeroButton, IconTile, paymentLook } from './trade-ui';
 
 /** One sale: its fields and, on the sale day, the void with a reason (web VoidSaleDialog). */
 function SaleSheet({ sale, onClose }: { sale: ProductSaleListItem; onClose: () => void }) {
@@ -152,18 +154,13 @@ export function SalesScreen() {
           <View>
             {canSell ? (
               <View className="px-4 pt-2">
-                <Button
-                  title={t('quick_sale.new')}
-                  size="lg"
-                  icon={<Icon name="scan" tone="primary-foreground" size={20} />}
-                  onPress={() => router.push(href('new'))}
-                />
+                <HeroButton icon="scan" title={t('quick_sale.new')} onPress={() => router.push(href('new'))} />
               </View>
             ) : null}
-            <Chips
+            <FilterChips
               options={[
-                { key: '' as const, label: t('filter.all') },
-                ...SALE_PAYMENT_METHODS.map((m) => ({ key: m, label: t(`payment_methods.${m}`) })),
+                { key: '' as const, label: t('filter.all'), icon: 'spaces' as const },
+                ...SALE_PAYMENT_METHODS.map((m) => ({ key: m, label: t(`payment_methods.${m}`), ...paymentLook(m) })),
               ]}
               value={payment}
               onChange={setPayment}
@@ -175,22 +172,42 @@ export function SalesScreen() {
           title: query || payment ? t('sales.no_results') : t('sales.empty_title'),
           body: query || payment ? undefined : t('sales.empty_description'),
         }}
-        renderItem={({ item }) => (
-          <CardRow
-            title={f.money(item.total, item.currency)}
-            subtitle={item.products}
-            meta={[f.dateTime(item.sold_at), t(`payment_methods.${item.payment_method}`), item.customer_name]
-              .filter(Boolean)
-              .join(' · ')}
-            trailing={
-              <StatusPill
-                label={item.voided ? t('sales.status_voided') : t('sales.status_completed')}
-                tone={item.voided ? 'problem' : 'done'}
-              />
-            }
-            onPress={() => setOpen(item)}
-          />
-        )}
+        renderItem={({ item }) => {
+          const look = paymentLook(item.payment_method);
+          return (
+            <Card onPress={() => setOpen(item)} className="mx-4">
+              <View className="flex-row items-center gap-3">
+                <IconTile icon={item.voided ? 'blocked' : 'success'} hue={item.voided ? 'destructive' : 'success'} />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text
+                    className={cn(
+                      'text-[19px] leading-[24px] font-bold tabular-nums',
+                      item.voided && 'text-muted-foreground line-through',
+                    )}
+                    numberOfLines={1}>
+                    {f.money(item.total, item.currency)}
+                  </Text>
+                  <StatusPill
+                    label={item.voided ? t('sales.status_voided') : t('sales.status_completed')}
+                    tone={item.voided ? 'problem' : 'done'}
+                  />
+                </View>
+                <Text variant="footnote" tone="muted" className="max-w-[40%] text-right text-[12px] leading-[16px]">
+                  {f.dateTime(item.sold_at)}
+                </Text>
+              </View>
+              {item.products ? (
+                <Text variant="footnote" className="text-secondary-foreground" numberOfLines={2}>
+                  {item.products}
+                </Text>
+              ) : null}
+              <View className="flex-row flex-wrap gap-1.5">
+                <Chip icon={look.icon} label={t(`payment_methods.${item.payment_method}`)} />
+                {item.customer_name ? <Chip icon="customer" label={item.customer_name} /> : null}
+              </View>
+            </Card>
+          );
+        }}
       />
       {open ? <SaleSheet key={open.uuid} sale={open} onClose={() => setOpen(null)} /> : null}
     </>

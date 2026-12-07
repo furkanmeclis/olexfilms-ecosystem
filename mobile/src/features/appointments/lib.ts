@@ -21,7 +21,8 @@ export const canStartIntake = (a: Appointment) => a.status === 'arrived' && a.ve
 export function statusTone(s: AppointmentStatus): StatusTone {
   if (s === 'arrived') return 'done';
   if (s === 'cancelled' || s === 'no_show') return 'problem';
-  if (s === 'confirmed') return 'progress';
+  // Mobile redesign: a confirmed booking reads as "in hand" (blue).
+  if (s === 'confirmed') return 'info';
   return 'neutral';
 }
 

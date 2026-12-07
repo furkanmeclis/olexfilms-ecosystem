@@ -2,32 +2,24 @@ import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { isApiError } from '@/core/api/errors';
+import { toLatinDigits } from '@/core/digits';
 import { useCan } from '@/core/spaces';
-import {
-  CardRow,
-  Chips,
-  ErrorState,
-  InfoRow,
-  ListSkeleton,
-  PagedList,
-  useChildHref,
-  useDebounced,
-  useFormat,
-} from '@/features/admin/kit';
+import { ErrorState, InfoRow, ListSkeleton, PagedList, useChildHref, useDebounced, useFormat } from '@/features/admin/kit';
 import { Sheet } from '@/features/services/sheet';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
-import { Input } from '@/ui/input';
-import { List, ListRow, SectionHeader } from '@/ui/list';
+import { List } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
 
 import { createPurchase, dealerSalesKeys, type PurchaseListItem, usePurchases, useSupplierOptions } from './api';
 import { alertError, success } from './errors';
 import { normalizeMoney, PURCHASE_PAYMENT_METHODS, type PurchasePaymentMethod, purchaseErrors } from './lib';
+import { Card, ChoiceTile, FilterChips, GroupLabel, HueIcon, hueText, IconTile, InlineField, paymentLook } from './trade-ui';
 
 /** One purchase, read only (the web list has no detail page; its columns are shown here). */
 function PurchaseSheet({ item, onClose }: { item: PurchaseListItem; onClose: () => void }) {
@@ -94,10 +86,10 @@ export function PurchasesScreen() {
         query={list}
         keyOf={(p) => p.uuid}
         header={
-          <Chips
+          <FilterChips
             options={[
-              { key: '' as const, label: t('filter.all') },
-              ...PURCHASE_PAYMENT_METHODS.map((m) => ({ key: m, label: t(`payment_methods.${m}`) })),
+              { key: '' as const, label: t('filter.all'), icon: 'spaces' as const },
+              ...PURCHASE_PAYMENT_METHODS.map((m) => ({ key: m, label: t(`payment_methods.${m}`), ...paymentLook(m) })),
             ]}
             value={payment}
             onChange={setPayment}
@@ -108,19 +100,33 @@ export function PurchasesScreen() {
           title: query || payment ? t('purchases.no_results') : t('purchases.empty_title'),
           body: query || payment ? undefined : t('purchases.empty_description'),
         }}
-        renderItem={({ item }) => (
-          <CardRow
-            title={item.supplier_name}
-            subtitle={item.description || undefined}
-            meta={`${f.date(item.purchased_on)} · ${t(`payment_methods.${item.payment_method}`)}`}
-            trailing={
-              <Text variant="headline" className="tabular-nums">
+        renderItem={({ item }) => {
+          const look = paymentLook(item.payment_method);
+          return (
+            <Card onPress={() => setOpen(item)} className="mx-4 flex-row items-center">
+              <IconTile icon={look.icon} hue={look.hue} />
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text variant="callout" className="text-[16px] leading-[21px] font-semibold" numberOfLines={1}>
+                  {item.supplier_name}
+                </Text>
+                {item.description ? (
+                  <Text variant="footnote" className="text-secondary-foreground" numberOfLines={1}>
+                    {item.description}
+                  </Text>
+                ) : null}
+                <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]" numberOfLines={1}>
+                  {`${f.date(item.purchased_on)} · `}
+                  <Text variant="footnote" className={cn('text-[11px] leading-[14px] font-bold', hueText(look.hue))}>
+                    {t(`payment_methods.${item.payment_method}`)}
+                  </Text>
+                </Text>
+              </View>
+              <Text variant="callout" className="text-[16px] font-bold tabular-nums">
                 {f.money(item.amount, item.currency)}
               </Text>
-            }
-            onPress={() => setOpen(item)}
-          />
-        )}
+            </Card>
+          );
+        }}
       />
       {open ? <PurchaseSheet key={open.uuid} item={open} onClose={() => setOpen(null)} /> : null}
     </>
@@ -178,10 +184,34 @@ export function NewPurchaseScreen() {
     <>
       <Stack.Screen options={{ title: t('purchases.new'), headerLargeTitle: false }} />
       <Screen keyboardShouldPersistTaps="handled">
-        <Text variant="callout" tone="muted">
-          {t('purchases.description')}
-        </Text>
-        <SectionHeader title={t('fields.supplier')} />
+        <View className="flex-row gap-2.5 rounded-2xl border border-brand/25 bg-brand/10 p-3">
+          <HueIcon name="info" hue="brand" size={18} />
+          <Text variant="footnote" className="flex-1">
+            {t('purchases.description')}
+          </Text>
+        </View>
+
+        <Card className="items-center gap-1.5 p-4">
+          <Text variant="footnote" tone="muted" className="font-semibold">
+            {t('fields.amount')}
+          </Text>
+          <TextInput
+            value={amount}
+            onChangeText={(v) => setAmount(toLatinDigits(v))}
+            accessibilityLabel={t('fields.amount')}
+            placeholder={t('price_placeholder')}
+            placeholderTextColorClassName="accent-muted-foreground"
+            keyboardType="decimal-pad"
+            className="min-w-40 text-center text-[36px] font-bold text-foreground tabular-nums"
+          />
+          {errs.amount || server.amount ? (
+            <Text variant="footnote" tone="danger">
+              {errs.amount ? t('validation.amount') : server.amount}
+            </Text>
+          ) : null}
+        </Card>
+
+        <GroupLabel title={t('fields.supplier')} />
         {!canSuppliers ? (
           <Text variant="callout" tone="muted">
             {t('purchases.no_supplier_access')}
@@ -195,19 +225,46 @@ export function NewPurchaseScreen() {
             {t('purchases.no_suppliers')}
           </Text>
         ) : (
-          <List>
-            {items.map((s, i, arr) => (
-              <ListRow
-                key={s.uuid}
-                icon="truck"
-                title={s.name}
-                subtitle={s.phone_e164 ?? s.email ?? undefined}
-                onPress={() => setSupplier(s.uuid)}
-                trailing={supplier === s.uuid ? <Icon name="check" tone="primary" size={18} /> : undefined}
-                last={i === arr.length - 1}
-              />
-            ))}
-          </List>
+          <View className="gap-2">
+            {items.map((s) => {
+              const on = supplier === s.uuid;
+              const contact = s.phone_e164 ?? s.email;
+              return (
+                <Pressable
+                  key={s.uuid}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setSupplier(s.uuid)}
+                  className={cn(
+                    'flex-row items-center gap-3 rounded-2xl bg-card p-3 active:opacity-80',
+                    on ? 'border-[1.5px] border-primary' : 'border border-border',
+                  )}>
+                  <View className="size-10 items-center justify-center rounded-xl bg-accent">
+                    <Text variant="footnote" tone="primary" className="font-bold">
+                      {initialsOf(s.name)}
+                    </Text>
+                  </View>
+                  <View className="min-w-0 flex-1 gap-0.5">
+                    <Text variant="callout" className="font-semibold" numberOfLines={1}>
+                      {s.name}
+                    </Text>
+                    {contact ? (
+                      <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
+                        {contact}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View
+                    className={cn(
+                      'size-[22px] items-center justify-center rounded-full',
+                      on ? 'bg-primary' : 'border-[1.5px] border-border',
+                    )}>
+                    {on ? <Icon name="check" tone="primary-foreground" size={13} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
         )}
         {errs.supplier || server.supplier_uuid ? (
           <Text variant="footnote" tone="danger">
@@ -215,47 +272,54 @@ export function NewPurchaseScreen() {
           </Text>
         ) : null}
 
-        <Input
-          label={t('fields.amount')}
-          icon="accounting"
-          value={amount}
-          onChangeText={setAmount}
-          placeholder={t('price_placeholder')}
-          keyboardType="decimal-pad"
-          error={errs.amount ? t('validation.amount') : server.amount}
-        />
-        <View className="gap-1.5">
-          <Text variant="footnote" tone="muted" className="font-medium">
-            {t('fields.payment_method')}
-          </Text>
-          <Chips
-            className="-mx-4"
-            options={PURCHASE_PAYMENT_METHODS.map((m) => ({ key: m, label: t(`payment_methods.${m}`) }))}
-            value={payment}
-            onChange={setPayment}
-          />
+        <GroupLabel title={t('fields.payment_method')} />
+        <View className="flex-row gap-2">
+          {PURCHASE_PAYMENT_METHODS.map((m) => (
+            <ChoiceTile
+              key={m}
+              {...paymentLook(m)}
+              label={t(`payment_methods.${m}`)}
+              selected={payment === m}
+              onPress={() => setPayment(m)}
+            />
+          ))}
         </View>
-        <Input
-          label={t('fields.description')}
-          icon="report"
-          value={description}
-          onChangeText={setDescription}
-          placeholder={t('purchases.description_placeholder')}
-          maxLength={1000}
-          error={server.description}
-        />
-        <Input
-          label={t('fields.note')}
-          icon="edit"
-          value={note}
-          onChangeText={setNote}
-          placeholder={t('note_placeholder')}
-          multiline
-          maxLength={5000}
-          error={server.note}
-        />
-        <Button title={t('common:save')} size="lg" loading={busy} onPress={() => void submit()} />
+
+        <Card className="gap-0 py-1">
+          <InlineField
+            icon="report"
+            label={t('fields.description')}
+            value={description}
+            onChangeText={setDescription}
+            placeholder={t('purchases.description_placeholder')}
+            maxLength={1000}
+            error={server.description}
+          />
+          <InlineField
+            icon="edit"
+            label={t('fields.note')}
+            value={note}
+            onChangeText={setNote}
+            placeholder={t('note_placeholder')}
+            multiline
+            maxLength={5000}
+            error={server.note}
+            last
+          />
+        </Card>
+        <Button title={t('common:save')} icon="check" size="lg" loading={busy} onPress={() => void submit()} />
       </Screen>
     </>
   );
+}
+
+/** Two letters of a name for the supplier tile. */
+function initialsOf(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toLocaleUpperCase();
 }

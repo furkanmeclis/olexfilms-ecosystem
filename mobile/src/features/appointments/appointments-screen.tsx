@@ -6,10 +6,11 @@ import { Pressable, View } from 'react-native';
 
 import { useCan } from '@/core/spaces';
 import { ErrorState, ListSkeleton } from '@/features/admin/kit';
+import { Badge, Card, Chip, type Hue, hueText, hueTile, toneHue } from '@/features/dealer-sales/trade-ui';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { EmptyState } from '@/ui/empty-state';
 import { Icon } from '@/ui/icon';
-import { SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
@@ -76,30 +77,26 @@ export function AppointmentsScreen() {
       />
       <Screen
         refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row items-center gap-2.5 rounded-[20px] border border-border bg-card p-2">
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('prev_week')}
             onPress={() => setWeekStart(addDays(weekStart, -7))}
-            className="size-11 items-center justify-center rounded-full bg-secondary active:opacity-70">
-            <Icon name="back" tone="primary" size={18} />
+            className="size-10 items-center justify-center rounded-[14px] bg-muted active:opacity-70">
+            <Icon name="back" tone="foreground" size={18} />
           </Pressable>
-          <View className="flex-1 items-center">
-            <Text variant="headline">
+          <View className="flex-1 items-center gap-0.5">
+            <Text variant="callout" className="text-[16px] font-bold">
               {clock.short(weekStart)} – {clock.short(addDays(weekStart, 6))}
             </Text>
-            {q.data ? (
-              <Text variant="footnote" tone="muted">
-                {t('week_count', { count: q.data.length })}
-              </Text>
-            ) : null}
+            {q.data ? <Badge label={t('week_count', { count: q.data.length })} /> : null}
           </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('next_week')}
             onPress={() => setWeekStart(addDays(weekStart, 7))}
-            className="size-11 items-center justify-center rounded-full bg-secondary active:opacity-70">
-            <Icon name="forward" tone="primary" size={18} />
+            className="size-10 items-center justify-center rounded-[14px] bg-muted active:opacity-70">
+            <Icon name="forward" tone="foreground" size={18} />
           </Pressable>
         </View>
         {!isThisWeek ? (
@@ -124,7 +121,9 @@ export function AppointmentsScreen() {
             if (!rows) return null;
             return (
               <View key={key} className="gap-2">
-                <SectionHeader title={key === today ? `${t('today')} · ${clock.day(d)}` : clock.day(d)} />
+                <Text variant="callout" accessibilityRole="header" className="px-1 pt-1.5 font-bold">
+                  {key === today ? `${t('today')} · ${clock.day(d)}` : clock.day(d)}
+                </Text>
                 {rows.map((a) => (
                   <AppointmentCard key={a.uuid} a={a} />
                 ))}
@@ -137,32 +136,42 @@ export function AppointmentsScreen() {
   );
 }
 
+/** Time block of a booking, tinted in its status color. */
+export function TimeTile({ time, minutes, hue, large }: { time: string; minutes: string; hue: Hue; large?: boolean }) {
+  return (
+    <View
+      className={cn(
+        'items-center justify-center gap-0.5 py-2',
+        large ? 'size-16 rounded-[18px]' : 'w-16 rounded-[14px]',
+        hueTile(hue),
+      )}>
+      <Text className={cn('font-bold tabular-nums', large ? 'text-[18px] leading-[22px]' : 'text-[17px] leading-[22px]', hueText(hue))}>
+        {time}
+      </Text>
+      <Text className={cn('text-[11px] leading-[14px] font-semibold opacity-85', hueText(hue))} numberOfLines={1}>
+        {minutes}
+      </Text>
+    </View>
+  );
+}
+
 function AppointmentCard({ a }: { a: Appointment }) {
   const { t } = useTranslation('appointments');
   const clock = useClock();
   const vehicle = [a.vehicle_plate, a.vehicle_label].filter(Boolean).join(' · ');
+  const tone = statusTone(a.status);
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push(`/bayi/menu/appointments/${a.uuid}` as never)}
-      className="flex-row items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 active:opacity-70">
-      <View className="w-14">
-        <Text variant="headline">{clock.time(a.starts_at)}</Text>
-        <Text variant="footnote" tone="muted">
-          {t('minutes', { count: a.estimated_minutes })}
-        </Text>
-      </View>
-      <View className="flex-1 gap-0.5">
-        <Text variant="body" numberOfLines={1}>
-          {a.customer_name || '–'}
-        </Text>
-        {vehicle ? (
-          <Text variant="footnote" tone="muted" numberOfLines={1}>
-            {vehicle}
+    <Card onPress={() => router.push(`/bayi/menu/appointments/${a.uuid}` as never)} className="flex-row items-stretch p-3">
+      <TimeTile time={clock.time(a.starts_at)} minutes={t('minutes', { count: a.estimated_minutes })} hue={toneHue(tone)} />
+      <View className="min-w-0 flex-1 justify-center gap-1.5">
+        <View className="flex-row items-center gap-2">
+          <Text variant="callout" className="min-w-0 flex-1 font-bold" numberOfLines={1}>
+            {a.customer_name || '–'}
           </Text>
-        ) : null}
+          <StatusPill label={t(`status.${a.status}`)} tone={tone} />
+        </View>
+        {vehicle ? <Chip icon="vehicle" label={vehicle} /> : null}
       </View>
-      <StatusPill label={t(`status.${a.status}`)} tone={statusTone(a.status)} />
-    </Pressable>
+    </Card>
   );
 }

@@ -26,10 +26,23 @@ import {
 } from '@/features/admin/kit';
 import { RefRow, RefText } from '@/features/entity/ref-row';
 import { CartButton, CATALOG_PRODUCTS, useCanOrder } from '@/features/catalog/catalog-screen';
+import {
+  Card,
+  DotTimeline,
+  FactTile,
+  IconTile,
+  NoteBox,
+  PillButton,
+  SectionTitle,
+  TintButton,
+  toneHue,
+  TotalFigure,
+} from '@/features/dealer-sales/trade-ui';
 import { OrderReturnsSection } from '@/features/transfers/order-returns';
 import { confirmAction } from '@/ui/confirm';
 import { Button } from '@/ui/button';
-import { List, SectionHeader } from '@/ui/list';
+import { Icon } from '@/ui/icon';
+import { List } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import type { IconName } from '@/ui/icons';
@@ -41,8 +54,8 @@ import { useCart } from './cart';
 import { OrderCard } from './order-card';
 import { MeasureBadge } from './line-fields';
 import { LinePlotter, OrderLinesEditor } from './order-edit';
-import { creatorOf, liveTryAmount, showsMeasure } from './order-summary';
-import { OrderTimeline, useAmountText } from './order-timeline';
+import { creatorOf, liveTryAmount, newestFirst, showsMeasure, stepParts } from './order-summary';
+import { useActionLabel, useAmountText } from './order-timeline';
 import { BackorderRows, DiscrepancySection, ReceiptCheckSheet } from './discrepancy';
 import { canStartSupplement, supplementParentOf } from './supplement';
 
@@ -195,6 +208,7 @@ export function OrderDetailScreen() {
   const { uuid } = useLocalSearchParams<{ uuid: string }>();
   const prices = usePricesVisible();
   const amountText = useAmountText();
+  const stepLabel = useActionLabel();
   const [editing, setEditing] = useState(false);
   // TEC-1227: receive with a check (missing / damaged units).
   const [checking, setChecking] = useState(false);
@@ -267,48 +281,86 @@ export function OrderDetailScreen() {
       },
     ]);
 
+  const hue = toneHue(o ? orderTone(o.status) : 'neutral');
+  const creator = o ? (o.created_by ?? creatorOf(o.timeline)) : null;
+  const mainActions = actions.filter((s) => s !== 'cancelled');
+  const timelineSteps = newestFirst(o?.timeline).map((s, i) => {
+    const amount =
+      s.meters != null
+        ? t('orders:card.meters', { n: f.number(s.meters, 2) })
+        : s.quantity != null
+          ? t('orders:card.pieces', { n: f.number(s.quantity) })
+          : null;
+    const detail = [s.product, s.barcode, amount, s.lines != null ? t('orders:timeline.lines', { n: s.lines }) : null]
+      .filter(Boolean)
+      .join(' · ');
+    return {
+      key: `${s.at}-${s.action}-${i}`,
+      label: stepLabel(s.action),
+      meta: `${s.user?.name ?? t('orders:timeline.system')} · ${f.dateTime(s.at)}`,
+      lines: [
+        ...(detail ? [detail] : []),
+        // TEC-1057 / TEC-1059: the lines an edit changed and the plotter marks, one per row.
+        ...stepParts(s, { box: t('orders:measure.box'), meter: t('orders:measure.meter') }).map((p) => t(`orders:${p.key}`, p.params)),
+        ...(s.reason ? [s.reason] : []),
+      ],
+      hue: i === 0 ? hue : ('primary' as const),
+    };
+  });
+
   return (
     <>
       <Stack.Screen options={{ title: o?.order_no ?? '', headerLargeTitle: false }} />
-      <Screen refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
+      <Screen className="gap-3.5" refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         {q.isPending ? (
           <ListSkeleton rows={4} inset={false} />
         ) : !o ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : (
           <>
-            <View className="gap-2">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text variant="title" selectable>
-                  {o.order_no}
-                </Text>
-                <StatusPill label={o.status_label} tone={orderTone(o.status)} />
+            <Card className="gap-3.5 p-4">
+              <View className="flex-row items-center gap-3">
+                <IconTile icon="order" hue={hue} size="lg" />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text variant="title" className="font-bold tabular-nums" selectable numberOfLines={1}>
+                    {o.order_no}
+                  </Text>
+                  <StatusPill label={o.status_label} tone={orderTone(o.status)} />
+                </View>
               </View>
               {prices && hasAmount(o.total) ? (
-                <View className="gap-0.5">
-                  <Text variant="title" className="tabular-nums">
-                    {f.money(o.total, o.currency)}
-                  </Text>
-                  {liveTryAmount(o, local) && local ? (
-                    <Text variant="footnote" tone="muted" className="tabular-nums">
-                      {t('orders:card.try_approx', { amount: f.money(liveTryAmount(o, local), local) })}
+                <View className="flex-row items-end justify-between gap-3 border-t border-border pt-3">
+                  <View className="shrink gap-0.5">
+                    <TotalFigure label={t('orders:quote.total')} value={f.money(o.total, o.currency)} />
+                    {liveTryAmount(o, local) && local ? (
+                      <Text variant="footnote" tone="muted" className="tabular-nums">
+                        {t('orders:card.try_approx', { amount: f.money(liveTryAmount(o, local), local) })}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View className="items-end gap-0.5">
+                    <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px] tabular-nums">
+                      {`${t('orders.subtotal')} ${f.money(o.subtotal, o.currency)}`}
                     </Text>
-                  ) : null}
+                    <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px] tabular-nums">
+                      {`${t('orders.tax')} ${f.money(o.tax_total, o.currency)}`}
+                    </Text>
+                  </View>
                 </View>
               ) : null}
-            </View>
+            </Card>
 
             {supplementable ? (
               <Button title={t('orders:supplement.add')} icon="add" variant="outline" onPress={addSupplement} />
             ) : null}
 
-            {actions.length ? (
+            {mainActions.length ? (
               <View className="gap-2">
-                {actions.map((s) => (
+                {mainActions.map((s) => (
                   <Button
                     key={s}
                     title={actionLabel(s)}
-                    variant={s === 'cancelled' ? 'outline' : 'primary'}
+                    size="lg"
                     loading={move.isPending && move.variables === s}
                     disabled={move.isPending}
                     onPress={() => confirm(s)}
@@ -320,33 +372,54 @@ export function OrderDetailScreen() {
             <BackorderRows order={o} />
             <DiscrepancySection order={o} onUpdated={storeOrder} />
 
-            <List>
-              {o.parent_order ? (
+            <Card className="flex-row items-center gap-2 p-3.5">
+              <View className="min-w-0 flex-1 gap-1">
+                <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px] font-semibold" numberOfLines={1}>
+                  {t('orders.seller')}
+                </Text>
+                <RefText kind="organization" value={o.seller} variant="callout" numberOfLines={2} />
+              </View>
+              <Icon name="forward" tone="primary" size={18} />
+              <View className="min-w-0 flex-1 items-end gap-1">
+                <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px] font-semibold" numberOfLines={1}>
+                  {t('orders.buyer')}
+                </Text>
+                <RefText kind="organization" value={o.buyer} variant="callout" numberOfLines={2} />
+              </View>
+            </Card>
+
+            {o.parent_order ? (
+              <List>
                 <RefRow
                   kind="order"
                   label={t('orders:supplement.parent')}
                   value={{ uuid: o.parent_order.uuid, name: o.parent_order.order_no, sub: o.parent_order.status_label }}
+                  last
+                />
+              </List>
+            ) : null}
+
+            <View className="flex-row flex-wrap gap-2">
+              {o.seller_warehouse ? (
+                <FactTile icon="warehouse" plain label={t('orders:seller_warehouse')} value={o.seller_warehouse.name} />
+              ) : null}
+              {creator ? (
+                <FactTile
+                  icon="customer"
+                  plain
+                  label={t('orders:detail.created_by')}
+                  valueNode={<RefText kind="user" value={creator} variant="callout" numberOfLines={2} />}
                 />
               ) : null}
-              <RefRow kind="organization" label={t('orders.seller')} value={o.seller} />
-              <RefRow kind="organization" label={t('orders.buyer')} value={o.buyer} />
-              {o.seller_warehouse ? <InfoRow label={t('orders:seller_warehouse')} value={o.seller_warehouse.name} /> : null}
-              <RefRow kind="user" label={t('orders:detail.created_by')} value={o.created_by ?? creatorOf(o.timeline)} />
-              {amountText(o) ? <InfoRow label={t('orders:detail.amount')} value={amountText(o)!} /> : null}
-              <InfoRow label={t('orders.created')} value={f.dateTime(o.created_at)} />
-              {o.delivery_method ? <InfoRow label={t('orders.delivery')} value={o.delivery_method.name} /> : null}
-              {o.tracking_no ? <InfoRow label={t('orders.tracking')} value={o.tracking_no} last={!prices} /> : null}
-              {prices ? (
-                <>
-                  <InfoRow label={t('orders.subtotal')} value={f.money(o.subtotal, o.currency)} />
-                  <InfoRow label={t('orders.tax')} value={f.money(o.tax_total, o.currency)} last />
-                </>
-              ) : null}
-            </List>
+              {amountText(o) ? <FactTile icon="package" plain label={t('orders:detail.amount')} value={amountText(o)!} /> : null}
+              <FactTile icon="calendar" plain label={t('orders.created')} value={f.dateTime(o.created_at)} />
+              {o.delivery_method ? <FactTile icon="truck" plain label={t('orders.delivery')} value={o.delivery_method.name} /> : null}
+              {o.tracking_no ? <FactTile icon="code" plain label={t('orders.tracking')} value={o.tracking_no} /> : null}
+            </View>
 
             {o.supplements?.length ? (
               <>
-                <SectionHeader title={t('orders:supplement.list')} />
+                <SectionTitle title={t('orders:supplement.list')} count={o.supplements.length} />
                 <List>
                   {o.supplements.map((sup, i, arr) => (
                     <RefRow
@@ -361,46 +434,51 @@ export function OrderDetailScreen() {
               </>
             ) : null}
 
-            {o.note || o.cancel_reason ? (
-              <View className="gap-1 rounded-lg border border-border bg-card px-4 py-3">
-                {o.note ? <Text variant="callout">{o.note}</Text> : null}
-                {o.cancel_reason ? (
-                  <Text variant="callout" tone="danger">
-                    {o.cancel_reason}
-                  </Text>
-                ) : null}
-              </View>
+            {o.note ? (
+              <NoteBox icon="report">
+                <Text variant="callout">{o.note}</Text>
+              </NoteBox>
+            ) : null}
+            {o.cancel_reason ? (
+              <NoteBox icon="alert">
+                <Text variant="callout" tone="danger">
+                  {o.cancel_reason}
+                </Text>
+              </NoteBox>
             ) : null}
 
-            <SectionHeader title={t('orders.items', { count: o.items?.length ?? 0 })} />
-            {/* TEC-1057: before the order is ready (or the buyer's draft) the lines can be fixed. */}
-            {o.can_edit_items ? (
-              <Button title={t('orders:edit.button')} icon="edit" variant="outline" onPress={() => setEditing(true)} />
-            ) : null}
+            <SectionTitle
+              title={t('orders.items', { count: o.items?.length ?? 0 })}
+              right={
+                // TEC-1057: before the order is ready (or the buyer's draft) the lines can be fixed.
+                o.can_edit_items ? <PillButton icon="edit" title={t('orders:edit.button')} onPress={() => setEditing(true)} /> : null
+              }
+            />
             {o.items?.length ? (
-              <List>
-                {o.items.map((it, i, arr) => (
-                  <View key={it.uuid} className={i < arr.length - 1 ? 'gap-0.5 border-b border-border px-4 py-3' : 'gap-0.5 px-4 py-3'}>
-                    <RefText kind="product" value={it.product} numberOfLines={2} />
-                    {prices && it.price_missing ? (
-                      <View className="self-start">
-                        <StatusPill tone="problem" label={t('orders.price_missing')} />
+              <View className="gap-2">
+                {o.items.map((it, _i, arr) => (
+                  <Card key={it.uuid} className="gap-2 rounded-2xl p-3">
+                    <View className="flex-row items-center gap-3">
+                      <View className="size-10 items-center justify-center rounded-xl bg-muted">
+                        <Icon name="package" tone="muted-foreground" size={20} />
                       </View>
-                    ) : null}
-                    {showsMeasure(it, arr) ? <MeasureBadge measure={it.sale_measure} /> : null}
-                    <View className="flex-row justify-between gap-3">
-                      <Text variant="footnote" tone="muted" className="flex-1">
-                        {it.product.sku} ·{' '}
-                        {it.meters !== null ? t('orders.meters', { value: f.number(it.meters, 2) }) : t('orders.pieces', { count: it.quantity ?? 0 })}
-                        {/* TEC-1240 (K3): the usage credits each cut piece of a meter line carries. */}
-                        {it.line_credits != null ? ` · ${t('orders:measure.credits_value', { value: it.line_credits })}` : ''}
-                      </Text>
+                      <View className="min-w-0 flex-1 gap-0.5">
+                        <RefText kind="product" value={it.product} variant="callout" numberOfLines={2} />
+                        <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                          {it.product.sku} ·{' '}
+                          {it.meters !== null ? t('orders.meters', { value: f.number(it.meters, 2) }) : t('orders.pieces', { count: it.quantity ?? 0 })}
+                          {/* TEC-1240 (K3): the usage credits each cut piece of a meter line carries. */}
+                          {it.line_credits != null ? ` · ${t('orders:measure.credits_value', { value: it.line_credits })}` : ''}
+                        </Text>
+                      </View>
                       {prices && hasAmount(it.line_total) ? (
-                        <Text variant="footnote" className="font-semibold tabular-nums">
+                        <Text variant="callout" className="font-bold tabular-nums">
                           {f.money(it.line_total, o.currency)}
                         </Text>
                       ) : null}
                     </View>
+                    {prices && it.price_missing ? <StatusPill tone="problem" label={t('orders.price_missing')} /> : null}
+                    {showsMeasure(it, arr) ? <MeasureBadge measure={it.sale_measure} /> : null}
                     {it.units?.length ? (
                       <View className="flex-row flex-wrap gap-x-3 gap-y-0.5">
                         {it.units.map((u) => (
@@ -417,9 +495,9 @@ export function OrderDetailScreen() {
                       </View>
                     ) : null}
                     <LinePlotter order={o} item={it} credits={it.line_credits == null} />
-                  </View>
+                  </Card>
                 ))}
-              </List>
+              </View>
             ) : (
               <Text variant="callout" tone="muted" className="px-4">
                 {t('warehouse:orders.detail.items_empty')}
@@ -430,11 +508,11 @@ export function OrderDetailScreen() {
             <OrderReturnsSection order={o} />
 
             {/* TEC-1059 (revize 5.4.1): who did what and when; the status history stays for orders without one. */}
-            {o.timeline?.length ? (
-              <OrderTimeline timeline={o.timeline} />
+            {timelineSteps.length ? (
+              <DotTimeline title={t('orders:timeline.title')} steps={timelineSteps} />
             ) : o.history?.length ? (
               <>
-                <SectionHeader title={t('orders.history')} />
+                <SectionTitle title={t('orders.history')} />
                 <List>
                   {o.history.map((h, i, arr) => (
                     <InfoRow
@@ -450,6 +528,16 @@ export function OrderDetailScreen() {
                   ))}
                 </List>
               </>
+            ) : null}
+
+            {actions.includes('cancelled') ? (
+              <TintButton
+                title={actionLabel('cancelled')}
+                icon="blocked"
+                loading={move.isPending && move.variables === 'cancelled'}
+                disabled={move.isPending}
+                onPress={() => confirm('cancelled')}
+              />
             ) : null}
             <OrderLinesEditor order={o} visible={editing} onClose={() => setEditing(false)} />
             {checking ? <ReceiptCheckSheet order={o} onClose={() => setChecking(false)} onDone={storeOrder} /> : null}

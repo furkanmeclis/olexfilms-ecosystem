@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { useCan } from '@/core/spaces';
-import { CardRow, Chips, InfoRow, PagedList, useDebounced, useFormat } from '@/features/admin/kit';
+import { InfoRow, PagedList, useDebounced, useFormat } from '@/features/admin/kit';
 import { formatDeviation } from '@/features/pricing/lib';
 import { Sheet } from '@/features/services/sheet';
 import { Input } from '@/ui/input';
@@ -17,6 +17,7 @@ import { toast } from '@/ui/toast';
 import { dealerSalesKeys, type PriceCatalogItem, type PricedFilter, setDealerPrice, usePriceCatalog } from './api';
 import { alertError, success } from './errors';
 import { isBelowCost, normalizeMoney, profitOf } from './lib';
+import { Card, CodeTag, IconTile, Segmented } from './trade-ui';
 
 /** The recommended price in force for the dealer's country, else the currency-wide list price. */
 function recommendedOf(item: PriceCatalogItem) {
@@ -145,7 +146,8 @@ export function SalePricesScreen() {
         query={list}
         keyOf={(p) => p.product_uuid}
         header={
-          <Chips
+          <Segmented
+            className="mx-4 my-2"
             options={[
               { key: '' as const, label: t('filter.all') },
               { key: 'true' as const, label: t('prices.priced') },
@@ -160,32 +162,46 @@ export function SalePricesScreen() {
           title: query || priced ? t('prices.no_results') : t('prices.empty_title'),
           body: query || priced ? undefined : t('prices.empty_description'),
         }}
-        renderItem={({ item }) => (
-          <CardRow
-            title={item.name}
-            subtitle={item.sku}
-            meta={
-              item.sale_price
-                ? [
-                    f.money(item.sale_price, item.currency),
-                    seeCost && item.estimated_profit
-                      ? t('prices.profit_short', { amount: f.money(item.estimated_profit, item.currency) })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')
-                : t('prices.not_set')
-            }
-            trailing={
-              seeCost && isBelowCost(item.sale_price, item.purchase_price) ? (
-                <StatusPill label={t('prices.below_cost')} tone="problem" />
-              ) : !item.sale_price ? (
-                <StatusPill label={t('prices.unpriced_one')} tone="neutral" />
-              ) : undefined
-            }
-            onPress={() => setOpen(item)}
-          />
-        )}
+        renderItem={({ item }) => {
+          const below = seeCost && isBelowCost(item.sale_price, item.purchase_price);
+          const look = below
+            ? { icon: 'alert' as const, hue: 'destructive' as const }
+            : item.sale_price
+              ? { icon: 'accounting' as const, hue: 'primary' as const }
+              : { icon: 'edit' as const, hue: 'muted' as const };
+          return (
+            <Card onPress={() => setOpen(item)} className="mx-4 flex-row items-center">
+              <IconTile icon={look.icon} hue={look.hue} />
+              <View className="min-w-0 flex-1 gap-1">
+                <Text variant="callout" className="font-semibold" numberOfLines={2}>
+                  {item.name}
+                </Text>
+                <View className="flex-row flex-wrap items-center gap-1.5">
+                  <CodeTag code={item.sku} />
+                  {item.sale_price && seeCost && item.estimated_profit ? (
+                    <Text variant="footnote" className="text-[11px] leading-[14px] font-bold text-success">
+                      {t('prices.profit_short', { amount: f.money(item.estimated_profit, item.currency) })}
+                    </Text>
+                  ) : null}
+                  {below ? (
+                    <StatusPill label={t('prices.below_cost')} tone="problem" />
+                  ) : !item.sale_price ? (
+                    <StatusPill label={t('prices.unpriced_one')} tone="neutral" />
+                  ) : null}
+                </View>
+              </View>
+              {item.sale_price ? (
+                <Text variant="callout" className="text-[16px] font-bold tabular-nums">
+                  {f.money(item.sale_price, item.currency)}
+                </Text>
+              ) : (
+                <Text variant="footnote" tone="muted" className="font-semibold">
+                  {t('prices.not_set')}
+                </Text>
+              )}
+            </Card>
+          );
+        }}
       />
       {open ? <PriceSheet key={open.product_uuid} item={open} onClose={() => setOpen(null)} /> : null}
     </>

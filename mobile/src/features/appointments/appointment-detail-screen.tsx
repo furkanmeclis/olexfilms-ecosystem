@@ -2,23 +2,25 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { isApiError } from '@/core/api/errors';
 import { useCan } from '@/core/spaces';
-import { ErrorState, InfoRow, ListSkeleton } from '@/features/admin/kit';
+import { ErrorState, ListSkeleton } from '@/features/admin/kit';
+import { Card, InfoLine, NoteBox, TintButton, toneHue } from '@/features/dealer-sales/trade-ui';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { EmptyState } from '@/ui/empty-state';
+import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
-import { List } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
 
-import { useClock } from './appointments-screen';
+import { TimeTile, useClock } from './appointments-screen';
 import { getAppointment } from './data';
 import {
   type Appointment,
@@ -109,6 +111,8 @@ export function AppointmentDetailScreen() {
 
   const busy = move.isPending || intake.isPending;
   const actions = a && canWrite ? nextStatuses(a.status) : [];
+  // No-show and cancel sit below the main steps (no-show next to reschedule).
+  const flow = actions.filter((s) => s !== 'cancelled' && s !== 'no_show');
   const vehicle = a ? [a.vehicle_plate, a.vehicle_label].filter(Boolean).join(' · ') : '';
 
   return (
@@ -123,26 +127,50 @@ export function AppointmentDetailScreen() {
           <EmptyState icon="appointment" title={t('error_generic')} />
         ) : (
           <>
-            <View className="gap-2">
-              <Text variant="title">{a.customer_name || '–'}</Text>
-              <StatusPill label={t(`status.${a.status}`)} tone={statusTone(a.status)} />
-            </View>
+            <Card className="gap-3.5 p-4">
+              <View className="flex-row items-center gap-3">
+                <TimeTile
+                  large
+                  time={clock.time(a.starts_at)}
+                  minutes={t('minutes', { count: a.estimated_minutes })}
+                  hue={toneHue(statusTone(a.status))}
+                />
+                <View className="min-w-0 flex-1 gap-1.5">
+                  <Text variant="title" className="text-[20px] leading-[25px] font-bold" numberOfLines={2}>
+                    {a.customer_name || '–'}
+                  </Text>
+                  <StatusPill label={t(`status.${a.status}`)} tone={statusTone(a.status)} />
+                </View>
+              </View>
+              <View className="gap-2">
+                <InfoLine icon="calendar" label={t('when')} value={clock.dateTime(a.starts_at)} />
+                <InfoLine icon="clock" label={t('duration')} value={t('minutes', { count: a.estimated_minutes })} />
+                <InfoLine icon="vehicle" label={t('vehicle')} value={vehicle || t('no_vehicle')} />
+                <InfoLine icon="building" label={t('source')} value={t(`source_value.${a.source}`)} />
+                {a.status === 'cancelled' && a.cancel_reason ? (
+                  <InfoLine icon="blocked" hue="destructive" label={t('cancel_reason')} value={a.cancel_reason} />
+                ) : null}
+              </View>
+            </Card>
 
-            <List>
-              <InfoRow label={t('when')} value={clock.dateTime(a.starts_at)} />
-              <InfoRow label={t('duration')} value={t('minutes', { count: a.estimated_minutes })} />
-              <InfoRow label={t('vehicle')} value={vehicle || t('no_vehicle')} />
-              <InfoRow label={t('source')} value={t(`source_value.${a.source}`)} />
-              {a.status === 'cancelled' && a.cancel_reason ? (
-                <InfoRow label={t('cancel_reason')} value={a.cancel_reason} />
-              ) : null}
-              <InfoRow label={t('note')} value={a.note} last />
-            </List>
+            {a.note ? (
+              <NoteBox icon="report" label={t('note')}>
+                <Text variant="callout" selectable>
+                  {a.note}
+                </Text>
+              </NoteBox>
+            ) : null}
 
             {canWrite ? (
               <View className="gap-2.5">
                 {canStartIntake(a) ? (
-                  <Button size="lg" title={t('action.start_intake')} loading={intake.isPending} onPress={() => intake.mutate()} />
+                  <Button
+                    size="lg"
+                    icon="service"
+                    title={t('action.start_intake')}
+                    loading={intake.isPending}
+                    onPress={() => intake.mutate()}
+                  />
                 ) : null}
                 {a.service_uuid ? (
                   <Button
@@ -151,30 +179,52 @@ export function AppointmentDetailScreen() {
                     onPress={() => router.push(`/bayi/services/${a.service_uuid}` as never)}
                   />
                 ) : null}
-                {actions
-                  .filter((s) => s !== 'cancelled')
-                  .map((s, i) => (
-                    <Button
-                      key={s}
-                      size={i === 0 && !canStartIntake(a) ? 'lg' : 'md'}
-                      variant={i === 0 && !canStartIntake(a) ? 'primary' : s === 'no_show' ? 'destructive' : 'outline'}
-                      title={t(`action.${s}`)}
-                      disabled={busy}
-                      loading={move.isPending && move.variables?.status === s}
-                      onPress={() => confirmStatus(s)}
-                    />
-                  ))}
-                {canReschedule(a) ? (
+                {flow.map((s, i) => (
                   <Button
-                    title={t('action.reschedule')}
-                    variant="outline"
+                    key={s}
+                    size={i === 0 && !canStartIntake(a) ? 'lg' : 'md'}
+                    variant={i === 0 && !canStartIntake(a) ? 'primary' : 'outline'}
+                    icon={s === 'arrived' ? 'check' : undefined}
+                    title={t(`action.${s}`)}
                     disabled={busy}
-                    onPress={() => router.push(`/bayi/menu/appointments/${a.uuid}/edit` as never)}
+                    loading={move.isPending && move.variables?.status === s}
+                    onPress={() => confirmStatus(s)}
                   />
+                ))}
+                {canReschedule(a) || actions.includes('no_show') ? (
+                  <View className="flex-row gap-2.5">
+                    {canReschedule(a) ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ disabled: busy }}
+                        disabled={busy}
+                        onPress={() => router.push(`/bayi/menu/appointments/${a.uuid}/edit` as never)}
+                        className={cn(
+                          'min-h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-[14px] border border-border bg-card px-3 active:opacity-80',
+                          busy && 'opacity-50',
+                        )}>
+                        <Icon name="clock" tone="foreground" size={17} />
+                        <Text variant="callout" className="font-semibold" numberOfLines={1}>
+                          {t('action.reschedule')}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                    {actions.includes('no_show') ? (
+                      <View className="flex-1">
+                        <TintButton
+                          title={t('action.no_show')}
+                          icon="blocked"
+                          disabled={busy}
+                          loading={move.isPending && move.variables?.status === 'no_show'}
+                          onPress={() => confirmStatus('no_show')}
+                        />
+                      </View>
+                    ) : null}
+                  </View>
                 ) : null}
                 {actions.includes('cancelled') ? (
                   cancelling ? (
-                    <View className="gap-3 rounded-lg border border-border bg-card p-4">
+                    <Card className="gap-3 p-4">
                       <Text variant="headline">{t('cancel_title')}</Text>
                       <Input
                         label={t('cancel_reason_label')}
@@ -190,14 +240,18 @@ export function AppointmentDetailScreen() {
                         onPress={() => move.mutate({ status: 'cancelled', reason: reason.trim() })}
                       />
                       <Button variant="ghost" title={t('cancel_keep')} onPress={closeCancel} />
-                    </View>
+                    </Card>
                   ) : (
-                    <Button
-                      variant="ghost"
-                      title={t('action.cancelled')}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: busy }}
                       disabled={busy}
                       onPress={() => confirmStatus('cancelled')}
-                    />
+                      className={cn('min-h-11 items-center justify-center rounded-[14px] active:opacity-70', busy && 'opacity-50')}>
+                      <Text variant="callout" tone="danger" className="font-semibold">
+                        {t('action.cancelled')}
+                      </Text>
+                    </Pressable>
                   )
                 ) : null}
               </View>
