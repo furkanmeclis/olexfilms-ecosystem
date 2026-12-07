@@ -21,7 +21,7 @@ import { mergeCuts } from "@/features/stock/family";
 import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { Input } from "@/ui/input";
-import { SectionHeader } from "@/ui/list";
+import { cn } from "@/ui/cn";
 import { Screen } from "@/ui/screen";
 import { StatusPill, type StatusTone } from "@/ui/status-pill";
 import { Text } from "@/ui/text";
@@ -81,21 +81,35 @@ import {
   type CancelKind,
 } from "./order-extras";
 import {
+  CodeTag,
+  FactBox,
+  HeroCard,
+  hueOf,
+  HueIcon,
+  PillTabs,
+  ProgressBar,
+  SectionTitle,
+  Tile,
+  ToneButton,
+} from "./jobs-kit";
+import {
   Card,
   ErrorState,
   Field,
   IconButton,
   ListSkeleton,
-  Segmented,
 } from "./parts";
 import { QtyStepper } from "./qty-stepper";
 import { useDocAction } from "./use-action";
 import { createRetryKey } from "./uuid";
 
+/** Same families as the order list: being prepared is blue, ready / on its way violet. */
 export function orderTone(s: OrderStatus): StatusTone {
   if (s === "received" || s === "delivered") return "done";
   if (s === "cancelled" || s === "cancelling") return "problem";
-  if (s === "draft" || s === "submitted") return "neutral";
+  if (s === "draft") return "neutral";
+  if (s === "ready" || s === "shipped") return "ready";
+  if (s === "approved" || s === "preparing" || s === "processing") return "info";
   return "progress";
 }
 
@@ -472,56 +486,91 @@ export function OrderScreen() {
           />
         }
       >
-        <Card>
-          <View className="flex-row items-center gap-2 pb-1">
-            <Icon name="package" tone="primary" size={18} />
-            <Text variant="headline" className="flex-1" numberOfLines={2}>
-              {other.name}
-            </Text>
-            <StatusPill
-              tone={orderTone(o.status)}
-              label={t(`orders.status.${o.status}`)}
-            />
+        <HeroCard>
+          <View className="flex-row items-center gap-3">
+            <Tile icon="package" hue={hueOf(orderTone(o.status))} size="lg" />
+            <View className="min-w-0 flex-1 gap-1">
+              <Text
+                variant="headline"
+                className="text-[18px] leading-[24px] font-bold"
+                numberOfLines={2}
+              >
+                {other.name}
+              </Text>
+              <StatusPill
+                tone={orderTone(o.status)}
+                label={t(`orders.status.${o.status}`)}
+              />
+            </View>
           </View>
-          <Field
-            label={t("orders.detail.role")}
-            value={t(`orders.role.${o.role}`)}
-          />
-          {/* TEC-1053: the warehouse the center picked for this order (seller side). */}
-          <Field
-            label={t("fields.warehouse")}
-            value={o.seller_warehouse?.name}
-          />
-          <Field
-            label={t("orders.shipping.method")}
-            value={o.delivery_method?.name}
-          />
-          <Field
-            label={t("orders.shipping.tracking_no")}
-            value={o.tracking_no}
-            mono
-          />
-          <Field label={t("fields.note")} value={o.note} />
-          {/* TEC-1067 / TEC-1059: how much is ordered and who placed it. */}
-          <Field label={t("orders:detail.amount")} value={amountText(o)} />
-          <Field
-            label={t("orders:detail.created_by")}
-            value={creatorOf(o.timeline)?.name}
-          />
-          <Field
-            label={t("orders.detail.created_at")}
-            value={formatDate(o.created_at)}
-          />
-          <Field
-            label={t("orders.detail.approved_at")}
-            value={formatDate(o.approved_at)}
-          />
-          <Field
-            label={t("orders.detail.shipped_at")}
-            value={formatDate(o.shipped_at)}
-          />
-          <Field label={t("m.received")} value={formatDate(o.received_at)} />
-        </Card>
+          <View className="flex-row flex-wrap gap-1.5">
+            {[
+              {
+                icon: "customer" as const,
+                label: t("orders.detail.role"),
+                value: t(`orders.role.${o.role}`),
+              },
+              // TEC-1053: the warehouse the center picked for this order (seller side).
+              {
+                icon: "warehouse" as const,
+                label: t("fields.warehouse"),
+                value: o.seller_warehouse?.name,
+              },
+              {
+                icon: "truck" as const,
+                label: t("orders.shipping.method"),
+                value: o.delivery_method?.name,
+              },
+              // TEC-1067 / TEC-1059: how much is ordered and who placed it.
+              {
+                icon: "package" as const,
+                label: t("orders:detail.amount"),
+                value: amountText(o),
+              },
+              {
+                icon: "customer" as const,
+                label: t("orders:detail.created_by"),
+                value: creatorOf(o.timeline)?.name,
+              },
+              {
+                icon: "code" as const,
+                label: t("orders.shipping.tracking_no"),
+                value: o.tracking_no,
+              },
+            ]
+              .filter((f): f is { icon: "customer" | "warehouse" | "truck" | "package" | "code"; label: string; value: string } => !!f.value)
+              .map((f) => (
+                <FactBox key={f.label} icon={f.icon} label={f.label} value={f.value} />
+              ))}
+          </View>
+          {o.note ? (
+            <View className="flex-row items-start gap-2 rounded-xl bg-background px-3 py-2.5">
+              <Icon name="message" tone="muted-foreground" size={15} />
+              <Text variant="footnote" className="flex-1 text-secondary-foreground">
+                {o.note}
+              </Text>
+            </View>
+          ) : null}
+          <View className="flex-row flex-wrap justify-between gap-x-3 gap-y-1">
+            {[
+              { label: t("orders.detail.created_at"), at: o.created_at },
+              { label: t("orders.detail.approved_at"), at: o.approved_at },
+              { label: t("orders.detail.shipped_at"), at: o.shipped_at },
+              { label: t("m.received"), at: o.received_at },
+            ]
+              .filter((d) => d.at)
+              .map((d) => (
+                <Text
+                  key={d.label}
+                  variant="footnote"
+                  tone="muted"
+                  className="text-[12px] leading-[16px]"
+                >
+                  {`${d.label} ${formatDate(d.at)}`}
+                </Text>
+              ))}
+          </View>
+        </HeroCard>
 
         {/* TEC-1227: backorder links and the receipt records (no prices). */}
         <BackorderRows order={o} />
@@ -545,7 +594,18 @@ export function OrderScreen() {
 
         {/* Seller actions */}
         {seller && canShip ? (
-          <View className="gap-2">
+          <View
+            className={cn(
+              "gap-2.5",
+              (can("preparing") ||
+                preparing ||
+                can("ready") ||
+                o.can_edit_items ||
+                can("shipped")) &&
+                "rounded-[20px] border border-border bg-card p-3.5",
+            )}
+            style={{ borderCurve: "continuous" }}
+          >
             {can("preparing") ? (
               <Button
                 size="lg"
@@ -564,16 +624,29 @@ export function OrderScreen() {
                   icon={<Icon name="scan" tone="primary-foreground" />}
                   onPress={() => setScanning("assign")}
                 />
-                <Text variant="footnote" tone="muted">
-                  {allCovered
-                    ? t("orders.assign.complete")
-                    : t("orders.assign.not_complete")}
-                </Text>
+                <View className="flex-row items-center gap-1.5">
+                  <HueIcon
+                    name={allCovered ? "success" : "alert"}
+                    hue={allCovered ? "success" : "warning"}
+                    size={14}
+                  />
+                  <Text
+                    variant="footnote"
+                    className={cn(
+                      "flex-1 text-[12px] leading-[16px]",
+                      allCovered ? "text-success" : "text-warning",
+                    )}
+                  >
+                    {allCovered
+                      ? t("orders.assign.complete")
+                      : t("orders.assign.not_complete")}
+                  </Text>
+                </View>
               </>
             ) : null}
             {can("ready") ? (
-              <Button
-                variant="secondary"
+              <ToneButton
+                icon="packageCheck"
                 title={t("orders.actions.mark_ready.button")}
                 disabled={!allCovered}
                 loading={busy === "mark_ready"}
@@ -592,7 +665,7 @@ export function OrderScreen() {
             {/* TEC-1057: lines are fixed before the order is ready (add, change, remove). */}
             {o.can_edit_items ? (
               <Button
-                variant="outline"
+                variant="ghost"
                 title={t("orders:edit.button")}
                 icon="edit"
                 onPress={() => setEditing(true)}
@@ -632,7 +705,7 @@ export function OrderScreen() {
         ) : null}
         {cuts.length ? (
           <>
-            <SectionHeader title={t("orders.assign.cuts_title")} />
+            <SectionTitle title={t("orders.assign.cuts_title")} />
             <Card>
               {cuts.map((c) => (
                 <Field
@@ -724,16 +797,25 @@ export function OrderScreen() {
         ) : null}
 
         {seller ? (
-          <Segmented
+          <PillTabs
+            fill
             value={view}
             onChange={setView}
             options={[
-              { value: "lines", label: t("orders.picking.lines") },
-              { value: "pick", label: t("orders.picking.pick_list") },
+              {
+                value: "lines",
+                label: t("orders.picking.lines"),
+                icon: "package",
+              },
+              {
+                value: "pick",
+                label: t("orders.picking.pick_list"),
+                icon: "task",
+              },
             ]}
           />
         ) : (
-          <SectionHeader
+          <SectionTitle
             title={t("orders.detail.items", { count: items.length })}
           />
         )}
@@ -755,16 +837,14 @@ export function OrderScreen() {
               {pick.data.rows.map((r, i) => (
                 <View
                   key={`${r.item_uuid}-${i}`}
-                  className="flex-row items-center gap-3 rounded-lg border border-border bg-card px-4 py-2.5"
+                  className="flex-row items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5"
+                  style={{ borderCurve: "continuous" }}
                 >
-                  <View className="w-20">
-                    <Text
-                      variant="callout"
-                      className="font-mono font-semibold"
-                      numberOfLines={1}
-                    >
-                      {r.location_code ?? t("orders.picking.no_location")}
-                    </Text>
+                  <View className="w-24 items-start">
+                    <CodeTag
+                      label={r.location_code ?? t("orders.picking.no_location")}
+                      hue={r.location_code ? "brand" : "warning"}
+                    />
                   </View>
                   <View className="flex-1 gap-0.5">
                     <Text variant="callout" numberOfLines={1}>
@@ -794,10 +874,22 @@ export function OrderScreen() {
             {items.map((i) => (
               <View
                 key={i.uuid}
-                className="gap-2 rounded-lg border border-border bg-card px-4 py-3"
+                className="gap-3 rounded-[18px] border border-border bg-card p-3.5"
+                style={{ borderCurve: "continuous" }}
               >
-                <View className="flex-row items-start gap-2">
-                  <View className="flex-1 gap-0.5">
+                <View className="flex-row items-start gap-3">
+                  <Tile
+                    icon={isRoll(i) ? "measure" : "package"}
+                    size="sm"
+                    hue={
+                      covered(i)
+                        ? "success"
+                        : Number(i.assigned) > 0
+                          ? "info"
+                          : "warning"
+                    }
+                  />
+                  <View className="min-w-0 flex-1 gap-0.5">
                     <Text
                       variant="callout"
                       className="font-semibold"
@@ -805,7 +897,11 @@ export function OrderScreen() {
                     >
                       {i.product.name}
                     </Text>
-                    <Text variant="footnote" tone="muted" className="font-mono">
+                    <Text
+                      variant="footnote"
+                      tone="muted"
+                      className="text-[12px] leading-[16px]"
+                    >
                       {i.product.sku}
                     </Text>
                     {/* TEC-1051: the warehouse space shows nothing about prices. */}
@@ -818,17 +914,36 @@ export function OrderScreen() {
                       </View>
                     ) : null}
                   </View>
-                  <View className="items-end">
+                </View>
+
+                <View className="gap-1.5">
+                  <View className="flex-row justify-between gap-2">
+                    <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                      {t("orders.assign.assigned")}
+                    </Text>
                     <Text
-                      variant="headline"
-                      className={covered(i) ? "text-success" : ""}
+                      variant="footnote"
+                      className={cn(
+                        "font-bold tabular-nums",
+                        covered(i) && "text-success",
+                      )}
                     >
                       {amount(i, i.assigned)} / {amount(i, required(i))}
                     </Text>
-                    <Text variant="footnote" tone="muted">
-                      {t("orders.assign.assigned")}
-                    </Text>
-                    {excessOf(i) > 0 ? (
+                  </View>
+                  <ProgressBar
+                    value={
+                      required(i) > 0 ? Number(i.assigned) / required(i) : 0
+                    }
+                    hue={
+                      covered(i)
+                        ? "success"
+                        : Number(i.assigned) > 0
+                          ? "info"
+                          : "warning"
+                    }
+                  />
+                  {excessOf(i) > 0 ? (
                       <Text variant="footnote" tone="muted">
                         {t(
                           excessKey(
@@ -841,8 +956,7 @@ export function OrderScreen() {
                           },
                         )}
                       </Text>
-                    ) : null}
-                  </View>
+                  ) : null}
                 </View>
 
                 {/* TEC-1059: "sent plotter cut", information only. */}
@@ -851,11 +965,11 @@ export function OrderScreen() {
                 {i.units.map((u) => (
                   <View
                     key={u.unit_uuid}
-                    className="flex-row items-center gap-2 border-t border-border pt-1.5"
+                    className="min-h-10 flex-row items-center gap-2 rounded-[10px] bg-muted py-1 pe-1 ps-2.5"
                   >
                     <Text
                       variant="footnote"
-                      className="flex-1 font-mono"
+                      className="flex-1 text-[12px] leading-[16px] text-secondary-foreground"
                       numberOfLines={1}
                     >
                       {u.barcode}
@@ -885,16 +999,17 @@ export function OrderScreen() {
                 {seller && canShip && (preparing || o.status === "approved") ? (
                   <View className="flex-row gap-2">
                     {preparing && !covered(i) ? (
-                      <Button
-                        className="flex-1"
-                        variant="secondary"
+                      <ToneButton
+                        className="min-h-10 flex-1 rounded-xl border-transparent bg-primary/15"
+                        tone="primary"
+                        icon="target"
                         title={t("orders.suggest.button")}
                         onPress={() => setSuggestFor(i)}
                       />
                     ) : null}
-                    <Button
-                      className="flex-1"
-                      variant="outline"
+                    <ToneButton
+                      className="min-h-10 flex-1 rounded-xl bg-transparent"
+                      icon="location"
                       title={t("orders.picking.locations")}
                       onPress={() =>
                         setLocationsFor(locationsFor === i.uuid ? null : i.uuid)

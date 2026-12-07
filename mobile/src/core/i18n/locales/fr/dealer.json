@@ -31,6 +31,7 @@
   "transition_confirm_body": "Le changement est enregistré dans l'historique.",
   "action_failed": "Enregistrement impossible",
   "created_at": "Ouverte le {{date}}",
+  "opened_at": "Ouverture",
   "completed_at": "terminée le {{date}}",
   "cancel_reason": "Motif d'annulation : {{reason}}",
   "warranty_reapply": "Nouvelle pose suite à une réclamation de garantie",

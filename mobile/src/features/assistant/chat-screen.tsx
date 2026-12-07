@@ -5,6 +5,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 
 import { useCan } from '@/core/spaces';
 import { DetailSkeleton, ErrorState, ListSkeleton } from '@/features/services/ui';
+import { IconTile } from '@/features/center-ops/parts';
 import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
@@ -96,36 +97,52 @@ function MessageView(props: {
   const { t } = useTranslation('assistant');
   const { message } = props;
   const mine = message.role === 'user';
-  return (
-    <View
-      className={cn(
-        'max-w-[88%] gap-2 rounded-xl px-3.5 py-2.5',
-        mine ? 'self-end bg-primary' : 'self-start border border-border bg-card',
-      )}>
-      {mine ? (
-        <Text variant="body" tone="onPrimary" selectable>
+  if (mine) {
+    return (
+      <View
+        className="max-w-[82%] self-end rounded-[20px] bg-primary px-3.5 py-3"
+        style={{ borderBottomEndRadius: 6, borderCurve: 'continuous' }}>
+        <Text variant="callout" tone="onPrimary" className="text-[15px] font-medium leading-[21px]" selectable>
           {message.blocks.map((b) => (b.type === 'text' ? b.text : '')).join('')}
         </Text>
-      ) : (
-        <>
-          {message.blocks.map((b, i) => (
-            <Block key={i} block={b} {...props} />
-          ))}
-          {message.status === 'pending' && message.blocks.length === 0 ? (
-            <View className="flex-row items-center gap-2">
-              <ActivityIndicator size="small" />
-              <Text variant="footnote" tone="muted">
-                {t('chat.thinking')}
-              </Text>
-            </View>
-          ) : null}
-          {message.status === 'cancelled' ? (
+      </View>
+    );
+  }
+  return (
+    <View className="flex-row items-end gap-2">
+      <IconTile icon="assistant" tint="highlight" size="xs" />
+      <View
+        className="max-w-[88%] shrink gap-2.5 self-start rounded-[20px] border border-border bg-card px-3.5 py-3"
+        style={{ borderBottomStartRadius: 6, borderCurve: 'continuous' }}>
+        {message.blocks.map((b, i) => (
+          <Block key={i} block={b} {...props} />
+        ))}
+        {message.status === 'pending' && message.blocks.length === 0 ? (
+          <View className="flex-row items-center gap-2">
+            <ActivityIndicator size="small" />
             <Text variant="footnote" tone="muted">
-              {t('chat.stopped')}
+              {t('chat.thinking')}
             </Text>
-          ) : null}
-        </>
-      )}
+          </View>
+        ) : null}
+        {message.status === 'cancelled' ? (
+          <Text variant="footnote" tone="muted">
+            {t('chat.stopped')}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** Header: the assistant tile and the conversation title. */
+function ChatTitle({ title }: { title: string }) {
+  return (
+    <View className="flex-row items-center gap-2.5">
+      <IconTile icon="assistant" tint="highlight" size="sm" />
+      <Text variant="headline" className="font-bold" numberOfLines={1}>
+        {title}
+      </Text>
     </View>
   );
 }
@@ -159,7 +176,13 @@ export function ChatScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: chat.title || t('page.title'), headerLargeTitle: false }} />
+      <Stack.Screen
+        options={{
+          title: chat.title || t('page.title'),
+          headerLargeTitle: false,
+          headerTitle: () => <ChatTitle title={chat.title || t('page.title')} />,
+        }}
+      />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 bg-background">
@@ -169,7 +192,7 @@ export function ChatScreen() {
           keyboardDismissMode="interactive"
           contentInsetAdjustmentBehavior="automatic"
           className="flex-1"
-          contentContainerClassName="gap-3 px-4 pb-4 pt-2"
+          contentContainerClassName="gap-3.5 px-4 pb-4 pt-2"
           onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
           {!s ? (
             status.isPending ? (
@@ -214,7 +237,9 @@ export function ChatScreen() {
           )}
         </ScrollView>
         {usable && !chat.loading && !chat.loadError ? (
-          <View className="flex-row items-end gap-2 border-t border-border bg-background px-4 pb-6 pt-2">
+          <View
+            className="mx-3 mb-6 mt-1 flex-row items-end gap-2 rounded-[26px] border border-border bg-card py-1.5 pe-1.5 ps-4"
+            style={{ borderCurve: 'continuous' }}>
             <TextInput
               value={draft}
               onChangeText={setDraft}
@@ -224,11 +249,16 @@ export function ChatScreen() {
               multiline
               maxLength={8000}
               editable={!chat.consent}
-              className="max-h-32 min-h-11 flex-1 rounded-lg bg-secondary px-3 py-2.5 text-[17px] text-foreground"
+              className="max-h-32 min-h-10 flex-1 py-2.5 text-[15px] text-foreground"
             />
             {chat.streaming ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={t('chat.stop')} hitSlop={8} onPress={chat.stop} className="pb-2">
-                <Icon name="stop" tone="primary" size={30} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('chat.stop')}
+                hitSlop={8}
+                onPress={chat.stop}
+                className="size-10 items-center justify-center rounded-full bg-primary">
+                <Icon name="stop" tone="primary-foreground" size={18} />
               </Pressable>
             ) : (
               <Pressable
@@ -237,8 +267,8 @@ export function ChatScreen() {
                 hitSlop={8}
                 disabled={!draft.trim() || quotaOut}
                 onPress={() => void submit()}
-                className={cn('pb-2', (!draft.trim() || quotaOut) && 'opacity-40')}>
-                <Icon name="send" tone="primary" size={30} />
+                className={cn('size-10 items-center justify-center rounded-full bg-primary', (!draft.trim() || quotaOut) && 'opacity-45')}>
+                <Icon name="send" tone="primary-foreground" size={18} />
               </Pressable>
             )}
           </View>

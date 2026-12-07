@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import type { CountryCode } from 'libphonenumber-js/min';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { isApiError } from '@/core/api/errors';
@@ -10,6 +10,8 @@ import { identify } from '@/core/auth/api';
 import { errorMessage } from '@/core/i18n';
 import { LegalFooterLinks } from '@/features/legal/legal-links';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
+import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 
 import { AuthField } from './auth-field';
@@ -43,34 +45,42 @@ export function SignInScreen({ mode }: { mode: SignInMode }) {
       <AuthHero title={t('welcome_title')} subtitle={t('welcome_subtitle')} />
 
       <View
-        className="-mt-8 gap-6 rounded-t-[32px] bg-background px-6 pt-7"
+        className="-mt-7 gap-5 rounded-t-[28px] border-t border-border bg-background px-5 pt-6"
         // Over the keyboard the home-indicator inset is not needed.
         style={{ paddingBottom: keyboard ? 16 : Math.max(insets.bottom, 16) + 8, borderCurve: 'continuous' }}>
-        <View className="gap-1">
-          <Text variant="title">{t(phone ? 'phone_title' : 'sign_in_email_title')}</Text>
-          <Text variant="footnote" tone="muted">
+        {/* Phone or e-mail: the backend accepts both for every user. */}
+        <View className="flex-row rounded-[14px] border border-border bg-card p-1" accessibilityRole="tablist">
+          {(['phone', 'email'] as const).map((m) => {
+            const on = m === mode;
+            return (
+              <Pressable
+                key={m}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                onPress={on ? undefined : () => router.setParams({ mode: other })}
+                className={cn('min-h-11 flex-1 flex-row items-center justify-center gap-2 rounded-[10px] px-2', on ? 'bg-accent' : 'active:opacity-70')}>
+                <Icon name={m === 'phone' ? 'phone' : 'mail'} tone={on ? 'foreground' : 'muted-foreground'} size={16} />
+                <Text
+                  className={cn('shrink text-[14px] leading-[18px]', on ? 'font-bold' : 'font-semibold text-muted-foreground')}
+                  numberOfLines={1}>
+                  {t(m === 'phone' ? 'phone_title' : 'sign_in_email_title')}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View className="flex-row items-start gap-3 rounded-[14px] border border-primary/20 bg-primary/10 p-3">
+          <View className="size-8 items-center justify-center rounded-[10px] bg-primary/15">
+            <Icon name={phone ? 'message' : 'mail'} tone="primary" size={16} />
+          </View>
+          <Text variant="footnote" className="flex-1 text-secondary-foreground">
             {t(phone ? 'sign_in_phone_subtitle' : 'sign_in_email_subtitle')}
           </Text>
         </View>
 
         {/* Keyed by mode: switching resets the field, its error and the busy state. */}
         {phone ? <PhoneForm key="phone" /> : <EmailForm key="email" />}
-
-        <View className="flex-row items-center gap-3">
-          <View className="h-px flex-1 bg-border" />
-          <Text variant="footnote" tone="muted">
-            {t('or')}
-          </Text>
-          <View className="h-px flex-1 bg-border" />
-        </View>
-
-        <Button
-          variant="outline"
-          size="lg"
-          title={t(phone ? 'sign_in_email_title' : 'phone_title')}
-          icon={phone ? 'mail' : 'phone'}
-          onPress={() => router.setParams({ mode: other })}
-        />
 
         {phone ? null : <DevDemoAccounts />}
 
@@ -127,6 +137,7 @@ function PhoneForm() {
       <AuthField
         label={t('phone_label')}
         placeholder={placeholder}
+        divider={false}
         leading={<CountryPicker bare value={country} onChange={onCountry} />}
         value={value}
         onChangeText={onChange}

@@ -9,14 +9,14 @@ import { ActivityIndicator, Linking, Modal, Pressable, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCan } from '@/core/spaces';
-import { CardRow, Chips, ErrorState, ListSkeleton, PagedList, useChildHref, useDebounced, useFormat } from '@/features/admin/kit';
+import { Chips, ErrorState, ListSkeleton, PagedList, useChildHref, useDebounced, useFormat } from '@/features/admin/kit';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
 import { Input } from '@/ui/input';
-import { SectionHeader } from '@/ui/list';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { Screen } from '@/ui/screen';
-import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { ToastHost, toast } from '@/ui/toast';
 
@@ -24,10 +24,10 @@ import {
   ADJUSTMENT_TYPES,
   type AdjustFilter,
   type Adjustment,
+  type AdjustmentStatus,
   type AdjustmentType,
   addAdjustmentLine,
   adjustKeys,
-  adjustTone,
   adjustmentAction,
   createAdjustment,
   deleteAdjustmentLine,
@@ -39,7 +39,53 @@ import {
 } from './adjust-api';
 import { ContinuousScanner, type ScanOutcome } from './continuous-scanner';
 import { alertError, confirmAction, whError } from './format';
-import { Card, Field, IconButton } from './parts';
+import {
+  DangerIconButton,
+  DangerOutlineButton,
+  DashedAction,
+  DashedNote,
+  FactTile,
+  IconTile,
+  MetaChip,
+  Note,
+  Panel,
+  SectionTitle,
+  type Tint,
+  TintBadge,
+} from './manage-ui';
+
+const TYPE_ICON: Record<AdjustmentType, IconName> = {
+  waste: 'trendDown',
+  damage: 'alert',
+  scrap: 'delete',
+  loss: 'search',
+  found: 'success',
+  other: 'info',
+};
+
+const TYPE_TINT: Record<AdjustmentType, Tint> = {
+  waste: 'warning',
+  damage: 'destructive',
+  scrap: 'destructive',
+  loss: 'warning',
+  found: 'success',
+  other: 'muted',
+};
+
+const STATUS_LOOK: Record<AdjustmentStatus, { tint: Tint; icon: IconName }> = {
+  draft: { tint: 'muted', icon: 'edit' },
+  pending_approval: { tint: 'warning', icon: 'clock' },
+  posted: { tint: 'success', icon: 'success' },
+  cancelled: { tint: 'destructive', icon: 'error' },
+};
+
+const FIELD = 'min-h-12 rounded-xl bg-background text-[16px]';
+
+/** Document state as a soft badge (text plus color). */
+function StatusBadge({ status }: { status: AdjustmentStatus }) {
+  const { t } = useTranslation('adjust');
+  return <TintBadge tint={STATUS_LOOK[status].tint} icon={STATUS_LOOK[status].icon} label={t(`status.${status}`)} />;
+}
 
 /** TEC-1226: stock adjustment documents (waste, damage, scrap, loss, found, other). No price. */
 export function AdjustListScreen() {
@@ -71,8 +117,8 @@ export function AdjustListScreen() {
                   accessibilityLabel={t('new')}
                   hitSlop={8}
                   onPress={() => router.push(href('new'))}
-                  className="size-8 items-center justify-center">
-                  <Icon name="add" tone="primary" />
+                  className="size-8 items-center justify-center rounded-full bg-primary active:opacity-80">
+                  <Icon name="add" tone="primary-foreground" size={18} weight="semibold" />
                 </Pressable>
               )
             : undefined,
@@ -97,13 +143,35 @@ export function AdjustListScreen() {
           body: query ? undefined : t('empty_description'),
         }}
         renderItem={({ item }) => (
-          <CardRow
-            title={item.adjustment_no}
-            subtitle={`${t(`type.${item.type}`)} · ${t('totals', { pieces: item.total_quantity, meters: item.total_meters })}`}
-            meta={f.date(item.created_at)}
-            trailing={<StatusPill label={t(`status.${item.status}`)} tone={adjustTone(item.status)} />}
+          <Pressable
+            accessibilityRole="button"
             onPress={() => router.push(href(item.uuid))}
-          />
+            className="mx-4 gap-3 rounded-[18px] border border-border bg-card p-3.5 active:opacity-80"
+            style={{ borderCurve: 'continuous' }}>
+            <View className="flex-row items-center gap-3">
+              <IconTile icon={TYPE_ICON[item.type]} size="lg" />
+              <View className="flex-1 gap-1">
+                <Text variant="headline" numberOfLines={1}>
+                  {t(`type.${item.type}`)}
+                </Text>
+                <Text variant="footnote" tone="muted" numberOfLines={1}>
+                  {item.adjustment_no}
+                </Text>
+              </View>
+              <StatusBadge status={item.status} />
+            </View>
+            <View className="flex-row items-center gap-1.5">
+              <MetaChip icon="package" label={t('lines.quantity_value', { quantity: item.total_quantity })} />
+              <MetaChip icon="measure" label={t('lines.meters_value', { meters: item.total_meters })} />
+              <View className="flex-1" />
+              <View className="flex-row items-center gap-1">
+                <Icon name="calendar" tone="muted-foreground" size={12} />
+                <Text variant="footnote" tone="muted" className="text-[12px]">
+                  {f.date(item.created_at)}
+                </Text>
+              </View>
+            </View>
+          </Pressable>
         )}
       />
     </>
@@ -135,28 +203,38 @@ export function AdjustNewScreen() {
     <>
       <Stack.Screen options={{ title: t('new'), headerLargeTitle: false }} />
       <Screen>
-        <Text variant="callout" tone="muted">
+        <Text variant="callout" tone="muted" className="leading-[21px]">
           {t('new_description')}
         </Text>
-        <SectionHeader title={t('fields.type')} />
-        <View className="flex-row flex-wrap gap-2">
-          {ADJUSTMENT_TYPES.map((k) => (
-            <Pressable
-              key={k}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: type === k }}
-              onPress={() => setType(k)}
-              className={`rounded-full border px-4 py-2 ${type === k ? 'border-primary bg-primary' : 'border-border bg-card'}`}>
-              <Text variant="callout" className={type === k ? 'text-primary-foreground' : undefined}>
-                {t(`type.${k}`)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <Text variant="footnote" tone="muted">
-          {t(`type_help.${type}`)}
+        <Text variant="caption" tone="muted" className="text-[12px] font-semibold leading-[16px]">
+          {t('fields.type')}
         </Text>
-        <Button title={t('create')} size="lg" loading={busy} onPress={() => void create()} />
+        <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2.5">
+          {ADJUSTMENT_TYPES.map((k) => {
+            const on = type === k;
+            return (
+              <Pressable
+                key={k}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                onPress={() => setType(k)}
+                className={cn(
+                  'min-w-[46%] flex-1 flex-row items-center gap-2.5 rounded-2xl p-3 active:opacity-80',
+                  on ? 'border-[1.5px] border-primary bg-primary/10' : 'border border-border bg-card',
+                )}
+                style={{ borderCurve: 'continuous' }}>
+                <View className={cn('size-[38px] items-center justify-center rounded-xl', on ? 'bg-primary' : 'bg-accent')}>
+                  <Icon name={TYPE_ICON[k]} tone={on ? 'primary-foreground' : 'primary'} size={18} weight="medium" />
+                </View>
+                <Text variant="callout" className="flex-1 font-semibold" numberOfLines={1}>
+                  {t(`type.${k}`)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Note>{t(`type_help.${type}`)}</Note>
+        <Button title={t('create')} icon="check" size="lg" loading={busy} onPress={() => void create()} />
       </Screen>
     </>
   );
@@ -233,41 +311,47 @@ export function AdjustDetailScreen() {
     <>
       <Stack.Screen options={{ title: a.adjustment_no, headerLargeTitle: false }} />
       <Screen keyboardShouldPersistTaps="handled" refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
-        <Card>
-          <View className="flex-row items-center justify-between gap-2">
-            <Text variant="headline">{t(`type.${a.type}`)}</Text>
-            <StatusPill label={t(`status.${a.status}`)} tone={adjustTone(a.status)} />
+        <Panel>
+          <View className="flex-row items-center gap-3">
+            <IconTile icon={TYPE_ICON[a.type]} tint={TYPE_TINT[a.type]} size="xl" />
+            <View className="flex-1 gap-1">
+              <Text variant="title" className="text-[20px] font-bold leading-[25px]">
+                {t(`type.${a.type}`)}
+              </Text>
+              <StatusBadge status={a.status} />
+            </View>
           </View>
-          <Field label={t('fields.source')} value={t(`source.${a.source}`)} />
-          <Field
-            label={t('fields.totals')}
-            value={t('totals', {
-              pieces: a.total_quantity,
-              meters: a.total_meters,
-            })}
-          />
-          <Field label={t('fields.reason_code')} value={a.reason_code} />
-          <Field label={t('fields.note')} value={a.note} />
-          <Field label={t('fields.created_by')} value={a.created_by?.name} />
-          <Field label={t('fields.approved_by')} value={a.approved_by?.name} />
-          <Field label={t('fields.created_at')} value={f.date(a.created_at)} />
-        </Card>
+          <View className="flex-row flex-wrap gap-2">
+            <FactTile icon="edit" label={t('fields.source')} value={t(`source.${a.source}`)} />
+            <FactTile
+              icon="package"
+              label={t('fields.totals')}
+              value={t('totals', {
+                pieces: a.total_quantity,
+                meters: a.total_meters,
+              })}
+            />
+            <FactTile icon="code" label={t('fields.reason_code')} value={a.reason_code} />
+            <FactTile icon="customer" label={t('fields.created_by')} value={a.created_by?.name} />
+            <FactTile icon="success" label={t('fields.approved_by')} value={a.approved_by?.name} />
+            <FactTile icon="calendar" label={t('fields.created_at')} value={f.date(a.created_at)} />
+            <FactTile wide label={t('fields.note')} value={a.note} />
+          </View>
+        </Panel>
 
         {a.status === 'pending_approval' ? (
-          <Text variant="footnote" tone="muted">
-            {a.requires_second_approval ? t('hint.second_approval') : t('hint.single_approval')}
-          </Text>
+          <Note>{a.requires_second_approval ? t('hint.second_approval') : t('hint.single_approval')}</Note>
         ) : null}
         {draft && needsPhoto(a) ? (
-          <Text variant="footnote" tone="danger">
+          <Note icon="alert" tone="warning">
             {t('hint.photo_required')}
-          </Text>
+          </Note>
         ) : null}
 
-        <SectionHeader title={t('lines.title')} />
+        <SectionTitle title={t('lines.title')} count={(a.lines ?? []).length} />
         {draft && write ? (
-          <View className="gap-2.5">
-            <Button title={t('lines.scan')} icon="scan" variant="secondary" onPress={() => setScanning(true)} />
+          <View className="gap-3 rounded-[18px] border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
+            <DashedAction icon="scan" label={t('lines.scan')} onPress={() => setScanning(true)} />
             <Input
               label={t('lines.barcode')}
               placeholder={t('placeholder.barcode')}
@@ -276,6 +360,7 @@ export function AdjustDetailScreen() {
               onChangeText={setBarcode}
               autoCapitalize="characters"
               autoCorrect={false}
+              className={FIELD}
             />
             <View className="flex-row gap-2.5">
               <View className="flex-1">
@@ -285,6 +370,7 @@ export function AdjustDetailScreen() {
                   value={meters}
                   onChangeText={setMeters}
                   keyboardType="decimal-pad"
+                  className={FIELD}
                 />
               </View>
               <View className="flex-1">
@@ -294,33 +380,37 @@ export function AdjustDetailScreen() {
                   value={quantity}
                   onChangeText={setQuantity}
                   keyboardType="number-pad"
+                  className={FIELD}
                 />
               </View>
             </View>
-            <Text variant="footnote" tone="muted">
+            <Text variant="footnote" tone="muted" className="text-[12px] leading-[17px]">
               {a.type === 'found' ? t('lines.help_found') : t('lines.help')}
             </Text>
-            <Button title={t('lines.add')} disabled={!barcode.trim()} onPress={() => void add(barcode)} />
+            <Button title={t('lines.add')} className="rounded-xl" disabled={!barcode.trim()} onPress={() => void add(barcode)} />
           </View>
         ) : null}
         {(a.lines ?? []).length === 0 ? (
-          <Text variant="callout" tone="muted">
-            {t('lines.empty')}
-          </Text>
+          <DashedNote icon="barcode">{t('lines.empty')}</DashedNote>
         ) : (
           <View className="gap-2">
             {(a.lines ?? []).map((l) => (
-              <Card key={l.uuid}>
-                <View className="flex-row items-center justify-between gap-2">
-                  <View className="flex-1 gap-0.5">
-                    <Text variant="headline" className="font-mono">
-                      {l.unit.barcode}
-                    </Text>
-                    <Text variant="footnote" tone="muted">
-                      {l.product.name}
-                    </Text>
-                    <Text variant="footnote">
-                      {l.kind === 'meters'
+              <View
+                key={l.uuid}
+                className="flex-row items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-3"
+                style={{ borderCurve: 'continuous' }}>
+                <IconTile icon="barcode" />
+                <View className="flex-1 gap-1">
+                  <Text variant="callout" className="font-mono font-semibold" selectable numberOfLines={1}>
+                    {l.unit.barcode}
+                  </Text>
+                  <Text variant="footnote" tone="muted" className="text-[12px]" numberOfLines={1}>
+                    {l.product.name}
+                  </Text>
+                  <MetaChip
+                    className="mt-0.5"
+                    label={
+                      l.kind === 'meters'
                         ? t('lines.meters_value', { meters: l.meters ?? '' })
                         : l.kind === 'quantity'
                           ? t('lines.quantity_value', {
@@ -330,30 +420,40 @@ export function AdjustDetailScreen() {
                             ? t('lines.whole_roll', {
                                 meters: l.roll_meters ?? '',
                               })
-                            : t('lines.whole')}
-                    </Text>
-                  </View>
-                  {draft && write ? (
-                    <IconButton
-                      icon="delete"
-                      label={t('common:delete')}
-                      onPress={() => void deleteAdjustmentLine(uuid, l.uuid).then(apply).catch(alertError)}
-                    />
-                  ) : null}
+                            : t('lines.whole')
+                    }
+                  />
                 </View>
-              </Card>
+                {draft && write ? (
+                  <DangerIconButton
+                    label={t('common:delete')}
+                    onPress={() => void deleteAdjustmentLine(uuid, l.uuid).then(apply).catch(alertError)}
+                  />
+                ) : null}
+              </View>
             ))}
           </View>
         )}
 
-        <SectionHeader title={t('photos.title', { count: a.photos?.length ?? 0 })} />
-        {open && write ? <Button title={t('photos.add')} icon="camera" variant="secondary" onPress={() => setCamera(true)} /> : null}
+        <SectionTitle title={t('photos.title', { count: a.photos?.length ?? 0 })} />
+        {open && write ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setCamera(true)}
+            className="aspect-square w-[31%] items-center justify-center gap-1.5 rounded-[14px] border border-dashed border-primary bg-primary/10 p-2 active:opacity-70">
+            <Icon name="addPhoto" tone="primary" size={22} />
+            <Text variant="footnote" tone="primary" className="text-center text-[12px] font-semibold">
+              {t('photos.add')}
+            </Text>
+          </Pressable>
+        ) : null}
 
         {write ? (
           <View className="gap-2.5 pt-2">
             {draft ? (
               <Button
                 title={t('actions.submit')}
+                icon="send"
                 size="lg"
                 loading={busy === 'submit'}
                 disabled={(a.lines ?? []).length === 0}
@@ -361,12 +461,11 @@ export function AdjustDetailScreen() {
               />
             ) : null}
             {a.status === 'pending_approval' && a.can_approve ? (
-              <Button title={t('actions.approve')} size="lg" loading={busy === 'approve'} onPress={() => void run('approve')} />
+              <Button title={t('actions.approve')} icon="check" size="lg" loading={busy === 'approve'} onPress={() => void run('approve')} />
             ) : null}
             {open ? (
-              <Button
+              <DangerOutlineButton
                 title={t('actions.cancel')}
-                variant="secondary"
                 loading={busy === 'cancel'}
                 onPress={() =>
                   confirmAction({

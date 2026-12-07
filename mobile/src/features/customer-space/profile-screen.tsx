@@ -1,27 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, Stack } from 'expo-router';
+import { type Href, router, Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, Switch, View } from 'react-native';
 import { useModule } from '@/core/modules';
 
 import { api, unwrap } from '@/core/api/client';
 import { useSession } from '@/core/auth/session';
-import { LegalListSection } from '@/features/legal/legal-links';
+import { LEGAL_KINDS } from '@/features/legal/lib';
 import { errorText } from '@/features/services/ui';
 import { Icon } from '@/ui/icon';
-import { List, ListRow, SectionHeader } from '@/ui/list';
+import type { IconName } from '@/ui/icons';
+import { List, ListRow } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { Skeleton } from '@/ui/skeleton';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
 
+import { Chip, IconTile, Panel, SectionLabel } from './cards';
 import { portalFiles, useExportDownload } from './files';
 import { isHidden, type NotificationPreferences, retryPortal, useFleetRoles } from './lib';
 
 type Flag = 'push_enabled' | 'email_enabled' | 'inapp_enabled';
 const FLAGS: Flag[] = ['push_enabled', 'email_enabled', 'inapp_enabled'];
 const PREFS_KEY = ['portal', 'notification-preferences'];
+const FLAG_ICON: Record<Flag, IconName> = { push_enabled: 'bell', email_enabled: 'mail', inapp_enabled: 'message' };
 
 /** Notification channels (GET/PUT /v1/portal/notification-preferences); rules are sent back unchanged. */
 function NotificationPrefs() {
@@ -50,22 +53,22 @@ function NotificationPrefs() {
   if (isHidden(q.error)) return null;
   const p = q.data;
   return (
-    <>
-      <SectionHeader title={t('notifications')} />
+    <Group title={t('notifications')}>
       {!p ? (
         q.isPending ? (
-          <Skeleton className="h-36 rounded-lg" />
+          <Skeleton className="h-36 rounded-xl" />
         ) : (
-          <List>
+          <List className="rounded-xl">
             <ListRow title={errorText(q.error)} subtitle={t('common:retry')} onPress={() => void q.refetch()} last />
           </List>
         )
       ) : (
-        <List>
+        <List className="rounded-xl">
           {FLAGS.map((f, i) => (
             <ListRow
               key={f}
               title={t(`notify_${f}`)}
+              leading={<IconTile icon={FLAG_ICON[f]} size="row" />}
               last={i === FLAGS.length - 1}
               trailing={
                 <Switch
@@ -78,8 +81,28 @@ function NotificationPrefs() {
           ))}
         </List>
       )}
-    </>
+    </Group>
   );
+}
+
+/** Caption and its card group. */
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View className="gap-2">
+      <SectionLabel title={title} />
+      {children}
+    </View>
+  );
+}
+
+/** Two letters of the name for the avatar. */
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toLocaleUpperCase())
+    .join('');
 }
 
 export function CustomerProfileScreen() {
@@ -113,52 +136,108 @@ export function CustomerProfileScreen() {
     <>
       <Stack.Screen options={{ title: t('profile') }} />
       <Screen
+        className="gap-3"
         refreshControl={
           <PullRefresh busy={false} onRefresh={() => void qc.invalidateQueries({ queryKey: PREFS_KEY })} />
         }>
-        <View className="items-center gap-2 py-4">
-          <View className="size-16 items-center justify-center rounded-full bg-secondary">
-            <Icon name="customer" tone="primary" size={30} />
+        <Panel className="flex-row items-center gap-3.5 p-4">
+          <View className="size-[60px] items-center justify-center rounded-[20px] bg-primary" style={{ borderCurve: 'continuous' }}>
+            {name ? (
+              <Text className="text-[22px] font-extrabold leading-[26px] text-primary-foreground">{initials(name)}</Text>
+            ) : (
+              <Icon name="customer" tone="primary-foreground" size={28} />
+            )}
           </View>
-          <Text variant="headline">{name || t('profile')}</Text>
-          {user?.email ? (
-            <Text variant="footnote" tone="muted" selectable>
-              {user.email}
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text variant="title" className="text-[19px] leading-[24px] font-bold" numberOfLines={2}>
+              {name || t('profile')}
             </Text>
-          ) : null}
-        </View>
+            {user?.email ? (
+              <View className="flex-row items-center gap-1.5">
+                <Icon name="mail" tone="muted-foreground" size={14} />
+                <Text variant="footnote" tone="muted" selectable numberOfLines={1} className="flex-1">
+                  {user.email}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </Panel>
 
-        <SectionHeader title={t('documents')} />
-        <List>
-          <ListRow title={t('contracts')} icon="report" onPress={() => router.push('/musteri/profile/contracts')} />
-          {claimsOn ? (
-            <ListRow title={t('claims')} icon="warrantyClaim" onPress={() => router.push('/musteri/profile/claims')} />
-          ) : null}
-          <ListRow
-            title={t('data_export')}
-            subtitle={t('data_export_hint')}
-            icon="download"
-            trailing={exporting ? <ActivityIndicator /> : undefined}
-            onPress={exporting ? undefined : chooseExport}
-            last
-          />
-        </List>
+        <Group title={t('documents')}>
+          <List className="rounded-xl">
+            <ListRow
+              title={t('contracts')}
+              leading={<IconTile icon="report" size="row" />}
+              onPress={() => router.push('/musteri/profile/contracts')}
+            />
+            {claimsOn ? (
+              <ListRow
+                title={t('claims')}
+                leading={<IconTile icon="warrantyClaim" tint="warning" size="row" />}
+                onPress={() => router.push('/musteri/profile/claims')}
+              />
+            ) : null}
+            <ListRow
+              title={t('data_export')}
+              subtitle={t('data_export_hint')}
+              leading={<IconTile icon="download" tint="info" size="row" />}
+              trailing={
+                exporting ? (
+                  <ActivityIndicator />
+                ) : (
+                  <View className="flex-row gap-1">
+                    <Chip label={t('data_export_pdf')} />
+                    <Chip label={t('data_export_json')} />
+                  </View>
+                )
+              }
+              onPress={exporting ? undefined : chooseExport}
+              last
+            />
+          </List>
+        </Group>
 
         <NotificationPrefs />
 
-        <SectionHeader title={t('app')} />
-        <List>
-          <ListRow title={t('settings')} subtitle={t('settings_hint')} onPress={() => router.push('/settings')} last />
-        </List>
-        <LegalListSection />
+        <Group title={t('app')}>
+          <List className="rounded-xl">
+            <ListRow
+              title={t('settings')}
+              subtitle={t('settings_hint')}
+              leading={<IconTile icon="settings" size="row" />}
+              onPress={() => router.push('/settings')}
+              last
+            />
+          </List>
+        </Group>
 
-        <List>
-          <ListRow title={t('sign_out')} tone="danger" onPress={confirmSignOut} last={readOnly} />
+        <Group title={tl('section')}>
+          <List className="rounded-xl">
+            {LEGAL_KINDS.map((kind, i) => (
+              <ListRow
+                key={kind}
+                title={tl(kind)}
+                leading={<IconTile icon="shield" tint="neutral" size="row" />}
+                onPress={() => router.push(`/legal/${kind}` as Href)}
+                last={i === LEGAL_KINDS.length - 1}
+              />
+            ))}
+          </List>
+        </Group>
+
+        <List className="mt-2 rounded-xl border-destructive/30">
+          <ListRow
+            title={t('sign_out')}
+            tone="danger"
+            leading={<IconTile icon="signOut" tint="destructive" size="row" />}
+            onPress={confirmSignOut}
+            last={readOnly}
+          />
           {readOnly ? null : (
             <ListRow
               title={tl('delete_title')}
               subtitle={tl('delete_row_hint')}
-              icon="delete"
+              leading={<IconTile icon="delete" tint="destructive" size="row" />}
               tone="danger"
               onPress={() => router.push('/musteri/profile/delete-account')}
               last

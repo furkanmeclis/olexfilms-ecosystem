@@ -6,7 +6,9 @@ import { Alert, View } from 'react-native';
 import { useCan } from '@/core/spaces';
 import { Chips, PagedList, usePagedQuery, useFormat } from '@/features/admin/kit';
 import { Sheet } from '@/features/services/sheet';
+import { IconTile, initialsOf, Segmented, SoftButton, Tag, Tags, ToneIcon } from '@/features/admin/center-ui';
 import { Button } from '@/ui/button';
+
 import { EmptyState } from '@/ui/empty-state';
 import { Input } from '@/ui/input';
 import { StatusPill } from '@/ui/status-pill';
@@ -70,6 +72,27 @@ function ReasonSheet({
   );
 }
 
+/** The certified person with their organization. */
+function PersonBox({ name, org }: { name: string | null | undefined; org?: string | null }) {
+  return (
+    <View className="flex-row items-center gap-2.5 rounded-xl bg-muted p-2.5">
+      <View className="size-8 items-center justify-center rounded-[11px] bg-accent">
+        <Text className="text-[11px] font-extrabold text-primary">{initialsOf(name) || '–'}</Text>
+      </View>
+      <View className="min-w-0 flex-1">
+        <Text variant="callout" className="font-semibold" numberOfLines={1}>
+          {name || '–'}
+        </Text>
+        {org ? (
+          <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
+            {org}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
 function CertificateCard({
   c,
   canDecide,
@@ -85,30 +108,47 @@ function CertificateCard({
 }) {
   const { t } = useTranslation('governance');
   const f = useFormat();
+  const tone = certificateTone(c.status);
   return (
-    <View className="mx-4 gap-2 rounded-lg border border-border bg-card px-4 py-3">
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="flex-1 gap-0.5">
-          <Text variant="headline" numberOfLines={2}>
+    <View className="mx-4 gap-2.5 rounded-xl border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
+      <View className="flex-row items-center gap-3">
+        <IconTile icon="warranty" tone={tone} />
+        <View className="min-w-0 flex-1 gap-1">
+          <Text variant="callout" className="font-bold" numberOfLines={2}>
             {localizedName(c.type_name, f.locale) || t('certificates.unknown_type')}
           </Text>
-          <Text variant="callout">{personName(c) || '–'}</Text>
-          {c.organization_name ? (
-            <Text variant="footnote" tone="muted">
-              {c.organization_name}
-            </Text>
-          ) : null}
+          <StatusPill label={t(`certificates.status.${c.status}`, { defaultValue: c.status })} tone={tone} />
         </View>
-        <StatusPill label={t(`certificates.status.${c.status}`, { defaultValue: c.status })} tone={certificateTone(c.status)} />
       </View>
-      <Text variant="footnote" tone="muted">
-        {t('certificates.dates', { issued: f.date(c.issued_at), expires: f.date(c.expires_at) })}
-      </Text>
-      {c.reject_reason ? <Text variant="footnote">{t('certificates.reject_reason', { reason: c.reject_reason })}</Text> : null}
+      <PersonBox name={personName(c)} org={c.organization_name} />
+      <Tags>
+        <Tag icon="calendar" label={t('certificates.dates', { issued: f.date(c.issued_at), expires: f.date(c.expires_at) })} />
+      </Tags>
+      {c.reject_reason ? (
+        <View className="flex-row gap-2 rounded-xl bg-destructive/10 px-2.5 py-2.5">
+          <ToneIcon name="alert" tone="problem" size={14} />
+          <Text variant="footnote" className="flex-1 text-[12px] leading-[17px] text-destructive">
+            {t('certificates.reject_reason', { reason: c.reject_reason })}
+          </Text>
+        </View>
+      ) : null}
       {canDecide && isPendingCertificate(c) ? (
-        <View className="flex-row gap-2 pt-1">
-          <Button className="flex-1" title={t('certificates.verify')} disabled={busy} onPress={onVerify} />
-          <Button className="flex-1" variant="outline" title={t('certificates.reject')} disabled={busy} onPress={onReject} />
+        <View className="flex-row gap-2">
+          <Button
+            className="flex-1 rounded-xl"
+            icon="check"
+            title={t('certificates.verify')}
+            disabled={busy}
+            onPress={onVerify}
+          />
+          <SoftButton
+            className="flex-1"
+            tone="problem"
+            icon="close"
+            title={t('certificates.reject')}
+            disabled={busy}
+            onPress={onReject}
+          />
         </View>
       ) : null}
     </View>
@@ -130,33 +170,48 @@ function WarningCard({
 }) {
   const { t } = useTranslation('governance');
   const f = useFormat();
+  const tone = warningTone(w.decision);
   return (
-    <View className="mx-4 gap-2 rounded-lg border border-border bg-card px-4 py-3">
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="flex-1 gap-0.5">
-          <Text variant="headline" numberOfLines={1}>
+    <View className="mx-4 gap-2.5 rounded-xl border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
+      <View className="flex-row items-center gap-3">
+        <IconTile icon="alert" tone={tone} />
+        <View className="min-w-0 flex-1 gap-1">
+          <Text variant="callout" className="font-bold" numberOfLines={1}>
             {w.service_no ? t('certificates.service_no', { no: w.service_no }) : t('certificates.warning')}
           </Text>
-          <Text variant="callout">
-            {personName(w) || '–'} · {localizedName(w.type_name, f.locale) || t('certificates.unknown_type')}
-          </Text>
-          {w.organization_name ? (
-            <Text variant="footnote" tone="muted">
-              {w.organization_name}
-            </Text>
-          ) : null}
+          <StatusPill label={t(`certificates.decision.${w.decision}`, { defaultValue: w.decision })} tone={tone} />
         </View>
-        <StatusPill label={t(`certificates.decision.${w.decision}`, { defaultValue: w.decision })} tone={warningTone(w.decision)} />
       </View>
+      <PersonBox name={personName(w)} org={w.organization_name} />
+      <Tags>
+        <Tag icon="warranty" label={localizedName(w.type_name, f.locale) || t('certificates.unknown_type')} />
+        <Tag icon="clock" label={f.dateTime(w.created_at)} />
+      </Tags>
       {w.reason ? <Text variant="footnote">{w.reason}</Text> : null}
-      {w.note ? <Text variant="footnote" tone="muted">{t('certificates.note', { note: w.note })}</Text> : null}
-      <Text variant="footnote" tone="muted">
-        {f.dateTime(w.created_at)}
-      </Text>
+      {w.note ? (
+        <View className="rounded-xl bg-muted px-2.5 py-2">
+          <Text variant="footnote" tone="muted">
+            {t('certificates.note', { note: w.note })}
+          </Text>
+        </View>
+      ) : null}
       {canDecide && isPendingWarning(w) ? (
-        <View className="flex-row gap-2 pt-1">
-          <Button className="flex-1" title={t('certificates.approve')} disabled={busy} onPress={onApprove} />
-          <Button className="flex-1" variant="outline" title={t('certificates.reject')} disabled={busy} onPress={onReject} />
+        <View className="flex-row gap-2">
+          <Button
+            className="flex-1 rounded-xl"
+            icon="check"
+            title={t('certificates.approve')}
+            disabled={busy}
+            onPress={onApprove}
+          />
+          <SoftButton
+            className="flex-1"
+            tone="problem"
+            icon="close"
+            title={t('certificates.reject')}
+            disabled={busy}
+            onPress={onReject}
+          />
         </View>
       ) : null}
     </View>
@@ -186,7 +241,11 @@ export function CertificatesScreen() {
   const active: Tab = tab === 'approvals' && canApprove ? 'approvals' : showQueue ? 'queue' : 'approvals';
 
   const certs = usePagedQuery<Certificate>(['certificates', 'list'], listCertificates, showQueue && active === 'queue');
-  const warns = usePagedQuery<CertificateWarning>(['certificates', 'warnings'], listWarnings, canApprove && active === 'approvals');
+  const warns = usePagedQuery<CertificateWarning>(
+    ['certificates', 'warnings'],
+    listWarnings,
+    canApprove && active === 'approvals',
+  );
 
   const queueItems = filter === 'pending' ? certs.items.filter(isPendingCertificate) : certs.items;
   const warnItems = filter === 'pending' ? warns.items.filter(isPendingWarning) : warns.items;
@@ -228,12 +287,12 @@ export function CertificatesScreen() {
     ]);
 
   const tabs = [
-    ...(showQueue ? [{ key: 'queue' as const, label: t('certificates.tab_queue') }] : []),
-    ...(canApprove ? [{ key: 'approvals' as const, label: t('certificates.tab_approvals') }] : []),
+    ...(showQueue ? [{ key: 'queue' as const, label: t('certificates.tab_queue'), icon: 'shield' as const }] : []),
+    ...(canApprove ? [{ key: 'approvals' as const, label: t('certificates.tab_approvals'), icon: 'check' as const }] : []),
   ];
   const header = (
     <View>
-      {tabs.length > 1 ? <Chips options={tabs} value={active} onChange={setTab} /> : null}
+      {tabs.length > 1 ? <Segmented className="mx-4 mt-2" options={tabs} value={active} onChange={setTab} /> : null}
       <Chips
         options={[
           { key: 'pending', label: t('certificates.filter_pending') },

@@ -1,1 +1,1 @@
-export { TabStack as default } from '@/features/shell/tab-stack';
+export { HomeStack as default } from '@/features/shell/home-stack';

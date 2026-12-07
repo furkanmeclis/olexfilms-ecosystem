@@ -8,6 +8,9 @@ import { useSession } from '@/core/auth/session';
 import { activeMembership, isCenterWorkplace, useCan } from '@/core/spaces';
 import { readJSON, writeJSON } from '@/core/storage';
 import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
+import { Plate } from '@/ui/plate';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
@@ -54,38 +57,87 @@ function useNetworkScope() {
 }
 
 /**
- * Service card (TEC-1073): the plate is the title, the second line is the
- * service number and the organization that opened the service (shown when it
- * is not the viewer's own organization, i.e. a dealer seen by the center).
+ * Service card (TEC-1073, mobile redesign): a stripe in the status color on
+ * top; the plate and the status; the car with its package; the service number
+ * and the organization that opened the service (shown when it is not the
+ * viewer's own, i.e. a dealer seen by the center); customer and date.
  */
 export function ServiceRow({ s, onPress }: { s: Service; onPress: () => void }) {
   const { t, i18n } = useTranslation('dealer');
   const own = useSession((x) => x.me?.active_organization_uuid);
   const opener = s.organization && s.organization.uuid !== own ? s.organization.name : null;
-  // Without a plate the number is already the title.
-  const second = [s.plate ? s.service_no : null, opener].filter(Boolean).join(' · ');
+  const car = vehicleLabel(s.car_brand?.name, s.car_model?.name);
+  const customer = fullName(s.customer);
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      className="gap-1 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text variant="headline" numberOfLines={1} className="flex-1">
-          {s.plate || s.service_no}
-        </Text>
+    <RecordCard tone={serviceTone(s.status)} onPress={onPress}>
+      <View className="flex-row items-center justify-between gap-2.5">
+        {s.plate ? (
+          <Plate plate={s.plate} country={s.plate_country} />
+        ) : (
+          <Text variant="headline" numberOfLines={1} className="min-w-0 flex-1 tabular-nums">
+            {s.service_no}
+          </Text>
+        )}
         <StatusPill label={t(`service_status.${s.status}`)} tone={serviceTone(s.status)} />
       </View>
-      {second ? (
-        <Text variant="callout" numberOfLines={1}>
-          {second}
-        </Text>
+
+      {car ? (
+        <View className="flex-row items-center gap-3">
+          <View className="size-11 items-center justify-center rounded-lg bg-accent">
+            <Icon name="vehicle" tone="primary" size={24} />
+          </View>
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text variant="headline" numberOfLines={1}>
+              {car}
+              {s.model_year ? <Text variant="headline" tone="muted" className="font-medium">{` ${s.model_year}`}</Text> : null}
+            </Text>
+            {s.package ? (
+              <Text tone="muted" className="text-[10px] leading-[12px] font-semibold tracking-[0.6px]" numberOfLines={1}>
+                {s.package}
+              </Text>
+            ) : null}
+          </View>
+        </View>
       ) : null}
-      <Text variant="footnote" tone="muted" numberOfLines={1}>
-        {[vehicleLabel(s.car_brand?.name, s.car_model?.name, s.model_year), s.package, fullName(s.customer), formatDate(s.created_at, i18n.language)]
-          .filter(Boolean)
-          .join(' · ')}
+
+      {s.plate || opener ? (
+        <View className="flex-row flex-wrap gap-1.5">
+          {s.plate ? <Chip icon="code" label={s.service_no} /> : null}
+          {opener ? <Chip icon="building" label={opener} /> : null}
+        </View>
+      ) : null}
+
+      <View className="flex-row items-center gap-2 border-t border-border pt-2.5">
+        {customer ? (
+          <View className="min-w-0 flex-1 flex-row items-center gap-1.5">
+            <Icon name="customer" tone="muted-foreground" size={15} />
+            <Text variant="footnote" className="min-w-0 flex-1 font-semibold" numberOfLines={1}>
+              {customer}
+            </Text>
+          </View>
+        ) : (
+          <View className="flex-1" />
+        )}
+        <View className="flex-row items-center gap-1">
+          <Icon name="calendar" tone="muted-foreground" size={14} />
+          <Text variant="footnote" tone="muted">
+            {formatDate(s.created_at, i18n.language)}
+          </Text>
+        </View>
+        <Icon name="forward" tone="muted-foreground" size={16} />
+      </View>
+    </RecordCard>
+  );
+}
+
+function Chip({ icon, label }: { icon: IconName; label: string }) {
+  return (
+    <View className="max-w-full flex-row items-center gap-1.5 rounded-lg bg-muted px-2 py-1">
+      <Icon name={icon} tone="muted-foreground" size={13} />
+      <Text variant="footnote" className="text-[12px] leading-[16px] text-secondary-foreground" numberOfLines={1}>
+        {label}
       </Text>
-    </Pressable>
+    </View>
   );
 }
 

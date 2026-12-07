@@ -8,13 +8,27 @@ import { api, unwrap } from '@/core/api/client';
 import { useSession } from '@/core/auth/session';
 import { useCan } from '@/core/spaces';
 import { useChildHref, useFormat } from '@/features/admin/kit';
-import { FleetList, FleetRow } from '@/features/customer-space/fleet-screens';
+import {
+  DangerButton,
+  FinAmount,
+  FinBox,
+  FinChip,
+  FinChips,
+  FinFigure,
+  FinHead,
+  FinLabel,
+  FinNote,
+  FinRow,
+  FinSection,
+} from '@/features/accounting/finance-ui';
+import { FleetList } from '@/features/customer-space/fleet-screens';
 import { PAGE_SIZE, useDebounced } from '@/features/services/lib';
 import { Sheet } from '@/features/services/sheet';
-import { Chips, DetailSkeleton, ErrorState, InfoRow, SearchField, Section } from '@/features/services/ui';
+import { Chips, DetailSkeleton, ErrorState, SearchField } from '@/features/services/ui';
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
@@ -26,11 +40,13 @@ import {
   type CancelRequestStatus,
   cancelRequestTone,
   canRequestCancel,
+  contractTone,
   decisionBody,
   type Subscription,
   SUBSCRIPTION_STATUSES,
   type SubscriptionStatus,
   subscriptionTone,
+  termProgress,
   validReason,
 } from './lib';
 
@@ -84,22 +100,24 @@ export function SubscriptionsListScreen() {
               ...SUBSCRIPTION_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
             ]}
           />
-          {canAssign ? (
-            <Text variant="footnote" tone="muted">
-              {t('assign_web')}
-            </Text>
-          ) : null}
+          {canAssign ? <FinNote text={t('assign_web')} /> : null}
         </View>
       }
       empty={{ icon: 'accounting', title: query || status !== 'all' ? t('empty_filtered') : t('empty'), body: t('empty_body') }}
       renderItem={(s) => (
-        <FleetRow
-          title={s.item_name ?? t('subscription')}
-          subtitle={s.organization_name}
-          meta={[`${fmt.date(s.starts_on)} – ${fmt.date(s.ends_on)}`, `${fmt.money(s.price, s.currency)} · ${t(`recurrence.${s.recurrence}`)}`].join(' · ')}
-          pill={<StatusPill label={t(`status.${s.status}`)} tone={subscriptionTone(s.status)} />}
-          onPress={() => router.push(child(s.uuid))}
-        />
+        <RecordCard onPress={() => router.push(child(s.uuid))}>
+          <FinHead
+            icon="subscription"
+            tone={subscriptionTone(s.status)}
+            title={s.item_name ?? t('subscription')}
+            pill={<StatusPill label={t(`status.${s.status}`)} tone={subscriptionTone(s.status)} />}
+            trailing={<FinAmount value={fmt.money(s.price, s.currency)} sub={t(`recurrence.${s.recurrence}`)} className="text-primary" />}
+          />
+          <FinChips>
+            {s.organization_name ? <FinChip icon="building" label={s.organization_name} /> : null}
+            <FinChip icon="calendar" label={`${fmt.date(s.starts_on)} – ${fmt.date(s.ends_on)}`} />
+          </FinChips>
+        </RecordCard>
       )}
     />
   );
@@ -151,43 +169,68 @@ export function SubscriptionDetailScreen() {
           )
         ) : (
           <>
-            <View className="gap-2 rounded-lg border border-border bg-card p-4">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text variant="title" className="flex-1" numberOfLines={2}>
-                  {sub.item_name ?? t('subscription')}
-                </Text>
-                <StatusPill label={t(`status.${sub.status}`)} tone={subscriptionTone(sub.status)} />
+            <RecordCard className="p-[18px]">
+              <FinHead
+                large
+                icon="subscription"
+                tone={subscriptionTone(sub.status)}
+                title={sub.item_name ?? t('subscription')}
+                pill={<StatusPill label={t(`status.${sub.status}`)} tone={subscriptionTone(sub.status)} />}
+              />
+              {sub.organization_name || sub.item_category ? (
+                <FinChips>
+                  {sub.organization_name ? <FinChip icon="building" label={sub.organization_name} /> : null}
+                  {sub.item_category ? <FinChip label={t(`category_value.${sub.item_category}`)} /> : null}
+                </FinChips>
+              ) : null}
+              <View className="flex-row gap-2">
+                <FinFigure accent label={`${t('price')} · ${t(`recurrence.${sub.recurrence}`)}`} value={fmt.money(sub.price, sub.currency)} />
+                <FinFigure label={t('cancellation_fee')} value={fmt.money(sub.cancellation_fee, sub.currency)} />
               </View>
-              {sub.organization_name ? (
-                <Text variant="callout" tone="muted">
-                  {sub.organization_name}
-                </Text>
-              ) : null}
-              {canRequestCancel(sub, activeOrg, canCancel) ? (
-                <Button title={t('cancel_request')} variant="outline" onPress={() => setOpen(true)} className="mt-2" />
-              ) : null}
-            </View>
+            </RecordCard>
 
-            <Section title={t('terms')}>
-              {sub.item_category ? <InfoRow label={t('category')} value={t(`category_value.${sub.item_category}`)} /> : null}
-              <InfoRow label={t('starts_on')} value={fmt.date(sub.starts_on)} />
-              <InfoRow label={t('ends_on')} value={fmt.date(sub.ends_on)} />
-              <InfoRow label={t('recurrence_label')} value={t(`recurrence.${sub.recurrence}`)} />
-              <InfoRow label={t('price')} value={fmt.money(sub.price, sub.currency)} />
-              <InfoRow label={t('cancellation_fee')} value={fmt.money(sub.cancellation_fee, sub.currency)} />
-              <InfoRow label={t('created_at')} value={fmt.date(sub.created_at)} last />
-            </Section>
+            <FinSection icon="calendar" title={t('terms')}>
+              <View className="flex-row items-center gap-2.5 border-b border-border py-3">
+                <View className="gap-0.5">
+                  <FinLabel>{t('starts_on')}</FinLabel>
+                  <Text variant="callout" className="font-bold">
+                    {fmt.date(sub.starts_on)}
+                  </Text>
+                </View>
+                <View className="h-1 flex-1 overflow-hidden rounded-full bg-border">
+                  <View className="h-1 bg-primary" style={{ width: `${termProgress(sub.starts_on, sub.ends_on)}%` }} />
+                </View>
+                <View className="items-end gap-0.5">
+                  <FinLabel>{t('ends_on')}</FinLabel>
+                  <Text variant="callout" className="font-bold">
+                    {fmt.date(sub.ends_on)}
+                  </Text>
+                </View>
+              </View>
+              <FinRow label={t('recurrence_label')} value={t(`recurrence.${sub.recurrence}`)} />
+              <FinRow label={t('created_at')} value={fmt.date(sub.created_at)} last />
+            </FinSection>
 
             {sub.contract ? (
-              <Section title={t('contract')}>
-                <InfoRow label={t('contract_no')} value={String(sub.contract.contract_no)} mono />
-                <InfoRow label={t('contract_status')} value={t(`contract_status_value.${sub.contract.status}`)} last />
-              </Section>
+              <FinSection icon="report" title={t('contract')}>
+                  <FinRow label={t('contract_no')} value={String(sub.contract.contract_no)} mono />
+                  <FinRow
+                    label={t('contract_status')}
+                    right={
+                      <View className="min-w-0 flex-1 items-end">
+                        <StatusPill
+                          label={t(`contract_status_value.${sub.contract.status}`)}
+                          tone={contractTone(sub.contract.status)}
+                        />
+                      </View>
+                    }
+                    last
+                  />
+              </FinSection>
             ) : null}
-            {sub.status === 'scheduled' ? (
-              <Text variant="footnote" tone="muted">
-                {t('scheduled_hint')}
-              </Text>
+            {sub.status === 'scheduled' ? <FinNote tone="neutral" text={t('scheduled_hint')} /> : null}
+            {canRequestCancel(sub, activeOrg, canCancel) ? (
+              <DangerButton title={t('cancel_request')} icon="close" onPress={() => setOpen(true)} className="mt-2" />
             ) : null}
           </>
         )}
@@ -269,26 +312,37 @@ export function CancelRequestsScreen() {
         }
         empty={{ icon: 'inbox', title: t('cancel_requests_empty') }}
         renderItem={(r) => (
-          <FleetRow
-            title={r.item_name}
-            subtitle={r.organization_name}
-            meta={[fmt.date(r.created_at), t('fee', { fee: fmt.money(r.cancellation_fee, r.currency) })].join(' · ')}
-            pill={<StatusPill label={t(`request_status.${r.status}`)} tone={cancelRequestTone(r.status)} />}>
-            <Text variant="callout" selectable numberOfLines={4}>
-              {r.reason}
-            </Text>
-            {r.decision_note ? (
-              <Text variant="footnote" tone="muted" selectable>
-                {t('decision_note', { note: r.decision_note })}
+          <RecordCard>
+            <FinHead
+              icon={r.status === 'pending' ? 'clock' : r.status === 'approved' ? 'success' : 'error'}
+              tone={cancelRequestTone(r.status)}
+              title={r.item_name}
+              pill={<StatusPill label={t(`request_status.${r.status}`)} tone={cancelRequestTone(r.status)} />}
+              trailing={
+                <FinAmount label={t('cancellation_fee')} value={fmt.money(r.cancellation_fee, r.currency)} className="text-warning" />
+              }
+            />
+            <FinChips>
+              {r.organization_name ? <FinChip icon="building" label={r.organization_name} /> : null}
+              <FinChip icon="calendar" label={fmt.date(r.created_at)} />
+            </FinChips>
+            <FinBox className="border-0 bg-muted py-2.5">
+              <Text variant="callout" selectable numberOfLines={4}>
+                {r.reason}
               </Text>
-            ) : null}
+              {r.decision_note ? (
+                <Text variant="footnote" tone="muted" selectable className="mt-1">
+                  {t('decision_note', { note: r.decision_note })}
+                </Text>
+              ) : null}
+            </FinBox>
             {r.status === 'pending' ? (
-              <View className="mt-1 flex-row gap-2">
-                <Button title={t('approve')} onPress={() => openDecision(r, true)} className="flex-1" />
-                <Button title={t('reject')} variant="outline" onPress={() => openDecision(r, false)} className="flex-1" />
+              <View className="flex-row gap-2">
+                <Button title={t('approve')} icon="check" onPress={() => openDecision(r, true)} className="flex-1 rounded-[14px]" />
+                <DangerButton title={t('reject')} icon="close" onPress={() => openDecision(r, false)} className="flex-1" />
               </View>
             ) : null}
-          </FleetRow>
+          </RecordCard>
         )}
       />
       {decision ? (

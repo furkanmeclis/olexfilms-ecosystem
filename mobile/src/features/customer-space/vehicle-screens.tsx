@@ -5,14 +5,15 @@ import { FlatList, ScrollView, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { formatDate, formatNumber, vehicleLabel } from '@/features/services/lib';
-import { DetailSkeleton, ErrorState, InfoRow, ListBody, ListFooter, Section } from '@/features/services/ui';
+import { DetailSkeleton, ErrorState, ListBody, ListFooter } from '@/features/services/ui';
 import { Icon } from '@/ui/icon';
-import { List, ListRow } from '@/ui/list';
+import { Plate } from '@/ui/plate';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { PAGE_SIZE, retryPortal, useCustomerLinks, useFleetRoles, usePortalPages } from './lib';
-import { ActiveWarrantyRow, PortalServiceRow, VehicleCard } from './parts';
+import { Chip, ChipRow, IconTile, Panel, SectionLabel } from './cards';
+import { ActiveWarrantyRow, PortalServiceLine, VehicleCard } from './parts';
 import { useTransferLink } from './transfer-screens';
 
 /** The customer's vehicles (GET /v1/portal/vehicles), infinite scroll. */
@@ -68,6 +69,8 @@ export function CustomerVehicleDetailScreen() {
   });
   const v = q.data;
   const label = v ? vehicleLabel(v.car_brand?.name, v.car_model?.name, v.model_year) : '';
+  const car = v ? vehicleLabel(v.car_brand?.name, v.car_model?.name) : '';
+  const lastService = v ? formatDate(v.service_summary?.last_service_at ?? v.last_service_at, i18n.language) : '';
   const services = v?.services ?? [];
   const warranties = v?.active_warranties ?? [];
 
@@ -77,7 +80,7 @@ export function CustomerVehicleDetailScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-4 px-4 pb-12 pt-2"
+        contentContainerClassName="gap-3 px-4 pb-12 pt-2"
         refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         {!v ? (
           q.isPending ? (
@@ -87,84 +90,108 @@ export function CustomerVehicleDetailScreen() {
           )
         ) : (
           <>
-            <View className="flex-row items-center gap-3 rounded-lg border border-border bg-card p-4">
-              <View className="size-12 items-center justify-center rounded-md bg-secondary">
-                <Icon name="vehicle" tone="primary" size={24} />
+            <Panel>
+              <View className="flex-row items-center gap-3">
+                <IconTile icon="vehicle" size="xl" />
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text variant="title" className="text-[19px] leading-[24px]" selectable numberOfLines={1}>
+                    {car || v.plate || t('vehicle')}
+                    {car && v.model_year ? (
+                      <Text variant="title" tone="muted" className="text-[19px] leading-[24px] font-medium">{` ${v.model_year}`}</Text>
+                    ) : null}
+                  </Text>
+                  {v.plate_country ? (
+                    <Text variant="footnote" tone="muted" numberOfLines={1}>
+                      {`${t('plate_country')}: ${v.plate_country}`}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
-              <View className="flex-1 gap-0.5">
-                <Text variant="title" selectable numberOfLines={1}>
-                  {v.plate || label}
-                </Text>
-                {v.plate && label ? <Text variant="callout">{label}</Text> : null}
+              {v.plate ? <Plate plate={v.plate} country={v.plate_country} size="lg" /> : null}
+              <View className="flex-row gap-2">
+                <Fact label={t('service_total')} value={formatNumber(v.service_summary?.total ?? v.service_count ?? 0, i18n.language)} />
+                {v.service_summary ? (
+                  <Fact label={t('service_completed')} value={formatNumber(v.service_summary.completed ?? 0, i18n.language)} />
+                ) : null}
+                {lastService ? <Fact label={t('last_service_at')} value={lastService} /> : null}
               </View>
-            </View>
-
-            <Section title={t('details')}>
-              <InfoRow label={t('plate')} value={v.plate} />
-              <InfoRow label={t('plate_country')} value={v.plate_country} />
-              <InfoRow label={t('vin')} value={v.vin} mono />
-              <InfoRow label={t('service_total')} value={formatNumber(v.service_summary?.total ?? v.service_count ?? 0, i18n.language)} />
-              <InfoRow
-                label={t('service_completed')}
-                value={v.service_summary ? formatNumber(v.service_summary.completed ?? 0, i18n.language) : null}
-              />
-              <InfoRow
-                label={t('last_service_at')}
-                value={formatDate(v.service_summary?.last_service_at ?? v.last_service_at, i18n.language)}
-                last
-              />
-            </Section>
+              {v.vin ? (
+                <ChipRow>
+                  <Chip icon="code" label={`${t('vin')} · ${v.vin}`} selectable />
+                </ChipRow>
+              ) : null}
+            </Panel>
 
             {readOnly ? null : (
-              <List>
-                <ListRow
-                  icon="transfer"
-                  title={t('transfer_button')}
-                  subtitle={t('transfer_button_hint')}
-                  onPress={() => router.push(transferLink(v.uuid))}
-                  last
-                />
-              </List>
+              <Panel onPress={() => router.push(transferLink(v.uuid))} className="flex-row items-center">
+                <IconTile icon="transfer" tint="highlight" />
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text variant="headline" className="text-[16px] leading-[21px]" numberOfLines={1}>
+                    {t('transfer_button')}
+                  </Text>
+                  <Text variant="footnote" tone="muted" numberOfLines={2}>
+                    {t('transfer_button_hint')}
+                  </Text>
+                </View>
+                <Icon name="forward" tone="muted-foreground" size={18} />
+              </Panel>
             )}
 
-            <View className="gap-2">
-              <Text variant="caption" tone="muted" className="px-1">
-                {t('active_warranties')}
-              </Text>
+            <View className="gap-2.5">
+              <SectionLabel title={t('active_warranties')} />
               {warranties.length > 0 ? (
                 warranties.map((w) => (
                   <ActiveWarrantyRow key={w.uuid} w={w} onPress={() => router.push(links.service(w.service.uuid))} />
                 ))
               ) : (
-                <View className="flex-row items-center gap-3 rounded-lg border border-border bg-card p-4">
-                  <Icon name="warranty" tone="muted-foreground" size={18} />
+                <Panel className="flex-row items-center">
+                  <IconTile icon="warranty" tint="neutral" size="row" />
                   <Text variant="callout" tone="muted" className="flex-1">
                     {t('no_active_warranties')}
                   </Text>
-                </View>
+                </Panel>
               )}
             </View>
 
-            <View className="gap-2">
-              <Text variant="caption" tone="muted" className="px-1">
-                {t('service_history')}
-              </Text>
+            <View className="gap-2.5">
+              <SectionLabel title={t('service_history')} />
               {services.length > 0 ? (
-                services.map((s) => (
-                  <PortalServiceRow key={s.uuid} s={s} onPress={() => router.push(links.service(s.uuid))} />
-                ))
+                <Panel className="gap-0 py-1">
+                  {services.map((s, i) => (
+                    <PortalServiceLine
+                      key={s.uuid}
+                      s={s}
+                      last={i === services.length - 1}
+                      onPress={() => router.push(links.service(s.uuid))}
+                    />
+                  ))}
+                </Panel>
               ) : (
-                <View className="flex-row items-center gap-3 rounded-lg border border-border bg-card p-4">
-                  <Icon name="service" tone="muted-foreground" size={18} />
+                <Panel className="flex-row items-center">
+                  <IconTile icon="service" tint="neutral" size="row" />
                   <Text variant="callout" tone="muted" className="flex-1">
                     {t('services_empty_body')}
                   </Text>
-                </View>
+                </Panel>
               )}
             </View>
           </>
         )}
       </ScrollView>
     </>
+  );
+}
+
+/** One figure of the vehicle summary (label above, value below). */
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="min-w-0 flex-1 gap-0.5 rounded-md bg-muted px-3 py-2.5">
+      <Text tone="muted" className="text-[11px] leading-[14px]" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text variant="callout" className="text-[14px] font-semibold leading-[18px] tabular-nums" numberOfLines={1}>
+        {value}
+      </Text>
+    </View>
   );
 }

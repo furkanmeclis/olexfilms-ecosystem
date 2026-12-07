@@ -18,7 +18,8 @@ import { Segmented } from '@/features/warehouse/parts';
 import { useFormat } from './kit';
 import { APPROVAL_PERMISSIONS } from '@/features/menu/groups';
 import { usePendingOrderCount } from '@/features/warehouse/orders-api';
-import { HomeHeaderLeft, HomeHeaderRight } from '@/features/shell/header-actions';
+import { HomeHero } from '@/features/shell/home-hero';
+import { Grid3, type Tint, TintTile } from '@/features/shell/tint';
 import { Icon } from '@/ui/icon';
 import { SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
@@ -35,6 +36,16 @@ function greetingKey(hour: number) {
 }
 
 type Board = 'sales' | 'services';
+
+/** Tile tint of each shortcut. */
+const ACTION_TINT: Record<string, Tint> = {
+  scan: 'primary',
+  measure: 'info',
+  approvals: 'warning',
+  network: 'primary',
+  orders: 'highlight',
+  reports: 'brand',
+};
 
 /** `permission`: any of them shows the shortcut. */
 type Action = { key: string; icon: IconName; href: Href; permission?: string | string[] };
@@ -109,20 +120,13 @@ export function AdminHomeScreen() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: t(greetingKey(new Date().getHours()), { name: me?.user.name ?? '' }),
-          headerLeft: () => <HomeHeaderLeft />,
-          headerRight: () => <HomeHeaderRight />,
-        }}
-      />
-      <Screen refreshControl={<PullRefresh busy={overview.query.isRefetching} onRefresh={refresh} />}>
-        {org ? (
-          <Text variant="footnote" tone="muted">
-            {org.name} · {t(`spaces:org_type.${org.type ?? 'center'}`)} ·{' '}
-            {t(org.type === 'distributor' ? 'home.scope_subtree' : 'home.scope_network')}
-          </Text>
-        ) : null}
+      {/* The hero replaces the header; the title stays as the back label of the screens pushed here. */}
+      <Stack.Screen options={{ title: t(greetingKey(new Date().getHours()), { name: me?.user.name ?? '' }) }} />
+      <Screen className="pt-0" refreshControl={<PullRefresh busy={overview.query.isRefetching} onRefresh={refresh} />}>
+        <HomeHero
+          icon={org?.type === 'distributor' ? 'network' : 'building'}
+          role={`${t(`spaces:org_type.${org?.type ?? 'center'}`)} · ${t(org?.type === 'distributor' ? 'home.scope_subtree' : 'home.scope_network')}`}
+        />
 
         <View className="-mx-4">
           <PeriodBar value={period} onChange={setPeriod} support={overview.entry ? supportOf(overview.entry) : undefined} />
@@ -148,29 +152,37 @@ export function AdminHomeScreen() {
         />
 
         <SectionHeader title={t('home.quick_actions')} />
-        <View className="flex-row flex-wrap gap-2.5">
-          {actions.map((a) => (
-            <Pressable
-              key={a.key}
-              accessibilityRole="button"
-              onPress={() => router.push(a.href)}
-              className="min-h-24 grow basis-[46%] justify-between rounded-lg border border-border bg-card p-3.5 active:opacity-80">
-              <View className="flex-row items-start justify-between">
-                <View className="size-9 items-center justify-center rounded-md bg-secondary">
-                  <Icon name={a.icon} tone="primary" size={20} />
-                </View>
+        <Grid3>
+          {actions.map((a) => {
+            const lead = a.key === 'new_service';
+            return (
+              <Pressable
+                key={a.key}
+                accessibilityRole="button"
+                onPress={() => router.push(a.href)}
+                className="min-h-[104px] items-center justify-center gap-2 rounded-xl border border-border bg-card px-2 py-3.5 active:opacity-80"
+                style={{ borderCurve: 'continuous' }}>
+                {lead ? (
+                  <View className="size-11 items-center justify-center rounded-[14px] bg-primary">
+                    <Icon name={a.icon} tone="primary-foreground" size={20} weight="semibold" />
+                  </View>
+                ) : (
+                  <TintTile icon={a.icon} tint={ACTION_TINT[a.key] ?? 'primary'} size={44} iconSize={20} radius={14} />
+                )}
+                <Text className="text-center text-[13px] leading-[17px] font-semibold" numberOfLines={2}>
+                  {t(`home.action.${a.key}`)}
+                </Text>
                 {a.key === 'orders' && (pendingOrders.data ?? 0) > 0 ? (
-                  <View className="min-w-6 items-center rounded-full bg-brand px-2 py-0.5">
-                    <Text variant="footnote" className="font-bold tabular-nums" style={{ color: '#002112' }}>
+                  <View className="absolute end-2.5 top-2 h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5">
+                    <Text className="text-[11px] leading-[14px] font-extrabold tabular-nums text-brand-detail">
                       {formatDigits(pendingOrders.data ?? 0, i18n.language)}
                     </Text>
                   </View>
                 ) : null}
-              </View>
-              <Text variant="headline">{t(`home.action.${a.key}`)}</Text>
-            </Pressable>
-          ))}
-        </View>
+              </Pressable>
+            );
+          })}
+        </Grid3>
 
         {boards.length > 1 ? (
           <Segmented

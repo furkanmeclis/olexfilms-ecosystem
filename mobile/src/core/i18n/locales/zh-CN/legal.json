@@ -10,6 +10,7 @@
   "send_code": "发送确认码",
   "code_sent": "我们已向您的手机发送确认码。",
   "code_label": "确认码",
+  "delete_step_final": "永久删除",
   "confirm": "永久删除我的账户",
   "confirm_title": "要删除您的账户吗？",
   "confirm_body": "此操作无法撤销。",

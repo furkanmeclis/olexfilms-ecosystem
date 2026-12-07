@@ -8,12 +8,14 @@ import { api, unwrap } from '@/core/api/client';
 import { useCan } from '@/core/spaces';
 import { formatDate, formatDateTime, PAGE_SIZE, useDebounced, usePagedList } from '@/features/services/lib';
 import { Chips, ListBody, ListFooter, SearchField } from '@/features/services/ui';
-import { Icon } from '@/ui/icon';
+import { IconTile, Tag, Tags, ToneIcon } from '@/features/admin/center-ui';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
-import { type Campaign, CAMPAIGN_STATUSES, type CampaignStatus, campaignTone } from './lib';
+import { type Campaign, CAMPAIGN_STATUSES, type CampaignStatus } from './lib';
+import { campaignLookTone, CHANNEL_ICONS } from './look';
 
 /** Routes of the campaign screens inside the current space (`/<space>/menu/campaigns`). */
 export function useCampaignLinks() {
@@ -33,31 +35,38 @@ export const campaignKeys = {
 /** One campaign row of the list and the approval queue. */
 export function CampaignRow({ c, onPress, showOrg }: { c: Campaign; onPress: () => void; showOrg?: boolean }) {
   const { t, i18n } = useTranslation('campaigns');
+  const tone = campaignLookTone(c.status);
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      className="gap-1 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text variant="headline" numberOfLines={1} className="flex-1">
-          {c.name}
-        </Text>
-        <StatusPill label={t(`status.${c.status}`)} tone={campaignTone(c.status)} />
+    <RecordCard onPress={onPress} accessibilityLabel={c.name}>
+      <View className="flex-row items-center gap-3">
+        <IconTile icon="campaign" tone={tone} />
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="callout" className="font-bold" numberOfLines={1}>
+            {c.name}
+          </Text>
+          {showOrg && c.organization_name ? (
+            <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
+              {c.organization_name}
+            </Text>
+          ) : null}
+        </View>
+        <StatusPill label={t(`status.${c.status}`)} tone={tone} />
       </View>
-      <Text variant="footnote" tone="muted" numberOfLines={1}>
-        {[showOrg ? c.organization_name : null, c.channels.map((ch) => t(`channel.${ch}`)).join(', ')]
-          .filter(Boolean)
-          .join(' · ')}
-      </Text>
-      <Text variant="footnote" tone="muted" numberOfLines={1}>
-        {[
-          t('recipients_count', { count: c.recipients_total }),
-          c.scheduled_at
-            ? t('scheduled_on', { date: formatDateTime(c.scheduled_at, i18n.language) })
-            : formatDate(c.created_at, i18n.language),
-        ].join(' · ')}
-      </Text>
-    </Pressable>
+      <Tags>
+        {c.channels.map((ch) => (
+          <Tag key={ch} icon={CHANNEL_ICONS[ch]} label={t(`channel.${ch}`)} />
+        ))}
+        <Tag icon="customers" label={t('recipients_count', { count: c.recipients_total })} />
+        <Tag
+          icon="calendar"
+          label={
+            c.scheduled_at
+              ? t('scheduled_on', { date: formatDateTime(c.scheduled_at, i18n.language) })
+              : formatDate(c.created_at, i18n.language)
+          }
+        />
+      </Tags>
+    </RecordCard>
   );
 }
 
@@ -100,8 +109,12 @@ export function CampaignsListScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t('actions.approvals')}
                   hitSlop={10}
-                  onPress={() => router.push(links.approvals())}>
-                  <Icon name="inbox" tone="primary" />
+                  onPress={() => router.push(links.approvals())}
+                  className="min-h-9 flex-row items-center gap-1.5 rounded-xl bg-warning/15 px-3 active:opacity-80">
+                  <ToneIcon name="inbox" tone="progress" size={16} />
+                  <Text variant="footnote" className="text-[12px] leading-[16px] font-bold text-warning">
+                    {t('actions.approvals')}
+                  </Text>
                 </Pressable>
               )
             : undefined,
@@ -187,9 +200,15 @@ export function CampaignApprovalsScreen() {
         contentContainerClassName="gap-2 px-4 pb-10"
         ListHeaderComponent={
           <View className="gap-3 pb-1 pt-2">
-            <Text variant="callout" tone="muted">
-              {t('approvals.description')}
-            </Text>
+            <View className="flex-row items-center gap-3 rounded-xl border border-warning/20 bg-warning/10 px-3.5 py-3">
+              <IconTile icon="inbox" tone="progress" />
+              <Text variant="footnote" className="flex-1 text-secondary-foreground">
+                {t('approvals.description')}
+              </Text>
+              {list.total ? (
+                <Text className="text-[22px] leading-[28px] font-extrabold text-warning tabular-nums">{list.total}</Text>
+              ) : null}
+            </View>
             <SearchField value={q} onChange={setQ} placeholder={t('search')} />
           </View>
         }

@@ -18,6 +18,8 @@ import { NotificationBell } from '@/features/notifications/bell';
 import { errorText } from '@/features/services/ui';
 import { HeaderBrand, SpaceButton } from '@/features/shell/header-actions';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
+import { Icon } from '@/ui/icon';
 import { Skeleton } from '@/ui/skeleton';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
@@ -34,6 +36,8 @@ import { isHidden, nameOf, portalServiceTone, retryPortal, useCustomerLinks, use
 import { StatTile, useServiceStatusLabel } from './parts';
 
 const HOME_VEHICLES = 20;
+/** Up to this many cars the plates sit in one segmented switch; more wrap as chips. */
+const SEGMENT_MAX = 3;
 
 function greetingKey(h: number) {
   if (h < 12) return 'home_hello_morning';
@@ -44,8 +48,10 @@ function greetingKey(h: number) {
 function SectionTitle({ title, onSeeAll }: { title: string; onSeeAll?: () => void }) {
   const { t } = useTranslation('customer');
   return (
-    <View className="flex-row items-end justify-between px-1">
-      <Text variant="title">{title}</Text>
+    <View className="mt-2 flex-row items-center justify-between px-1">
+      <Text variant="caption" tone="muted" accessibilityRole="header" className="text-[12px] leading-[16px] font-bold tracking-[0.8px]">
+        {title}
+      </Text>
       {onSeeAll ? (
         <Pressable accessibilityRole="button" hitSlop={8} onPress={onSeeAll}>
           <Text variant="footnote" tone="primary" className="font-semibold">
@@ -160,7 +166,7 @@ export function CustomerHomeScreen() {
         <View className="flex-row items-center justify-between px-5">
           <HeaderBrand />
           <View className="flex-row items-center gap-3">
-            <NotificationBell />
+            <NotificationBell round />
             <SpaceButton />
           </View>
         </View>
@@ -169,9 +175,8 @@ export function CustomerHomeScreen() {
           <Text variant="callout" tone="muted" className="font-medium">
             {hello}
           </Text>
-          <Text variant="largeTitle" className="text-[38px] leading-[42px] font-extrabold" numberOfLines={2}>
-            {user?.name ?? ''}
-            {user?.surname ? `\n${user.surname}` : ''}
+          <Text variant="largeTitle" accessibilityRole="header" className="text-[34px] leading-[40px] font-extrabold tracking-[-0.5px]" numberOfLines={2}>
+            {[user?.name, user?.surname].filter(Boolean).join(' ')}
           </Text>
         </View>
 
@@ -186,7 +191,34 @@ export function CustomerHomeScreen() {
           </View>
         ) : vItems.length ? (
           <View className="gap-3">
-            {vItems.length > 1 ? (
+            {vItems.length > 1 && vItems.length <= SEGMENT_MAX ? (
+              // A few cars: a segmented switch by plate.
+              <View className="mx-5 flex-row rounded-[14px] border border-border bg-card p-[3px]" accessibilityRole="tablist">
+                {vItems.map((v, i) => {
+                  const on = v.uuid === current?.uuid;
+                  return (
+                    <Pressable
+                      key={v.uuid}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => setPage(i)}
+                      className={cn(
+                        'min-h-[38px] flex-1 items-center justify-center rounded-[11px] px-2',
+                        on ? 'bg-primary' : 'active:opacity-70',
+                      )}>
+                      <Text
+                        className={cn(
+                          'text-[13px] leading-[18px] tracking-[1px] tabular-nums',
+                          on ? 'font-bold text-primary-foreground' : 'font-semibold text-muted-foreground',
+                        )}
+                        numberOfLines={1}>
+                        {v.plate || [v.car_brand?.name, v.car_model?.name].filter(Boolean).join(' ')}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : vItems.length > 1 ? (
               // Several cars: pick one by plate; the hero itself never scrolls.
               <View className="flex-row flex-wrap gap-2 px-5">
                 {vItems.map((v, i) => {
@@ -311,17 +343,22 @@ export function CustomerHomeScreen() {
                       <Pressable
                         accessibilityRole="button"
                         onPress={() => router.push(links.service(s.uuid))}
-                        className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3.5 active:opacity-85"
+                        className="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3.5 active:opacity-85"
                         style={{ borderCurve: 'continuous' }}>
                         <BrandMark uuid={brand?.uuid} name={s.car_brand_name} />
-                        <View className="flex-1 gap-0.5">
+                        <View className="min-w-0 flex-1 gap-1.5">
                           <Text variant="headline" numberOfLines={1}>
                             {[s.car_brand_name, s.car_model_name].filter(Boolean).join(' ')}
                           </Text>
-                          <Text variant="footnote" tone="muted" numberOfLines={1}>
-                            {[nameOf(s.organization), s.plate].filter(Boolean).join(' · ')}
-                          </Text>
-                          <View className="flex-row pt-1">
+                          <View className="flex-row flex-wrap items-center gap-1.5">
+                            {nameOf(s.organization) || s.plate ? (
+                              <View className="max-w-full flex-row items-center gap-1 rounded-lg bg-muted px-2 py-1">
+                                <Icon name="building" tone="muted-foreground" size={13} />
+                                <Text className="shrink text-[12px] leading-[16px]" numberOfLines={1}>
+                                  {[nameOf(s.organization), s.plate].filter(Boolean).join(' · ')}
+                                </Text>
+                              </View>
+                            ) : null}
                             <StatusPill label={statusLabel(s.status)} tone={portalServiceTone(s.status)} />
                           </View>
                         </View>

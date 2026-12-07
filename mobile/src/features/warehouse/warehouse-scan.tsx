@@ -182,17 +182,20 @@ export function WarehouseScan() {
       </View>
 
       {state.kind === 'idle' && !typing ? (
-        <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
-          {wedge ? null : <View className="h-44 w-72 rounded-2xl border-[3px] border-white/90" />}
-          <Text variant="callout" className="mt-5 px-8 text-center text-white/90">
-            {t('scan.description')}
-          </Text>
+        <View pointerEvents="none" className="absolute inset-0 items-center justify-center gap-[18px] px-8">
+          {wedge ? null : <Viewfinder />}
+          <View className="max-w-full flex-row items-center gap-2 rounded-full bg-black/55 px-3.5 py-2">
+            <Icon name="scan" tone="on-media" size={16} />
+            <Text variant="footnote" className="shrink text-center text-on-media">
+              {t('scan.description')}
+            </Text>
+          </View>
         </View>
       ) : null}
 
       <View className="absolute inset-x-3 gap-2" style={{ bottom: insets.bottom + 90 }}>
         {typing ? (
-          <View className="flex-row items-center gap-2 rounded-lg bg-card p-2">
+          <View className="flex-row items-center gap-2 rounded-[18px] border border-border bg-card p-2">
             <TextInput
               autoFocus
               value={manual}
@@ -219,8 +222,8 @@ export function WarehouseScan() {
         ) : null}
 
         {state.kind !== 'idle' ? (
-          <View className="max-h-[420px] rounded-sheet bg-card">
-            <ScrollView contentContainerClassName="gap-3 p-4">
+          <View className="max-h-[420px] rounded-[24px] border border-border bg-card" style={{ borderCurve: 'continuous' }}>
+            <ScrollView contentContainerClassName="gap-3.5 p-4">
               <View className="flex-row items-start justify-between gap-2">
                 <View className="flex-1">
                   {state.kind === 'busy' ? (
@@ -254,7 +257,7 @@ export function WarehouseScan() {
                     setState({ kind: 'idle' });
                     queueRef.current?.resetRepeat();
                   }}
-                  className="size-8 items-center justify-center rounded-full bg-secondary">
+                  className="size-9 items-center justify-center rounded-full border border-border bg-muted">
                   <Icon name="close" size={16} />
                 </Pressable>
               </View>
@@ -329,7 +332,21 @@ export function WarehouseScan() {
 }
 
 function ActionButton(props: { title: string; onPress: () => void; loading?: boolean; variant?: 'primary' | 'outline' }) {
-  return <Button {...props} variant={props.variant ?? 'secondary'} className="grow" />;
+  return <Button {...props} variant={props.variant ?? 'secondary'} className="min-h-12 grow rounded-[14px]" />;
+}
+
+/** Camera frame: four rounded corners in the primary color and a scan line across the middle (symmetric, so the same in RTL). */
+function Viewfinder() {
+  const corner = 'absolute size-11 border-primary';
+  return (
+    <View className="size-64">
+      <View className={cn(corner, 'left-0 top-0 rounded-tl-[20px] border-l-4 border-t-4')} />
+      <View className={cn(corner, 'right-0 top-0 rounded-tr-[20px] border-r-4 border-t-4')} />
+      <View className={cn(corner, 'bottom-0 left-0 rounded-bl-[20px] border-b-4 border-l-4')} />
+      <View className={cn(corner, 'bottom-0 right-0 rounded-br-[20px] border-b-4 border-r-4')} />
+      <View className="absolute inset-x-6 top-[127px] h-0.5 rounded-full bg-primary/80" />
+    </View>
+  );
 }
 
 function OverlayButton({

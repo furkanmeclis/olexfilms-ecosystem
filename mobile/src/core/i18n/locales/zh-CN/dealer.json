@@ -31,6 +31,7 @@
   "transition_confirm_body": "此更改会记录在服务历史中。",
   "action_failed": "无法保存",
   "created_at": "创建于 {{date}}",
+  "opened_at": "创建时间",
   "completed_at": "完成于 {{date}}",
   "cancel_reason": "取消原因：{{reason}}",
   "warranty_reapply": "保修索赔后的重新施工",

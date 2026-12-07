@@ -30,8 +30,12 @@ export function HomeHeaderLeft() {
   );
 }
 
-/** Avatar; with two spaces (workplace + warehouse) it carries the space switch and a dot of the open space. */
-export function SpaceButton() {
+/**
+ * The space switch behind the avatar and the home hero's space pill. With two
+ * spaces (workplace + warehouse) or several organizations a tap opens the
+ * space sheet; with two spaces a long press jumps to the other one.
+ */
+export function useSpaceSwitch() {
   const { t } = useTranslation('spaces');
   const me = useSession((s) => s.me);
   const kinds = kindsOf(me);
@@ -39,6 +43,27 @@ export function SpaceButton() {
   const both = !!workplace && kinds.includes('depo');
   const inDepo = (useSegments() as string[])[1] === 'depo';
   const many = (me?.organizations?.length ?? 0) > 1;
+  return {
+    /** False when there is nothing to switch to: the avatar is not a button then. */
+    enabled: both || many,
+    both,
+    inDepo,
+    label: t('title_spaces'),
+    hint: both ? t('switch_hint') : undefined,
+    open: () => router.push({ pathname: '/spaces', params: { from: inDepo ? 'depo' : (workplace ?? '') } }),
+    onLongPress: both
+      ? () => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          switchSpace(me, inDepo ? workplace : 'depo');
+        }
+      : undefined,
+  };
+}
+
+/** Avatar; with two spaces (workplace + warehouse) it carries the space switch and a dot of the open space. */
+export function SpaceButton() {
+  const me = useSession((s) => s.me);
+  const sw = useSpaceSwitch();
   const user = me?.user;
   const initials = `${user?.name?.[0] ?? ''}${user?.surname?.[0] ?? ''}`.toUpperCase() || '?';
   const avatar = (
@@ -46,44 +71,49 @@ export function SpaceButton() {
       <Text variant="footnote" className="font-bold">
         {initials}
       </Text>
-      {both ? (
+      {sw.both ? (
         <View
-          className={inDepo ? 'absolute -bottom-0.5 -end-0.5 size-3 rounded-full border-2 border-background bg-brand' : 'absolute -bottom-0.5 -end-0.5 size-3 rounded-full border-2 border-background bg-primary'}
+          className={sw.inDepo ? 'absolute -bottom-0.5 -end-0.5 size-3 rounded-full border-2 border-background bg-brand' : 'absolute -bottom-0.5 -end-0.5 size-3 rounded-full border-2 border-background bg-primary'}
         />
       ) : null}
     </View>
   );
-  if (!both && !many) return <View accessible={false}>{avatar}</View>;
+  if (!sw.enabled) return <View accessible={false}>{avatar}</View>;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('title_spaces')}
-      accessibilityHint={both ? t('switch_hint') : undefined}
+      accessibilityLabel={sw.label}
+      accessibilityHint={sw.hint}
       hitSlop={8}
       delayLongPress={350}
-      onPress={() => router.push({ pathname: '/spaces', params: { from: inDepo ? 'depo' : (workplace ?? '') } })}
-      onLongPress={
-        both
-          ? () => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              switchSpace(me, inDepo ? workplace : 'depo');
-            }
-          : undefined
-      }
+      onPress={sw.open}
+      onLongPress={sw.onLongPress}
       className="active:opacity-70">
       {avatar}
     </Pressable>
   );
 }
 
-/** One search box for plates, phones, names and barcodes, on every home screen. */
-export function SearchButton() {
+/** Round 44 pt button of the home hero and the customer home's top bar. */
+export const ROUND_BUTTON = 'size-11 items-center justify-center rounded-full border border-primary/25 bg-background/40 active:opacity-70';
+
+/** One search box for plates, phones, names and barcodes, on every home screen. `round`: the hero's 44 pt circle. */
+export function SearchButton({ round = false }: { round?: boolean } = {}) {
   const { t } = useTranslation('nav');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('search')} hitSlop={8} onPress={() => router.push('/search')}>
-      <View className="size-8 items-center justify-center">
-        <Icon name="search" tone="primary" />
-      </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('search')}
+      hitSlop={round ? 4 : 8}
+      onPress={() => router.push('/search')}
+      className={round ? ROUND_BUTTON : undefined}>
+      {round ? (
+        <Icon name="search" size={19} />
+      ) : (
+        <View className="size-8 items-center justify-center">
+          <Icon name="search" tone="primary" />
+        </View>
+      )}
     </Pressable>
   );
 }

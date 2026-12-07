@@ -31,6 +31,7 @@
   "transition_confirm_body": "Промяната се записва в историята на услугата.",
   "action_failed": "Неуспешно записване",
   "created_at": "Отворена {{date}}",
+  "opened_at": "Отворена",
   "completed_at": "завършена {{date}}",
   "cancel_reason": "Причина за отмяна: {{reason}}",
   "warranty_reapply": "Повторно полагане по гаранционна претенция",

@@ -2,14 +2,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { useCan } from '@/core/spaces';
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
 import { newestFirst } from '@/features/orders/order-summary';
-import { SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { StatusPill } from '@/ui/status-pill';
 import { StepTimeline } from '@/ui/step-timeline';
@@ -22,7 +21,8 @@ import { entryLineBarcode } from './entry-scan';
 import { ContinuousScanner, type ScanOutcome } from './continuous-scanner';
 import { confirmAction, entryTone, formatDate, formatNumber, isCode, whError } from './format';
 import { useLabelPrint } from './label-print';
-import { Card, ErrorState, Field, IconButton, ListSkeleton } from './parts';
+import { CodeTag, FactChip, HeroCard, Hint, hueOf, HueIcon, LineRow, ProgressBar, SectionTitle, Tile, ToneButton } from './jobs-kit';
+import { ErrorState, IconButton, ListSkeleton } from './parts';
 import { QtyStepper } from './qty-stepper';
 import { ReserveSheet } from './reserve-sheet';
 import { arrivalChecked, isIsoDate, timelineDetail } from './receiving';
@@ -151,32 +151,56 @@ export function EntryScreen() {
     <>
       <Stack.Screen options={{ title: t('entry.title'), headerLargeTitle: false }} />
       <Screen refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
-        <Card>
-          <View className="flex-row items-center gap-2 pb-1">
-            <Icon name="packageIn" tone="primary" size={18} />
-            <Text variant="headline" className="flex-1" numberOfLines={2}>
-              {x.warehouse?.name ?? t('entries.no_warehouse')}
-            </Text>
-            <StatusPill tone={entryTone(x.status)} label={t(`entry_status.${x.status}`)} />
+        <HeroCard>
+          <View className="flex-row items-center gap-3">
+            <Tile icon="packageIn" hue={hueOf(entryTone(x.status))} size="lg" />
+            <View className="min-w-0 flex-1 gap-1">
+              <Text variant="headline" className="text-[18px] leading-[24px] font-bold" numberOfLines={2}>
+                {x.warehouse?.name ?? t('entries.no_warehouse')}
+              </Text>
+              <StatusPill tone={entryTone(x.status)} label={t(`entry_status.${x.status}`)} />
+            </View>
           </View>
-          <Field label={t('fields.mode')} value={t(`entry_mode.${x.mode}`)} />
-          <Field label={t('entry.lines')} value={t('entries.placed_of', { placed: lines.length - unplaced.length, total: lines.length })} />
-          <Field label={t('fields.note')} value={x.note} />
-          <Field label={t('m.created')} value={formatDate(x.created_at)} />
-          <Field label={t('entry_status.confirmed')} value={formatDate(x.confirmed_at)} />
-          <Field label={t('entry_status.cancelled')} value={formatDate(x.cancelled_at)} />
-          <Field label={t('entry_status.undone')} value={formatDate(x.undone_at)} />
-          <Field label={t('receiving.undo_reason')} value={x.undo_reason} />
-        </Card>
+          {lines.length ? (
+            <View className="gap-1.5">
+              <View className="flex-row justify-between gap-2">
+                <Text variant="footnote" tone="muted">
+                  {t('entry.lines')}
+                </Text>
+                <Text variant="footnote" className="font-bold tabular-nums">
+                  {t('entries.placed_of', { placed: lines.length - unplaced.length, total: lines.length })}
+                </Text>
+              </View>
+              <ProgressBar value={(lines.length - unplaced.length) / lines.length} />
+            </View>
+          ) : null}
+          <View className="flex-row flex-wrap gap-1.5">
+            <FactChip icon="barcode" label={t(`entry_mode.${x.mode}`)} />
+            <FactChip icon="calendar" label={`${t('m.created')} ${formatDate(x.created_at)}`} />
+            {x.confirmed_at ? <FactChip icon="success" hue="success" label={`${t('entry_status.confirmed')} ${formatDate(x.confirmed_at)}`} /> : null}
+            {x.cancelled_at ? <FactChip icon="blocked" hue="destructive" label={`${t('entry_status.cancelled')} ${formatDate(x.cancelled_at)}`} /> : null}
+            {x.undone_at ? <FactChip icon="undo" hue="destructive" label={`${t('entry_status.undone')} ${formatDate(x.undone_at)}`} /> : null}
+            {x.note ? <FactChip icon="message" label={x.note} /> : null}
+          </View>
+          {x.undo_reason ? (
+            <Text variant="footnote" tone="muted">
+              {`${t('receiving.undo_reason')}: ${x.undo_reason}`}
+            </Text>
+          ) : null}
+        </HeroCard>
 
         {x.mode !== 'import' ? <DeliveryCard entry={x} editable={write && draft} onSaved={store} /> : null}
         {write && draft && lines.length > 0 ? <ArrivalCard entry={x} onChanged={() => void q.refetch()} /> : null}
 
         {write && draft ? (
-          <View className="gap-2">
-            {x.mode === 'generate_new' ? (
-              <Button size="lg" variant="secondary" title={t('entry.generate')} onPress={() => setReserving(true)} />
-            ) : null}
+          <View className="gap-3">
+            <Button
+              size="lg"
+              title={x.mode === 'generate_new' ? t('m.scan_to_place') : t('m.scan_labels')}
+              icon={<Icon name="scan" tone="primary-foreground" />}
+              onPress={() => setScanning(true)}
+            />
+            <Hint>{t('m.entry_flow_hint')}</Hint>
             {x.mode === 'with_existing' ? (
               <View className="flex-row gap-2">
                 <View className="flex-1">
@@ -194,16 +218,119 @@ export function EntryScreen() {
                 </View>
               </View>
             ) : null}
-            <Button
-              size="lg"
-              title={x.mode === 'generate_new' ? t('m.scan_to_place') : t('m.scan_labels')}
-              icon={<Icon name="scan" tone="primary-foreground" />}
-              onPress={() => setScanning(true)}
-            />
+          </View>
+        ) : null}
+
+        {(write && draft && x.mode === 'generate_new') || lines.length > 0 ? (
+          <View className="flex-row gap-2">
+            {write && draft && x.mode === 'generate_new' ? (
+              <ToneButton className="flex-1" icon="barcode" title={t('entry.generate')} onPress={() => setReserving(true)} />
+            ) : null}
+            {lines.length > 0 ? (
+              <ToneButton
+                className="flex-1"
+                icon="share"
+                title={t('labels.print_entry', { count: Math.min(lines.length, MAX_LABELS) })}
+                loading={labels.busy}
+                onPress={() => {
+                  const barcodes = lines.slice(0, MAX_LABELS).map((l) => l.barcode);
+                  labels.open({ path: '/v1/stock/labels/units.pdf', query: { barcode: barcodes }, name: `entry-${barcodes.length}`, barcodes });
+                }}
+              />
+            ) : null}
+          </View>
+        ) : null}
+
+        {write && draft && unplaced.length > 0 && suggested.length > 0 ? (
+          <View className="gap-2.5 rounded-[18px] border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
+            <View className="flex-row items-center gap-2">
+              <HueIcon name="location" hue="brand" size={16} />
+              <Text variant="callout" className="flex-1 font-bold" accessibilityRole="header">
+                {t('entry.suggestions.title')}
+              </Text>
+            </View>
+            {suggested.map((l, i) => (
+              <Pressable
+                key={`${l.uuid}-${i}`}
+                accessibilityRole="button"
+                accessibilityState={{ busy: busy === `sug:${l.uuid}` }}
+                disabled={busy === `sug:${l.uuid}`}
+                onPress={() => {
+                  setBin({ uuid: l.uuid, code: l.full_code ?? l.code });
+                  void run(`sug:${l.uuid}`, () =>
+                    entryApi.place(uuid, { line_uuids: unplaced.map((u) => u.uuid), location_uuid: l.uuid }),
+                  );
+                }}
+                className="min-h-11 flex-row items-center gap-2.5 rounded-xl bg-muted px-2.5 py-2 active:opacity-80">
+                <View className="rounded-lg bg-brand/15 px-2.5 py-1">
+                  <Text variant="footnote" className="font-bold tracking-wide text-brand">
+                    {l.full_code ?? l.code}
+                  </Text>
+                </View>
+                <Text variant="footnote" className="min-w-0 flex-1 text-secondary-foreground" numberOfLines={2}>
+                  {`${l.quantity != null ? `(${formatNumber(l.quantity)}) ` : ''}${l.hint}`}
+                </Text>
+                {busy === `sug:${l.uuid}` ? <ActivityIndicator size="small" /> : <Icon name="forward" tone="muted-foreground" size={16} />}
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        <SectionTitle title={t('entry.lines')} count={lines.length} />
+        {lines.length === 0 ? (
+          <Text variant="callout" tone="muted">
+            {t('entry.no_lines')}
+          </Text>
+        ) : (
+          <View className="gap-2">
+            {lines.map((l) => {
+              const loc = l.location?.full_code ?? l.location?.code;
+              return (
+                <LineRow
+                  key={l.uuid}
+                  icon={loc ? 'location' : 'clock'}
+                  hue={loc ? 'success' : 'warning'}
+                  title={l.product.name}
+                  subtitle={[
+                    `${l.barcode}${l.unit_kind === 'fixed' ? ` × ${formatNumber(l.quantity)}` : ''}`,
+                    l.lot ? `${t('fields.lot')} ${l.lot}` : null,
+                    l.production_date,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  trailing={
+                    write && draft ? (
+                      <IconButton
+                        icon="delete"
+                        tone="destructive"
+                        label={t('entry.remove_line', { barcode: l.barcode })}
+                        busy={busy === `del:${l.uuid}`}
+                        onPress={() =>
+                          confirmAction({
+                            title: t('entry.remove_line_confirm', { barcode: l.barcode }),
+                            action: t('m.remove'),
+                            destructive: true,
+                            onConfirm: () => void run(`del:${l.uuid}`, () => entryApi.deleteLine(uuid, l.uuid)),
+                          })
+                        }
+                      />
+                    ) : null
+                  }>
+                  <View className="flex-row">
+                    <CodeTag label={loc ?? t('entry.unplaced')} hue={loc ? 'success' : 'warning'} />
+                  </View>
+                </LineRow>
+              );
+            })}
+          </View>
+        )}
+
+        {write && draft ? (
+          <View className="gap-1 pt-1">
             <View className="flex-row gap-2">
               <Button
                 className="flex-1"
-                variant="secondary"
+                icon="check"
                 title={t('entry.confirm')}
                 loading={busy === 'confirm'}
                 disabled={lines.length === 0}
@@ -227,9 +354,9 @@ export function EntryScreen() {
                       })
                 }
               />
-              <Button
+              <ToneButton
                 className="flex-1"
-                variant="outline"
+                tone="destructive"
                 title={t('entry.cancel')}
                 loading={busy === 'cancel'}
                 onPress={() =>
@@ -243,94 +370,15 @@ export function EntryScreen() {
                 }
               />
             </View>
-            <Button variant="ghost" title={t('m.receiving.report_damage')} disabled={lines.length === 0} onPress={() => setReceiving(true)} />
-            <Text variant="footnote" tone="muted">
-              {t('m.entry_flow_hint')}
-            </Text>
+            <ToneButton
+              tone="warning"
+              icon="alert"
+              title={t('m.receiving.report_damage')}
+              disabled={lines.length === 0}
+              onPress={() => setReceiving(true)}
+            />
           </View>
         ) : null}
-
-        {write && draft && unplaced.length > 0 && suggested.length > 0 ? (
-          <Card>
-            <View className="flex-row items-center gap-2 pb-1">
-              <Icon name="location" tone="primary" size={18} />
-              <Text variant="headline" className="flex-1">
-                {t('entry.suggestions.title')}
-              </Text>
-            </View>
-            {suggested.map((l, i) => (
-              <Button
-                key={`${l.uuid}-${i}`}
-                variant="secondary"
-                title={`${l.full_code ?? l.code}${l.quantity != null ? ` (${formatNumber(l.quantity)})` : ''} · ${l.hint}`}
-                loading={busy === `sug:${l.uuid}`}
-                onPress={() => {
-                  setBin({ uuid: l.uuid, code: l.full_code ?? l.code });
-                  void run(`sug:${l.uuid}`, () =>
-                    entryApi.place(uuid, { line_uuids: unplaced.map((u) => u.uuid), location_uuid: l.uuid }),
-                  );
-                }}
-              />
-            ))}
-          </Card>
-        ) : null}
-
-        {lines.length > 0 ? (
-          <Button
-            variant="outline"
-            title={t('labels.print_entry', { count: Math.min(lines.length, MAX_LABELS) })}
-            icon={<Icon name="share" tone="primary" />}
-            loading={labels.busy}
-            onPress={() => {
-              const barcodes = lines.slice(0, MAX_LABELS).map((l) => l.barcode);
-              labels.open({ path: '/v1/stock/labels/units.pdf', query: { barcode: barcodes }, name: `entry-${barcodes.length}`, barcodes });
-            }}
-          />
-        ) : null}
-
-        <SectionHeader title={`${t('entry.lines')} (${lines.length})`} />
-        {lines.length === 0 ? (
-          <Text variant="callout" tone="muted" className="px-4">
-            {t('entry.no_lines')}
-          </Text>
-        ) : (
-          <View className="gap-2">
-            {lines.map((l) => (
-              <View key={l.uuid} className="flex-row items-center gap-2 rounded-lg border border-border bg-card py-2.5 pe-1 ps-4">
-                <View className="flex-1 gap-0.5">
-                  <Text variant="callout" className="font-semibold" numberOfLines={1}>
-                    {l.product.name}
-                  </Text>
-                  <Text variant="footnote" tone="muted" numberOfLines={1}>
-                    <Text variant="footnote" tone="muted" className="font-mono">
-                      {l.barcode}
-                    </Text>
-                    {l.unit_kind === 'fixed' ? ` × ${formatNumber(l.quantity)}` : ''}
-                    {` · ${l.location?.full_code ?? l.location?.code ?? t('entry.unplaced')}`}
-                    {l.lot ? ` · ${t('fields.lot')} ${l.lot}` : ''}
-                    {l.production_date ? ` · ${l.production_date}` : ''}
-                  </Text>
-                </View>
-                {write && draft ? (
-                  <IconButton
-                    icon="delete"
-                    tone="destructive"
-                    label={t('entry.remove_line', { barcode: l.barcode })}
-                    busy={busy === `del:${l.uuid}`}
-                    onPress={() =>
-                      confirmAction({
-                        title: t('entry.remove_line_confirm', { barcode: l.barcode }),
-                        action: t('m.remove'),
-                        destructive: true,
-                        onConfirm: () => void run(`del:${l.uuid}`, () => entryApi.deleteLine(uuid, l.uuid)),
-                      })
-                    }
-                  />
-                ) : null}
-              </View>
-            ))}
-          </View>
-        )}
 
         {/* TEC-1225: discrepancy record and undo of a confirmed entry. */}
         <ReceiptCard entry={x} />

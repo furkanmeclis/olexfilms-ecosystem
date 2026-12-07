@@ -11,12 +11,13 @@ import { activeMembership, useCan } from '@/core/spaces';
 import { stockState } from '@/features/orders/order-summary';
 import { productUsesCredits } from '@/features/stock/credits';
 import { ErrorState, ListSkeleton, PagedList, useDebounced, useFormat } from '@/features/admin/kit';
+import { Card, CodeTag, FactTile, GroupLabel, HeroButton, type Hue, HueIcon, IconTile } from '@/features/dealer-sales/trade-ui';
 import { inCart as cartHas, useCart } from '@/features/orders/cart';
 import { MeasureAddButtons } from '@/features/orders/line-fields';
 import { isRoll } from '@/features/orders/order-lines';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
-import { List, ListRow, SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
@@ -38,6 +39,9 @@ export const NEW_ORDER = '/bayi/menu/orders/new';
 /** Every product of the catalog: where a new order starts (TEC-1055). */
 export const CATALOG_PRODUCTS = `${BASE}/products`;
 
+/** Category tiles take these accents in turn. */
+const CATEGORY_HUES: Hue[] = ['primary', 'info', 'highlight', 'brand', 'success'];
+
 /** A dealer may order (orders.write) only what the catalog shows (catalog.read). */
 export function useCanOrder() {
   const write = useCan('orders.write');
@@ -45,7 +49,7 @@ export function useCanOrder() {
   return write && read;
 }
 
-/** Header cart button with the number of lines. */
+/** Header cart button with the number of lines as a badge. */
 export function CartButton() {
   const { t } = useTranslation('catalog');
   const count = useCart((s) => s.lines.length);
@@ -55,24 +59,28 @@ export function CartButton() {
       accessibilityLabel={t('cart_open', { count })}
       hitSlop={8}
       onPress={() => router.push(NEW_ORDER as never)}
-      className="h-8 min-w-8 flex-row items-center justify-center gap-1">
+      className="size-9 items-center justify-center">
       <Icon name="cart" tone="primary" />
       {count ? (
-        <Text variant="footnote" tone="primary" className="font-semibold tabular-nums">
-          {count}
-        </Text>
+        <View className="absolute -end-1 -top-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1">
+          <Text tone="onPrimary" className="text-[11px] leading-[13px] font-bold tabular-nums">
+            {count}
+          </Text>
+        </View>
       ) : null}
     </Pressable>
   );
 }
 
-function Thumb({ uri, size = 52 }: { uri: string | null; size?: number }) {
+function Thumb({ uri, size = 64 }: { uri: string | null; size?: number }) {
   return (
-    <View style={{ width: size, height: size }} className="items-center justify-center overflow-hidden rounded-md bg-secondary">
+    <View
+      style={{ width: size, height: size }}
+      className="items-center justify-center overflow-hidden rounded-2xl border border-border bg-secondary">
       {uri ? (
         <Image source={{ uri }} style={{ width: size, height: size }} contentFit="cover" transition={200} />
       ) : (
-        <Icon name="package" tone="muted-foreground" size={size / 2.4} />
+        <Icon name="package" tone="primary" size={size / 2.4} />
       )}
     </View>
   );
@@ -91,20 +99,33 @@ export function CatalogScreen() {
     <>
       <Stack.Screen options={{ title: t('title'), headerRight: canOrder ? () => <CartButton /> : undefined }} />
       <Screen refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
-        <List>
-          <ListRow icon="search" title={t('all_products')} subtitle={t('all_products_hint')} onPress={() => open()} last />
-        </List>
-        <SectionHeader title={t('categories')} />
+        <HeroButton icon="search" title={t('all_products')} subtitle={t('all_products_hint')} onPress={() => open()} />
+        <View className="pt-2">
+          <GroupLabel title={t('categories')} />
+        </View>
         {q.isPending ? (
           <ListSkeleton rows={4} inset={false} />
         ) : q.isError && !q.data ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : q.data?.length ? (
-          <List>
+          <View className="flex-row flex-wrap gap-2.5">
             {q.data.map((c, i) => (
-              <ListRow key={c.uuid} icon="package" title={c.name} onPress={() => open(c)} last={i === q.data.length - 1} />
+              <Pressable
+                key={c.uuid}
+                accessibilityRole="button"
+                onPress={() => open(c)}
+                className="min-h-[104px] min-w-[45%] flex-1 basis-[45%] justify-between gap-3 rounded-[20px] border border-border bg-card p-3.5 active:opacity-80"
+                style={{ borderCurve: 'continuous' }}>
+                <IconTile icon="package" hue={CATEGORY_HUES[i % CATEGORY_HUES.length]} size="md" className="size-10 rounded-xl" />
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text variant="callout" className="flex-1 font-semibold" numberOfLines={2}>
+                    {c.name}
+                  </Text>
+                  <Icon name="forward" tone="muted-foreground" size={16} />
+                </View>
+              </Pressable>
             ))}
-          </List>
+          </View>
         ) : (
           <Text variant="callout" tone="muted" className="px-4">
             {t('no_categories')}
@@ -160,21 +181,21 @@ export function ProductsScreen() {
           const byMeter = item.roll?.sellable_by_meter === true && !isRoll(item.unit_type);
           const inCart = cartHas(lines, item.uuid, isRoll(item.unit_type) ? 'meter' : 'box');
           return (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(`${BASE}/products/${item.uuid}` as never)}
-              className="mx-4 flex-row items-center gap-3 rounded-lg border border-border bg-card p-3 active:opacity-70">
+            <Card onPress={() => router.push(`${BASE}/products/${item.uuid}` as never)} className="mx-4 flex-row items-center p-3">
               <Thumb uri={firstImage(item)} />
-              <View className="flex-1 gap-0.5">
-                <Text variant="headline" numberOfLines={2}>
+              <View className="min-w-0 flex-1 gap-1">
+                <Text variant="callout" className="font-semibold" numberOfLines={2}>
                   {item.name}
                 </Text>
-                <Text variant="footnote" tone="muted" numberOfLines={1}>
-                  {[brand, item.sku, t(`unit_type.${item.unit_type}`)].filter(Boolean).join(' · ')}
-                </Text>
+                <View className="flex-row flex-wrap items-center gap-1.5">
+                  <CodeTag code={item.sku} />
+                  <Text variant="footnote" tone="muted" className="shrink text-[11px] leading-[14px]" numberOfLines={1}>
+                    {[brand, t(`unit_type.${item.unit_type}`)].filter(Boolean).join(' · ')}
+                  </Text>
+                </View>
                 <StockMark state={stockState(stock.data?.map, item.uuid, stock.data?.complete ?? false)} f={f} />
                 {canOrder && byMeter ? (
-                  <View className="mt-1.5 self-start">
+                  <View className="mt-1 self-start">
                     <MeasureAddButtons compact has={(m) => cartHas(lines, item.uuid, m)} onAdd={(m) => add(item, m)} />
                   </View>
                 ) : null}
@@ -189,11 +210,14 @@ export function ProductsScreen() {
                     add(item);
                     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                   }}
-                  className="size-11 items-center justify-center rounded-full bg-secondary active:opacity-70">
-                  <Icon name={inCart ? 'check' : 'add'} tone="primary" size={18} />
+                  className={cn(
+                    'size-11 items-center justify-center rounded-[14px] active:opacity-70',
+                    inCart ? 'bg-primary/15' : 'bg-primary',
+                  )}>
+                  <Icon name={inCart ? 'check' : 'add'} tone={inCart ? 'primary' : 'primary-foreground'} size={20} />
                 </Pressable>
               ) : null}
-            </Pressable>
+            </Card>
           );
         }}
       />
@@ -204,23 +228,25 @@ export function ProductsScreen() {
 function StockMark({ state, f }: { state: ReturnType<typeof stockState>; f: ReturnType<typeof useFormat> }) {
   const { t } = useTranslation('catalog');
   if (state.kind === 'unknown') return null;
-  if (state.kind === 'out') {
-    return (
-      <Text variant="footnote" tone="danger" numberOfLines={1}>
-        {t('stock_out')}
-      </Text>
-    );
-  }
-  const amount = [
-    state.quantity > 0 ? t('stock_pieces', { n: f.number(state.quantity) }) : null,
-    state.meters > 0 ? t('stock_meters', { n: f.number(state.meters, 2) }) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const out = state.kind === 'out';
+  const amount = out
+    ? ''
+    : [
+        state.quantity > 0 ? t('stock_pieces', { n: f.number(state.quantity) }) : null,
+        state.meters > 0 ? t('stock_meters', { n: f.number(state.meters, 2) }) : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
   return (
-    <Text variant="footnote" tone="primary" numberOfLines={1}>
-      {t('stock_in', { amount })}
-    </Text>
+    <View className={cn('flex-row items-center gap-1 self-start rounded-md px-[7px] py-0.5', out ? 'bg-destructive/15' : 'bg-success/15')}>
+      <View className={cn('size-[5px] rounded-full', out ? 'bg-destructive' : 'bg-success')} />
+      <Text
+        variant="footnote"
+        className={cn('text-[11px] leading-[14px] font-bold', out ? 'text-destructive' : 'text-success')}
+        numberOfLines={1}>
+        {out ? t('stock_out') : t('stock_in', { amount })}
+      </Text>
+    </View>
   );
 }
 
@@ -231,19 +257,25 @@ function Gallery({ product }: { product: Product }) {
     .map((i) => productImageUrl(i.key))
     .filter((u): u is string => !!u);
   const size = width - 32;
-  if (!uris.length) {
-    return (
-      <View style={{ height: size * 0.6 }} className="items-center justify-center rounded-lg bg-secondary">
-        <Icon name="package" tone="muted-foreground" size={48} />
-      </View>
-    );
-  }
   return (
-    <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} className="rounded-lg">
-      {uris.map((uri) => (
-        <Image key={uri} source={{ uri }} style={{ width: size, height: size * 0.75, borderRadius: 12 }} contentFit="cover" transition={200} />
-      ))}
-    </ScrollView>
+    <View>
+      {uris.length ? (
+        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} className="rounded-3xl">
+          {uris.map((uri) => (
+            <Image key={uri} source={{ uri }} style={{ width: size, height: size * 0.75, borderRadius: 24 }} contentFit="cover" transition={200} />
+          ))}
+        </ScrollView>
+      ) : (
+        <View style={{ height: size * 0.6 }} className="items-center justify-center rounded-3xl border border-border bg-accent">
+          <Icon name="package" tone="primary" size={64} />
+        </View>
+      )}
+      <View className="absolute start-3.5 top-3.5 max-w-[80%] rounded-full bg-background/80 px-2.5 py-1">
+        <Text variant="footnote" className="font-semibold" numberOfLines={1}>
+          {product.category.name}
+        </Text>
+      </View>
+    </View>
   );
 }
 
@@ -266,7 +298,7 @@ export function ProductDetailScreen() {
       <Stack.Screen
         options={{ title: p?.name ?? '', headerLargeTitle: false, headerRight: canOrder ? () => <CartButton /> : undefined }}
       />
-      <Screen refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
+      <Screen className="gap-3.5" refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         {q.isPending ? (
           <ListSkeleton rows={4} inset={false} />
         ) : !p ? (
@@ -274,73 +306,82 @@ export function ProductDetailScreen() {
         ) : (
           <>
             <Gallery product={p} />
-            <View className="gap-1">
-              <Text variant="title" selectable>
+            <View className="gap-1.5">
+              <Text variant="title" className="font-bold" selectable>
                 {p.name}
               </Text>
-              <Text variant="callout" tone="muted" className="font-mono" selectable>
-                {p.sku}
-              </Text>
+              <CodeTag code={p.sku} />
             </View>
-            <List>
-              <ListRow title={t('category')} trailing={<Text tone="muted">{p.category.name}</Text>} />
-              <ListRow title={t('unit')} trailing={<Text tone="muted">{t(`unit_type.${p.unit_type}`)}</Text>} />
+            <View className="flex-row flex-wrap gap-2">
+              <FactTile icon="measure" hue="info" label={t('unit')} value={t(`unit_type.${p.unit_type}`)} />
               {p.warranty_duration_months ? (
-                <ListRow
-                  title={t('warranty')}
-                  trailing={<Text tone="muted">{t('warranty_months', { count: p.warranty_duration_months })}</Text>}
+                <FactTile
+                  icon="warranty"
+                  hue="success"
+                  label={t('warranty')}
+                  value={t('warranty_months', { count: p.warranty_duration_months })}
                 />
               ) : null}
               {p.micron_thickness ? (
-                <ListRow title={t('thickness')} trailing={<Text tone="muted">{`${p.micron_thickness} µm`}</Text>} />
+                <FactTile icon="hierarchy" hue="highlight" label={t('thickness')} value={`${p.micron_thickness} µm`} />
               ) : null}
-              <ListRow
-                title={t('barcode')}
-                trailing={<Text tone="muted">{p.uses_fixed_barcode ? t('barcode_fixed') : t('barcode_serial')}</Text>}
-                last={!productUsesCredits(p)}
+              <FactTile
+                icon="barcode"
+                hue="brand"
+                label={t('barcode')}
+                value={p.uses_fixed_barcode ? t('barcode_fixed') : t('barcode_serial')}
               />
               {/* TEC-1221: how many services one barcode can be used in (read-only; edited on the web). */}
               {productUsesCredits(p) ? (
-                <ListRow
-                  title={t('usage_credits')}
-                  trailing={<Text tone="muted">{t('usage_credits_value', { value: p.usage_credits })}</Text>}
-                  last
+                <FactTile
+                  icon="subscription"
+                  hue="primary"
+                  label={t('usage_credits')}
+                  value={t('usage_credits_value', { value: p.usage_credits })}
                 />
               ) : null}
-            </List>
+            </View>
             {/* TEC-1219: the organization's units of this product (stock product screen). */}
             {canStock ? (
-              <List>
-                <ListRow
-                  icon="barcode"
-                  title={t('stock_units')}
-                  onPress={() => router.push(`/${space}/stock/${encodeURIComponent(p.uuid)}?name=${encodeURIComponent(p.name)}` as Href)}
-                  last
-                />
-              </List>
+              <Card
+                onPress={() => router.push(`/${space}/stock/${encodeURIComponent(p.uuid)}?name=${encodeURIComponent(p.name)}` as Href)}
+                className="flex-row items-center rounded-2xl p-3">
+                <View className="size-9 items-center justify-center rounded-[11px] bg-accent">
+                  <HueIcon name="barcode" size={18} />
+                </View>
+                <Text variant="callout" className="flex-1 font-semibold" numberOfLines={1}>
+                  {t('stock_units')}
+                </Text>
+                <Icon name="forward" tone="muted-foreground" size={16} />
+              </Card>
             ) : null}
             {p.description_md.trim() ? (
-              <>
-                <SectionHeader title={t('description')} />
-                <Text variant="callout" selectable className="px-1">
+              <Card className="gap-1.5 rounded-2xl">
+                <Text variant="footnote" tone="muted" accessibilityRole="header" className="font-bold">
+                  {t('description')}
+                </Text>
+                <Text variant="callout" selectable>
                   {plainText(p.description_md)}
                 </Text>
-              </>
+              </Card>
             ) : null}
             {/* TEC-1240: [Box | Meter] of a product sold by the meter, each one tap; a line already in the cart shows a check. */}
             {canOrder && byMeter ? (
-              <View className="gap-2">
-                <Text variant="footnote" tone="muted">
-                  {t('orders:measure.pick_hint', {
-                    box: p.roll?.default_meters ?? '–',
-                    min: p.roll?.min_cut_meters ?? '–',
-                  })}
-                </Text>
+              <Card accent className="gap-2.5">
+                <View className="flex-row gap-1.5">
+                  <Icon name="info" tone="muted-foreground" size={14} />
+                  <Text variant="footnote" tone="muted" className="flex-1 text-[12px] leading-[16px]">
+                    {t('orders:measure.pick_hint', {
+                      box: p.roll?.default_meters ?? '–',
+                      min: p.roll?.min_cut_meters ?? '–',
+                    })}
+                  </Text>
+                </View>
                 <MeasureAddButtons has={(m) => cartHas(lines, p.uuid, m)} onAdd={(m) => add(p, m)} />
                 {lines.some((l) => l.product_uuid === p.uuid) ? (
-                  <Button title={t('in_cart_open')} icon="cart" size="lg" variant="secondary" onPress={() => router.push(NEW_ORDER as never)} />
+                  <Button title={t('in_cart_open')} icon="cart" size="lg" onPress={() => router.push(NEW_ORDER as never)} />
                 ) : null}
-              </View>
+              </Card>
             ) : canOrder ? (
               <Button
                 title={inCart ? t('in_cart_open') : t('add_to_cart')}

@@ -23,6 +23,21 @@ export function cancelRequestTone(status: CancelRequestStatus): StatusTone {
   return 'problem';
 }
 
+export function contractTone(status: NonNullable<Subscription['contract']>['status']): StatusTone {
+  if (status === 'executed') return 'done';
+  if (status === 'voided') return 'problem';
+  if (status === 'pending') return 'progress';
+  return 'neutral';
+}
+
+/** Elapsed share of the term in percent (0–100), for the term bar; display only. */
+export function termProgress(startsOn: string, endsOn: string, now = Date.now()) {
+  const start = new Date(startsOn).getTime();
+  const end = new Date(endsOn).getTime();
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return now >= end ? 100 : 0;
+  return Math.round(Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100)));
+}
+
 /**
  * Early cancellation is requested by the subscriber organization for its own
  * active subscription (web: canRequestCancel; the API answers 404 / 409 otherwise).

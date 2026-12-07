@@ -31,6 +31,7 @@
   "transition_confirm_body": "Зміна зберігається в історії послуги.",
   "action_failed": "Не вдалося зберегти",
   "created_at": "Відкрито {{date}}",
+  "opened_at": "Відкрито",
   "completed_at": "завершено {{date}}",
   "cancel_reason": "Причина скасування: {{reason}}",
   "warranty_reapply": "Повторне нанесення за гарантійною заявкою",

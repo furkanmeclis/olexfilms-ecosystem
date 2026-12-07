@@ -1,24 +1,35 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { useSession } from '@/core/auth/session';
-import { Chips, ErrorState, InfoRow, ListSkeleton, useFormat } from '@/features/admin/kit';
-import { RefRow } from '@/features/entity/ref-row';
+import {
+  DetailBox,
+  DetailGrid,
+  HeroCard,
+  IconTile,
+  initialsOf,
+  Segmented,
+  SectionTitle,
+  SoftButton,
+  Tag,
+} from '@/features/admin/center-ui';
+import { Chips, ErrorState, ListSkeleton, useFormat } from '@/features/admin/kit';
+import { useEntityHrefs } from '@/features/entity/use-entity-href';
 import { Button } from '@/ui/button';
 import { confirmAction } from '@/ui/confirm';
-import { Input } from '@/ui/input';
-import { List, SectionHeader } from '@/ui/list';
+import { Icon } from '@/ui/icon';
 import { Screen } from '@/ui/screen';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
 
-import { isOverdue, nextStatuses, priorityTone, statusTone, TASK_PRIORITIES, type TaskPriority, type TaskStatus } from './lib';
+import { isOverdue, nextStatuses, statusTone, TASK_PRIORITIES, type TaskPriority, type TaskStatus } from './lib';
+import { PRIORITY_TONE, taskLook } from './look';
 
 export function TaskDetailScreen() {
   const { t } = useTranslation('tasks');
@@ -36,7 +47,8 @@ export function TaskDetailScreen() {
   });
   const comments = useQuery({
     queryKey: ['tasks', 'comments', uuid],
-    queryFn: () => unwrap(api.GET('/v1/tasks/{uuid}/comments', { params: { path: { uuid: uuid! }, query: { limit: 100, offset: 0 } } })),
+    queryFn: () =>
+      unwrap(api.GET('/v1/tasks/{uuid}/comments', { params: { path: { uuid: uuid! }, query: { limit: 100, offset: 0 } } })),
     enabled: !!uuid,
   });
   const assignees = useQuery({
@@ -56,7 +68,8 @@ export function TaskDetailScreen() {
     onError: (e) => toast.apiError(e),
   });
   const addComment = useMutation({
-    mutationFn: (body: string) => unwrap(api.POST('/v1/tasks/{uuid}/comments', { params: { path: { uuid: uuid! } }, body: { body } })),
+    mutationFn: (body: string) =>
+      unwrap(api.POST('/v1/tasks/{uuid}/comments', { params: { path: { uuid: uuid! } }, body: { body } })),
     onSuccess: () => {
       setComment('');
       void qc.invalidateQueries({ queryKey: ['tasks', 'comments', uuid] });
@@ -67,6 +80,11 @@ export function TaskDetailScreen() {
 
   const task = q.data;
   const overdue = task ? isOverdue(task) : false;
+  const look = taskLook(task?.status ?? 'open', overdue);
+  const hrefOf = useEntityHrefs();
+  const subjectHref = task ? hrefOf('organization', task.subject_organization.uuid) : null;
+  const assigneeHref = task?.assignee ? hrefOf('user', task.assignee.uuid) : null;
+  const creatorHref = task?.created_by ? hrefOf('user', task.created_by.uuid) : null;
   const assigneeOptions = [
     { key: '', label: t('unassigned') },
     ...(assignees.data?.items ?? []).map((a) => ({ key: a.uuid, label: a.name })),
@@ -87,34 +105,35 @@ export function TaskDetailScreen() {
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : (
           <>
-            <View className="gap-2">
-              <Text variant="title" selectable>
-                {task.title}
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                <StatusPill label={t(`status.${task.status}`)} tone={overdue ? 'problem' : statusTone(task.status)} />
-                <StatusPill label={t(`priority.${task.priority}`)} tone={priorityTone(task.priority)} />
-              </View>
-            </View>
-
-            {task.description ? (
-              <View className="rounded-lg border border-border bg-card px-4 py-3">
-                <Text variant="callout" selectable>
-                  {task.description}
-                </Text>
-              </View>
-            ) : null}
-
-            {canWrite ? (
-              <View className="gap-2">
-                {nextStatuses(task.status).map((s) => (
-                  <Button
-                    key={s}
-                    title={t(`action.${s}`)}
-                    variant={s === 'cancelled' ? 'outline' : s === 'done' ? 'primary' : 'secondary'}
-                    loading={update.isPending && update.variables?.status === s}
-                    disabled={update.isPending}
-                    onPress={() =>
+            <HeroCard
+              tile={
+                <View className="flex-row items-center gap-3">
+                  <IconTile icon={look.icon} tone={look.tone} size="lg" />
+                  <Text variant="title" className="min-w-0 flex-1 text-[20px] leading-[26px] font-extrabold" selectable>
+                    {task.title}
+                  </Text>
+                </View>
+              }
+              pills={
+                <>
+                  <StatusPill
+                    label={t(`status.${task.status}`)}
+                    tone={overdue ? 'problem' : look.tone === 'info' ? 'info' : statusTone(task.status)}
+                  />
+                  <Tag icon="alert" label={t(`priority.${task.priority}`)} tone={PRIORITY_TONE[task.priority]} />
+                </>
+              }>
+              {task.description ? (
+                <View className="rounded-xl bg-muted px-3 py-3">
+                  <Text variant="callout" selectable>
+                    {task.description}
+                  </Text>
+                </View>
+              ) : null}
+              {canWrite ? (
+                <View className="flex-row flex-wrap gap-2">
+                  {nextStatuses(task.status).map((s) => {
+                    const press = () =>
                       s === 'cancelled'
                         ? // A stray tap would close the task: cancelling is asked first.
                           confirmAction({
@@ -124,36 +143,77 @@ export function TaskDetailScreen() {
                             destructive: true,
                             onConfirm: () => update.mutate({ status: s }),
                           })
-                        : update.mutate({ status: s })
-                    }
-                  />
-                ))}
-              </View>
-            ) : null}
+                        : update.mutate({ status: s });
+                    return s === 'cancelled' ? (
+                      <SoftButton
+                        key={s}
+                        tone="problem"
+                        icon="close"
+                        title={t(`action.${s}`)}
+                        disabled={update.isPending}
+                        onPress={press}
+                        className="min-w-[45%] flex-1"
+                      />
+                    ) : (
+                      <Button
+                        key={s}
+                        title={t(`action.${s}`)}
+                        icon={s === 'done' ? 'check' : s === 'open' ? 'undo' : 'clock'}
+                        variant={s === 'done' ? 'primary' : 'secondary'}
+                        loading={update.isPending && update.variables?.status === s}
+                        disabled={update.isPending}
+                        onPress={press}
+                        className={s === 'done' ? 'w-full rounded-xl' : 'min-w-[45%] flex-1 rounded-xl'}
+                      />
+                    );
+                  })}
+                </View>
+              ) : null}
+            </HeroCard>
 
-            <List>
-              <RefRow kind="organization" label={t('subject')} value={task.subject_organization} />
-              {task.assignee ? (
-                <RefRow kind="user" label={t('assignee')} value={task.assignee} />
-              ) : (
-                <InfoRow label={t('assignee')} value={t('unassigned')} />
-              )}
-              <InfoRow label={t('due')} value={task.due_at ? `${overdue ? `${t('overdue')} · ` : ''}${f.date(task.due_at)}` : '–'} />
-              {task.created_by ? (
-                <RefRow kind="user" label={t('created_by')} value={task.created_by} />
-              ) : (
-                <InfoRow label={t('created_by')} value="–" />
-              )}
-              <InfoRow label={t('created')} value={f.dateTime(task.created_at)} />
-              {task.closed_at ? <InfoRow label={t('closed')} value={f.dateTime(task.closed_at)} /> : null}
-              <InfoRow label={t('source')} value={t(`source_${task.source}`)} last />
-            </List>
+            <View>
+              <SectionTitle icon="info" title={t('admin:network.details')} />
+              <DetailBox>
+                <DetailGrid
+                  cells={[
+                    {
+                      label: t('subject'),
+                      value: task.subject_organization.name,
+                      icon: 'building',
+                      onPress: subjectHref ? () => router.push(subjectHref) : undefined,
+                    },
+                    {
+                      label: t('assignee'),
+                      value: task.assignee?.name ?? t('unassigned'),
+                      initials: initialsOf(task.assignee?.name),
+                      onPress: assigneeHref ? () => router.push(assigneeHref) : undefined,
+                    },
+                    {
+                      label: t('due'),
+                      value: task.due_at ? `${overdue ? `${t('overdue')} · ` : ''}${f.date(task.due_at)}` : '–',
+                      icon: 'calendar',
+                      valueTone: overdue ? 'problem' : undefined,
+                    },
+                    {
+                      label: t('created_by'),
+                      value: task.created_by?.name ?? '–',
+                      initials: initialsOf(task.created_by?.name),
+                      onPress: creatorHref ? () => router.push(creatorHref) : undefined,
+                    },
+                    { label: t('created'), value: f.dateTime(task.created_at), icon: 'clock' },
+                    ...(task.closed_at
+                      ? [{ label: t('closed'), value: f.dateTime(task.closed_at), icon: 'check' as const }]
+                      : []),
+                    { label: t('source'), value: t(`source_${task.source}`), icon: 'send' },
+                  ]}
+                />
+              </DetailBox>
+            </View>
 
             {canWrite ? (
               <>
-                <SectionHeader title={t('priority_label')} />
-                <Chips
-                  className="-mx-4"
+                <SectionTitle icon="alert" title={t('priority_label')} />
+                <Segmented
                   options={TASK_PRIORITIES.map((p) => ({ key: p, label: t(`priority.${p}`) }))}
                   value={task.priority}
                   onChange={(p) => {
@@ -161,7 +221,7 @@ export function TaskDetailScreen() {
                     if (p !== task.priority) update.mutate({ priority: p });
                   }}
                 />
-                <SectionHeader title={t('assign')} />
+                <SectionTitle icon="customer" title={t('assign')} />
                 <Chips
                   className="-mx-4"
                   options={assigneeOptions}
@@ -174,42 +234,59 @@ export function TaskDetailScreen() {
               </>
             ) : null}
 
-            <SectionHeader title={t('comments', { count: comments.data?.items.length ?? task.comment_count })} />
+            <SectionTitle icon="message" title={t('comments', { count: comments.data?.items.length ?? task.comment_count })} />
             {comments.data?.items.length ? (
-              <List>
-                {comments.data.items.map((c, i, arr) => (
-                  <View key={c.uuid} className={i < arr.length - 1 ? 'gap-0.5 border-b border-border px-4 py-3' : 'gap-0.5 px-4 py-3'}>
-                    <Text variant="callout" selectable>
-                      {c.body}
-                    </Text>
-                    <Text variant="footnote" tone="muted">
-                      {[c.author?.name, f.dateTime(c.created_at)].filter(Boolean).join(' · ')}
-                    </Text>
+              <View className="gap-2.5">
+                {comments.data.items.map((c) => (
+                  <View key={c.uuid} className="flex-row gap-2.5">
+                    <View className="size-8 items-center justify-center rounded-[11px] bg-accent">
+                      <Text className="text-[11px] font-extrabold text-primary">{initialsOf(c.author?.name) || '–'}</Text>
+                    </View>
+                    <View className="min-w-0 flex-1 gap-0.5 rounded-2xl rounded-ss-sm border border-border bg-card px-3 py-2.5">
+                      <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                        {c.author?.name ? (
+                          <Text variant="footnote" className="text-[13px] font-semibold">
+                            {c.author.name}
+                          </Text>
+                        ) : null}
+                        {`${c.author?.name ? ' · ' : ''}${f.dateTime(c.created_at)}`}
+                      </Text>
+                      <Text variant="callout" selectable>
+                        {c.body}
+                      </Text>
+                    </View>
                   </View>
                 ))}
-              </List>
+              </View>
             ) : (
-              <Text variant="callout" tone="muted" className="px-4">
+              <Text variant="callout" tone="muted" className="px-1">
                 {t('no_comments')}
               </Text>
             )}
             {canWrite ? (
-              <View className="gap-2">
-                <Input
-                  label={t('comment_label')}
+              <View className="flex-row items-end gap-2 rounded-xl border border-border bg-card p-2">
+                <TextInput
+                  accessibilityLabel={t('comment_label')}
                   placeholder={t('comment_placeholder')}
                   value={comment}
                   onChangeText={setComment}
                   multiline
-                  className="min-h-[88px] py-3"
                   textAlignVertical="top"
+                  placeholderTextColorClassName="accent-muted-foreground"
+                  className="min-h-11 flex-1 px-2.5 py-2.5 text-[15px] text-foreground"
                 />
-                <Button
-                  title={t('comment_send')}
-                  loading={addComment.isPending}
-                  disabled={!comment.trim()}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('comment_send')}
+                  disabled={!comment.trim() || addComment.isPending}
                   onPress={() => addComment.mutate(comment.trim())}
-                />
+                  className={`size-11 items-center justify-center rounded-xl bg-primary active:opacity-80 ${!comment.trim() ? 'opacity-50' : ''}`}>
+                  {addComment.isPending ? (
+                    <ActivityIndicator colorClassName="accent-primary-foreground" />
+                  ) : (
+                    <Icon name="send" tone="primary-foreground" size={18} />
+                  )}
+                </Pressable>
               </View>
             ) : null}
           </>

@@ -12,9 +12,7 @@ import { usePreferences } from '@/core/preferences';
 import { useCan } from '@/core/spaces';
 import { formatThickness, toMicrons } from '@/core/units';
 import {
-  CardRow,
   ErrorState,
-  InfoRow,
   ListSkeleton,
   PagedList,
   PAGE_SIZE,
@@ -25,8 +23,9 @@ import {
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
-import { List, SectionHeader } from '@/ui/list';
+import { SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
+import { Plate } from '@/ui/plate';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 
@@ -57,6 +56,8 @@ import type { PartMapData } from './point-map';
 import { MeasurementMap } from './point-map-view';
 import type { IconName } from '@/ui/icons';
 import { PullRefresh } from '@/ui/pull-refresh';
+import { RecordCard } from '@/ui/record-card';
+import { HintBox, IconTile, Tag } from '@/features/services/detail-parts';
 import { toast } from '@/ui/toast';
 
 type Measurement =
@@ -82,6 +83,62 @@ function SoonCard({ icon, title, body }: { icon: IconName; title: string; body: 
         {t('soon')}
       </Text>
     </View>
+  );
+}
+
+/** Title of a group on the measuring tab, with an optional count. */
+function GroupTitle({ title, count }: { title: string; count?: number }) {
+  return (
+    <View className="mx-4 mt-1 flex-row items-center gap-2">
+      <Text variant="callout" className="text-[16px] leading-[21px] font-bold">
+        {title}
+      </Text>
+      {count ? (
+        <View className="rounded-full bg-muted px-2 py-px">
+          <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px] font-bold tabular-nums">
+            {count}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** A measurement in the list (mobile redesign): plate and status, VIN and service as chips, date and device. */
+function MeasurementCard({ m, onPress }: { m: Measurement; onPress: () => void }) {
+  const { t } = useTranslation('measure');
+  const f = useFormat();
+  const tags = [m.plate ? m.vin : null, m.service ? t('service_no', { no: m.service.service_no }) : null].filter((x): x is string => !!x);
+  return (
+    <RecordCard tone={m.status === 'accepted' ? 'done' : 'progress'} onPress={onPress} className="mx-4">
+      <View className="flex-row items-center justify-between gap-2.5">
+        {m.plate ? (
+          <Plate plate={m.plate} />
+        ) : (
+          <Text variant="headline" numberOfLines={1} className="min-w-0 flex-1">
+            {m.vin || t('no_vehicle')}
+          </Text>
+        )}
+        <StatusPill label={t(`status.${m.status}`)} tone={m.status === 'accepted' ? 'done' : 'progress'} />
+      </View>
+      {tags.length ? (
+        <View className="flex-row flex-wrap gap-1.5">
+          {tags.map((x) => (
+            <Tag key={x} label={x} />
+          ))}
+        </View>
+      ) : null}
+      <View className="flex-row items-center justify-between gap-2">
+        <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+          {f.dateTime(m.measured_at ?? m.created_at)}
+        </Text>
+        {m.device_serial ? (
+          <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
+            {m.device_serial}
+          </Text>
+        ) : null}
+      </View>
+    </RecordCard>
   );
 }
 
@@ -134,30 +191,60 @@ export function MeasureScreen() {
     <View className="gap-2.5 pb-2 pt-2">
       {!isGaugeAvailable() ? <SoonCard icon="bluetooth" title={t('ble_title')} body={t('ble_body')} /> : null}
       {canWrite ? (
-        <View className="px-4">
-          <Button title={t('new')} icon={<Icon name="gauge" tone="primary-foreground" size={18} />} onPress={() => router.push(href('new'))} />
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push(href('new'))}
+          className="mx-4 flex-row items-center gap-3.5 rounded-[22px] bg-primary p-4 active:opacity-85"
+          style={{ borderCurve: 'continuous' }}>
+          <View className="size-12 items-center justify-center rounded-2xl bg-primary-foreground/10" style={{ borderCurve: 'continuous' }}>
+            <Icon name="gauge" tone="primary-foreground" size={24} />
+          </View>
+          <Text variant="headline" tone="onPrimary" className="flex-1 font-extrabold">
+            {t('new')}
+          </Text>
+          <Icon name="forward" tone="primary-foreground" size={20} />
+        </Pressable>
       ) : null}
       {canWrite && drafts.length ? (
         <>
-          <SectionHeader title={t('drafts')} />
+          <GroupTitle title={t('drafts')} count={drafts.length} />
           {drafts.map((d) => {
             const b = bodyTypeOf(bodyTypes.data, d.bodyType);
+            const tags = [d.vin || t('vin_missing'), b ? t(`body.${b.key}`, { defaultValue: b.name }) : null, t('reading_count', { count: draftReadingCount(d) })].filter(
+              (x): x is string => !!x,
+            );
             return (
-              <CardRow
+              <Pressable
                 key={d.id}
-                title={d.plate}
-                subtitle={[d.vin || t('vin_missing'), b ? t(`body.${b.key}`, { defaultValue: b.name }) : null].filter(Boolean).join(' · ')}
-                meta={`${f.dateTime(d.updatedAt)} · ${t('reading_count', { count: draftReadingCount(d) })}`}
-                trailing={<StatusPill label={t('draft')} tone="neutral" />}
+                accessibilityRole="button"
+                accessibilityHint={t('draft')}
                 onPress={() => router.push(`${href('new')}?draft=${d.id}` as never)}
                 onLongPress={() => confirmRemove(d.id)}
-              />
+                className="mx-4 flex-row items-center gap-3 rounded-[18px] border border-dashed border-border bg-card p-3 active:opacity-80"
+                style={{ borderCurve: 'continuous' }}>
+                <IconTile icon="gauge" tint="muted" size="lg" />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text variant="headline" className="font-bold tracking-[1px]" numberOfLines={1}>
+                    {d.plate}
+                  </Text>
+                  <View className="flex-row flex-wrap gap-1">
+                    {tags.map((x) => (
+                      <Tag key={x} label={x} />
+                    ))}
+                  </View>
+                </View>
+                <View className="items-end gap-1">
+                  <StatusPill label={t('draft')} tone="neutral" />
+                  <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]">
+                    {f.dateTime(d.updatedAt)}
+                  </Text>
+                </View>
+              </Pressable>
             );
           })}
         </>
       ) : null}
-      {canRead ? <SectionHeader title={t('recent')} /> : null}
+      {canRead ? <GroupTitle title={t('recent')} /> : null}
     </View>
   );
 
@@ -175,19 +262,7 @@ export function MeasureScreen() {
           keyOf={(m) => m.uuid}
           header={header}
           empty={{ icon: 'gauge', title: t('empty'), body: canWrite ? t('empty_body') : undefined }}
-          renderItem={({ item }) => (
-            <CardRow
-              title={item.plate || item.vin || t('no_vehicle')}
-              subtitle={[item.plate && item.vin ? item.vin : null, item.service ? t('service_no', { no: item.service.service_no }) : null]
-                .filter(Boolean)
-                .join(' · ') || undefined}
-              meta={`${f.dateTime(item.measured_at ?? item.created_at)}${item.device_serial ? ` · ${item.device_serial}` : ''}`}
-              trailing={
-                <StatusPill label={t(`status.${item.status}`)} tone={item.status === 'accepted' ? 'done' : 'progress'} />
-              }
-              onPress={() => router.push(href(item.uuid))}
-            />
-          )}
+          renderItem={({ item }) => <MeasurementCard m={item} onPress={() => router.push(href(item.uuid))} />}
         />
       ) : (
         <Screen className="px-0">{header}</Screen>
@@ -261,6 +336,7 @@ export function MeasurementDetailScreen() {
   });
   const m = q.data;
   const rows = m ? readings(m) : [];
+  const scale = rows.reduce((top, r) => Math.max(top, ...r.values), 0);
   const th = (um: number) => formatThickness(um, unit, f.locale);
 
   return (
@@ -273,38 +349,83 @@ export function MeasurementDetailScreen() {
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : (
           <>
-            <List>
-              <InfoRow label={t('plate')} value={m.plate} />
-              <InfoRow label={t('vin')} value={m.vin} />
-              <InfoRow label={t('status_label')} value={t(`status.${m.status}`)} />
-              <InfoRow label={t('measured_at')} value={f.dateTime(m.measured_at ?? m.created_at)} />
-              <InfoRow label={t('device')} value={m.device?.label || m.device?.model || m.device_serial} />
-              <InfoRow label={t('service')} value={m.service?.service_no} last />
-            </List>
+            {/* Mobile redesign: plate and status on top, the facts as tiles. */}
+            <View className="gap-3.5 rounded-[20px] border border-border bg-card p-4" style={{ borderCurve: 'continuous' }}>
+              <View className="flex-row items-center justify-between gap-2.5">
+                {m.plate ? (
+                  <Plate plate={m.plate} size="lg" />
+                ) : (
+                  <Text variant="headline" className="min-w-0 flex-1 text-warning" numberOfLines={1}>
+                    {t('no_vehicle')}
+                  </Text>
+                )}
+                <StatusPill label={t(`status.${m.status}`)} tone={m.status === 'accepted' ? 'done' : 'progress'} />
+              </View>
+              <View className="flex-row flex-wrap gap-2">
+                <DetailTile wide mono label={t('vin')} value={m.vin} />
+                <DetailTile label={t('measured_at')} value={f.dateTime(m.measured_at ?? m.created_at)} />
+                <DetailTile label={t('device')} value={m.device?.label || m.device?.model || m.device_serial} />
+                {m.service ? (
+                  <View className="w-full flex-row items-center gap-2 rounded-md bg-muted p-2.5">
+                    <Icon name="service" tone="muted-foreground" size={14} />
+                    <Text tone="muted" className="text-[11px] leading-[14px]">
+                      {t('service')}
+                    </Text>
+                    <Text variant="footnote" className="flex-1 text-right font-bold text-primary" numberOfLines={1} selectable>
+                      {m.service.service_no}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
 
-            <SectionHeader title={t('readings')} />
+            <View className="flex-row items-center gap-2 px-1 pt-1.5">
+              <Icon name="gauge" tone="muted-foreground" size={15} />
+              <Text variant="footnote" tone="muted" className="font-bold">
+                {t('readings')}
+              </Text>
+            </View>
             {m.values.length ? (
               <MeasurementMap bodyType={m.body_type} values={m.values} />
             ) : rows.length ? (
-              <List>
-                {rows.map((r, i) => {
+              <View className="gap-2">
+                {rows.map((r) => {
                   const min = Math.min(...r.values);
                   const max = Math.max(...r.values);
+                  // Display only: the min–max range drawn on a scale up to the highest reading.
+                  const left = scale > 0 ? (min / scale) * 100 : 0;
+                  const width = scale > 0 ? Math.max(((max - min) / scale) * 100, 1.5) : 0;
                   return (
-                    <View key={r.part} className={i < rows.length - 1 ? 'gap-0.5 border-b border-border px-4 py-3' : 'gap-0.5 px-4 py-3'}>
-                      <View className="flex-row justify-between gap-3">
-                        <Text variant="body">{t(`parts.${r.part}`, { defaultValue: r.part })}</Text>
-                        <Text variant="body" className="font-semibold tabular-nums">
-                          {min === max ? th(min) : `${th(min)} – ${th(max)}`}
-                        </Text>
+                    <View
+                      key={r.part}
+                      className="flex-row items-center gap-3 rounded-[16px] border border-border bg-card px-3.5 py-3"
+                      style={{ borderCurve: 'continuous' }}>
+                      <View
+                        accessible
+                        accessibilityLabel={t('reading_count', { count: r.values.length })}
+                        className="size-9 items-center justify-center rounded-[10px] bg-accent">
+                        <Text className="text-[12px] font-bold leading-[14px] text-primary tabular-nums">{r.values.length}</Text>
                       </View>
-                      <Text variant="footnote" tone="muted">
-                        {t('reading_count', { count: r.values.length })}
-                      </Text>
+                      <View className="flex-1 gap-1.5">
+                        <View className="flex-row justify-between gap-2">
+                          <Text variant="callout" className="flex-1 font-semibold" numberOfLines={1}>
+                            {t(`parts.${r.part}`, { defaultValue: r.part })}
+                          </Text>
+                          <Text variant="callout" className="font-bold tabular-nums">
+                            {min === max ? th(min) : `${th(min)} – ${th(max)}`}
+                          </Text>
+                        </View>
+                        <View className="h-1 overflow-hidden rounded-full bg-border">
+                          <View
+                            className="absolute inset-y-0 rounded-full bg-primary"
+                            style={{ start: `${Math.min(left, 98.5)}%`, width: `${Math.min(width, 100 - Math.min(left, 98.5))}%` }}
+                          />
+                        </View>
+                      </View>
                     </View>
                   );
                 })}
-              </List>
+              </View>
             ) : (
               <Text variant="callout" tone="muted" className="px-4">
                 {t('no_readings')}
@@ -314,6 +435,20 @@ export function MeasurementDetailScreen() {
         )}
       </Screen>
     </>
+  );
+}
+
+/** Label over a value on the muted surface (measurement detail). */
+function DetailTile({ label, value, wide, mono }: { label: string; value?: string | null; wide?: boolean; mono?: boolean }) {
+  return (
+    <View className={wide ? 'w-full gap-0.5 rounded-md bg-muted p-2.5' : 'grow basis-[46%] gap-0.5 rounded-md bg-muted p-2.5'}>
+      <Text tone="muted" className="text-[11px] leading-[14px]" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text variant="footnote" className={mono ? 'font-mono font-bold tracking-[0.6px]' : 'font-semibold'} numberOfLines={1} selectable>
+        {value || '–'}
+      </Text>
+    </View>
   );
 }
 
@@ -508,7 +643,7 @@ function BodyTypePicker({ value, onChange }: { value: string | null; onChange: (
   if (list.isPending) return <ListSkeleton rows={2} inset={false} />;
   if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
   return (
-    <View className="flex-row flex-wrap justify-between gap-y-2.5">
+    <View className="flex-row flex-wrap justify-between gap-y-2">
       {list.data.map((b) => {
         const on = value === b.code;
         return (
@@ -517,12 +652,17 @@ function BodyTypePicker({ value, onChange }: { value: string | null; onChange: (
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             onPress={() => onChange(on ? null : b.code)}
-            className={`w-[48.5%] items-center gap-1 rounded-lg border px-2 pb-2 pt-1.5 ${on ? 'border-primary bg-primary/10' : 'border-border bg-card'}`}>
-            <Image source={{ uri: b.thumbnail }} style={{ width: '100%', height: 64 }} resizeMode="contain" />
-            <Text variant="footnote" tone={on ? 'primary' : 'default'} className="font-medium" numberOfLines={1}>
+            className={`w-[32%] items-center gap-1 rounded-[14px] px-1.5 pb-2 pt-1.5 ${on ? 'border-[1.5px] border-primary bg-primary/15' : 'border border-border bg-card'}`}
+            style={{ borderCurve: 'continuous' }}>
+            <Image source={{ uri: b.thumbnail }} style={{ width: '100%', height: 44 }} resizeMode="contain" />
+            <Text
+              variant="footnote"
+              tone={on ? 'primary' : 'default'}
+              className={`text-center text-[12px] leading-[16px] font-semibold ${on ? '' : 'text-secondary-foreground'}`}
+              numberOfLines={2}>
               {t(`body.${b.key}`, { defaultValue: b.name })}
             </Text>
-            <Text variant="caption" tone="muted">
+            <Text variant="caption" tone="muted" className="text-[10px]">
               {t('guide.points_count', { count: b.points })}
             </Text>
           </Pressable>
@@ -822,9 +962,12 @@ export function NewMeasurementScreen() {
       <>
         <Stack.Screen options={{ title: t('new'), headerLargeTitle: false }} />
         <Screen>
-          <Text variant="footnote" tone="muted">
-            {t('step_vehicle_hint')}
-          </Text>
+          <HintBox icon="gauge">
+            <Text variant="footnote" className="text-secondary-foreground">
+              {t('step_vehicle_hint')}
+            </Text>
+          </HintBox>
+          <View className="gap-3.5 rounded-[20px] border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
           <Input
             label={t('plate_required')}
             placeholder={t('placeholder_plate', { ns: 'common' })}
@@ -845,10 +988,15 @@ export function NewMeasurementScreen() {
             error={vinError}
             hint={t('vin_hint_send')}
           />
-          <SectionHeader title={t('body_type')} />
-          <Text variant="footnote" tone="muted" className="-mt-2">
-            {t('body_type_hint')}
-          </Text>
+          </View>
+          <View className="mt-1 gap-1">
+            <Text variant="callout" className="text-[16px] leading-[21px] font-bold">
+              {t('body_type')}
+            </Text>
+            <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+              {t('body_type_hint')}
+            </Text>
+          </View>
           <BodyTypePicker value={bodyType} onChange={changeBodyType} />
           <Button
             size="lg"
@@ -856,8 +1004,15 @@ export function NewMeasurementScreen() {
             icon={<Icon name="gauge" tone="primary-foreground" size={18} />}
             disabled={!plateClean || !!vinError}
             onPress={() => setStep('measure')}
+            className="mt-1.5 rounded-[14px]"
           />
-          <Button title={t('save_draft')} variant="ghost" disabled={!plateClean || !!vinError} onPress={keepDraft} />
+          <Button
+            title={t('save_draft')}
+            variant="outline"
+            disabled={!plateClean || !!vinError}
+            onPress={keepDraft}
+            className="min-h-12 rounded-[14px]"
+          />
         </Screen>
       </>
     );

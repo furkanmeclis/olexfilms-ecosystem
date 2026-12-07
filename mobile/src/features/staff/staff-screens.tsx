@@ -6,10 +6,11 @@ import { Alert, FlatList, Pressable, ScrollView, Switch, View } from 'react-nati
 
 import { api, unwrap } from '@/core/api/client';
 import { useChildHref, useFormat } from '@/features/admin/kit';
-import { FleetRow } from '@/features/customer-space/fleet-screens';
+import { Card, Chip, FactTile, Grid, IconTile, SectionTitle, Segmented, TintButton, toneHue } from '@/features/dealer-sales/trade-ui';
 import { Sheet } from '@/features/services/sheet';
-import { Chips, DetailSkeleton, ErrorState, errorText, InfoRow, ListBody, SearchField, Section } from '@/features/services/ui';
+import { DetailSkeleton, ErrorState, errorText, ListBody, SearchField } from '@/features/services/ui';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
 import { StatusPill } from '@/ui/status-pill';
@@ -162,13 +163,13 @@ export function StaffListScreen() {
         ListHeaderComponent={
           <View className="gap-3 pb-1">
             <SearchField value={search} onChange={setSearch} placeholder={t('search')} />
-            <Chips<ActiveFilter>
+            <Segmented<ActiveFilter>
               value={filter}
               onChange={setFilter}
               options={[
-                { value: 'active', label: t('filter_active') },
-                { value: 'inactive', label: t('filter_inactive') },
-                { value: 'all', label: t('filter_all') },
+                { key: 'active', label: t('filter_active') },
+                { key: 'inactive', label: t('filter_inactive') },
+                { key: 'all', label: t('filter_all') },
               ]}
             />
           </View>
@@ -188,18 +189,30 @@ export function StaffListScreen() {
           />
         }
         renderItem={({ item: s }) => (
-          <FleetRow
-            title={s.name}
-            subtitle={s.title ?? undefined}
-            meta={[
-              s.monthly_salary ? t('salary', { amount: fmt.money(s.monthly_salary, s.currency) }) : t('no_salary'),
-              s.hired_on ? t('hired', { date: fmt.date(s.hired_on) }) : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            pill={<StatusPill label={s.active ? t('status_active') : t('status_inactive')} tone={s.active ? 'done' : 'neutral'} />}
-            onPress={() => router.push(child(s.uuid))}
-          />
+          <Card onPress={() => router.push(child(s.uuid))} className="flex-row items-center">
+            <IconTile icon="customer" hue={s.active ? 'primary' : 'muted'} />
+            <View className="min-w-0 flex-1 gap-1">
+              <View className="flex-row items-center gap-2">
+                <Text variant="callout" className="min-w-0 flex-1 font-bold" numberOfLines={1}>
+                  {s.name}
+                </Text>
+                <StatusPill label={s.active ? t('status_active') : t('status_inactive')} tone={s.active ? 'done' : 'neutral'} />
+              </View>
+              {s.title ? (
+                <Text variant="footnote" className="text-secondary-foreground" numberOfLines={1}>
+                  {s.title}
+                </Text>
+              ) : null}
+              <View className="flex-row flex-wrap gap-1.5">
+                <Chip
+                  icon="accounting"
+                  label={s.monthly_salary ? t('salary', { amount: fmt.money(s.monthly_salary, s.currency) }) : t('no_salary')}
+                />
+                {s.hired_on ? <Chip icon="calendar" label={t('hired', { date: fmt.date(s.hired_on) })} /> : null}
+              </View>
+            </View>
+            <Icon name="forward" tone="muted-foreground" size={16} />
+          </Card>
         )}
         refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}
       />
@@ -290,73 +303,114 @@ export function StaffDetailScreen() {
           )
         ) : (
           <>
-            <View className="gap-2 rounded-lg border border-border bg-card p-4">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text variant="title" className="flex-1" numberOfLines={2}>
-                  {staff.name}
-                </Text>
-                <StatusPill
-                  label={staff.active ? t('status_active') : t('status_inactive')}
-                  tone={staff.active ? 'done' : 'neutral'}
-                />
+            <Card className="gap-3.5 p-4">
+              <View className="flex-row items-center gap-3">
+                <IconTile icon="customer" hue={staff.active ? 'primary' : 'muted'} size="lg" />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text variant="title" className="text-[20px] leading-[25px] font-bold" numberOfLines={2}>
+                    {staff.name}
+                  </Text>
+                  {staff.title ? (
+                    <Text variant="callout" className="text-secondary-foreground" numberOfLines={1}>
+                      {staff.title}
+                    </Text>
+                  ) : null}
+                  <StatusPill
+                    label={staff.active ? t('status_active') : t('status_inactive')}
+                    tone={staff.active ? 'done' : 'neutral'}
+                  />
+                </View>
               </View>
-              {staff.title ? (
-                <Text variant="callout" tone="muted">
-                  {staff.title}
-                </Text>
-              ) : null}
-              <View className="mt-2 flex-row gap-2">
-                <Button title={t('edit')} variant="secondary" onPress={() => setEditing(true)} className="flex-1" />
-                <Button
-                  title={staff.active ? t('deactivate') : t('reactivate')}
-                  variant="outline"
-                  loading={update.isPending && !editing}
-                  disabled={update.isPending}
-                  onPress={() => toggleActive(staff)}
-                  className="flex-1"
-                />
+              <View className="flex-row gap-2">
+                <View className="flex-1">
+                  <Button title={t('edit')} icon="edit" variant="secondary" onPress={() => setEditing(true)} />
+                </View>
+                <View className="flex-1">
+                  {staff.active ? (
+                    <TintButton
+                      title={t('deactivate')}
+                      icon="blocked"
+                      loading={update.isPending && !editing}
+                      disabled={update.isPending}
+                      onPress={() => toggleActive(staff)}
+                    />
+                  ) : (
+                    <TintButton
+                      title={t('reactivate')}
+                      icon="check"
+                      hue="success"
+                      loading={update.isPending && !editing}
+                      disabled={update.isPending}
+                      onPress={() => toggleActive(staff)}
+                    />
+                  )}
+                </View>
               </View>
+            </Card>
+
+            <View className="gap-2.5">
+              <SectionTitle title={t('details')} />
+              <Grid>
+                <FactTile
+                  icon="calendar"
+                  hue="info"
+                  label={t('hired_on')}
+                  value={staff.hired_on ? fmt.date(staff.hired_on) : t('none')}
+                />
+                <FactTile
+                  icon="accounting"
+                  hue="success"
+                  label={t('monthly_salary')}
+                  value={staff.monthly_salary ? fmt.money(staff.monthly_salary, staff.currency) : t('no_salary')}
+                />
+                <FactTile
+                  icon="customer"
+                  hue="highlight"
+                  label={t('linked_user')}
+                  value={staff.user_uuid ? t('linked_yes') : t('linked_no')}
+                />
+                <FactTile icon="clock" hue="brand" label={t('created_at')} value={fmt.date(staff.created_at)} />
+              </Grid>
             </View>
 
-            <Section title={t('details')}>
-              <InfoRow label={t('hired_on')} value={staff.hired_on ? fmt.date(staff.hired_on) : t('none')} />
-              <InfoRow
-                label={t('monthly_salary')}
-                value={staff.monthly_salary ? fmt.money(staff.monthly_salary, staff.currency) : t('no_salary')}
-              />
-              <InfoRow label={t('linked_user')} value={staff.user_uuid ? t('linked_yes') : t('linked_no')} />
-              <InfoRow label={t('created_at')} value={fmt.date(staff.created_at)} last />
-            </Section>
-
-            <Section title={t('payments')}>
-              {payments.data && payments.data.items.length > 0 ? (
-                payments.data.items.map((p, i, all) => (
-                  <View key={p.uuid} className={`gap-0.5 px-4 py-2.5 ${i < all.length - 1 ? 'border-b border-border' : ''}`}>
-                    <View className="flex-row items-center justify-between gap-3">
-                      <Text variant="callout" className="flex-1">
-                        {`${t(`payment_type.${p.type}`)} · ${p.period}`}
-                      </Text>
-                      <Text variant="callout" className="tabular-nums">
-                        {fmt.money(p.amount, p.currency)}
-                      </Text>
+            <View className="gap-2.5">
+              <SectionTitle title={t('payments')} />
+              <Card className="gap-0 p-0">
+                {payments.data && payments.data.items.length > 0 ? (
+                  payments.data.items.map((p, i, all) => (
+                    <View
+                      key={p.uuid}
+                      className={cn('flex-row items-center gap-3 px-3.5 py-3', i < all.length - 1 && 'border-b border-border')}>
+                      <IconTile icon="accounting" hue={toneHue(paymentTone(p.status))} size="sm" />
+                      <View className="min-w-0 flex-1 gap-0.5">
+                        <Text variant="callout" className="font-semibold" numberOfLines={1}>
+                          {`${t(`payment_type.${p.type}`)} · ${p.period}`}
+                        </Text>
+                        <Text variant="footnote" tone="muted">
+                          {fmt.date(p.paid_on)}
+                        </Text>
+                      </View>
+                      <View className="items-end gap-1">
+                        <Text variant="callout" className="font-bold tabular-nums">
+                          {fmt.money(p.amount, p.currency)}
+                        </Text>
+                        <StatusPill label={t(`payment_status.${p.status}`)} tone={paymentTone(p.status)} />
+                      </View>
                     </View>
-                    <View className="flex-row items-center justify-between gap-3">
-                      <Text variant="footnote" tone="muted">
-                        {fmt.date(p.paid_on)}
-                      </Text>
-                      <StatusPill label={t(`payment_status.${p.status}`)} tone={paymentTone(p.status)} />
-                    </View>
-                  </View>
-                ))
-              ) : (
-                <Text variant="callout" tone="muted" className="px-4 py-3">
-                  {payments.isError ? errorText(payments.error) : payments.isPending ? t('common:loading') : t('payments_empty')}
+                  ))
+                ) : (
+                  <Text variant="callout" tone="muted" className="px-4 py-3">
+                    {payments.isError ? errorText(payments.error) : payments.isPending ? t('common:loading') : t('payments_empty')}
+                  </Text>
+                )}
+              </Card>
+              <View className="flex-row items-start gap-1.5 px-1">
+                <Icon name="info" tone="muted-foreground" size={14} />
+                <Text variant="footnote" tone="muted" className="flex-1">
+                  {t('payments_web')}
                 </Text>
-              )}
-            </Section>
-            <Text variant="footnote" tone="muted">
-              {t('payments_web')}
-            </Text>
+              </View>
+            </View>
           </>
         )}
       </ScrollView>

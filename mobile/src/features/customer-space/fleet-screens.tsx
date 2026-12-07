@@ -5,11 +5,13 @@ import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, View } from 
 
 import { api, unwrap } from '@/core/api/client';
 import { formatDate, formatNumber, vehicleLabel } from '@/features/services/lib';
-import { DetailSkeleton, ErrorState, ListBody, ListFooter, Section } from '@/features/services/ui';
+import { DetailSkeleton, ErrorState, ListBody, ListFooter } from '@/features/services/ui';
 import { Button } from '@/ui/button';
 import { confirmAction } from '@/ui/confirm';
+import { Icon } from '@/ui/icon';
 import type { IconName } from '@/ui/icons';
-import { List, ListRow } from '@/ui/list';
+import { Plate } from '@/ui/plate';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
@@ -26,6 +28,7 @@ import {
   reportPeriod,
   sortLinks,
 } from './fleet-lib';
+import { Chip, ChipRow, DangerOutlineButton, IconTile, PackageBadge, Panel, PlateMark, ProgressBar, SectionLabel, tintOf } from './cards';
 import { useDirectDownload } from './files';
 import { PAGE_SIZE, portalServiceTone, retryPortal, usePortalPages } from './lib';
 import { StatTile, useServiceStatusLabel } from './parts';
@@ -190,17 +193,40 @@ export function FleetVehiclesScreen() {
       queryKey={['portal', 'fleet', 'vehicles']}
       fetchPage={(offset) => unwrap(api.GET('/v1/portal/fleet/vehicles', { params: { query: { limit: PAGE_SIZE, offset } } }))}
       empty={{ icon: 'truck', title: t('fleet_vehicles_empty'), body: t('fleet_vehicles_empty_body') }}
-      renderItem={(v) => (
-        <FleetVehicleRow
-          vehicle={v}
-          meta={[
-            t('service_count', { count: v.service_count }),
-            v.warranty_until ? t('until', { date: formatDate(v.warranty_until, i18n.language) }) : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        />
-      )}
+      renderItem={(v) => {
+        const car = vehicleLabel(v.car_brand?.name, v.car_model?.name, v.model_year);
+        return (
+          <RecordCard>
+            <View className="flex-row items-center justify-between gap-2.5">
+              {v.plate ? (
+                <Plate plate={v.plate} country={v.plate_country} />
+              ) : (
+                <Text variant="headline" numberOfLines={1} className="min-w-0 flex-1">
+                  {car || t('vehicle')}
+                </Text>
+              )}
+              <StatusPill
+                label={t('active_warranties_short', { count: v.active_warranty_count })}
+                tone={v.active_warranty_count > 0 ? 'done' : 'neutral'}
+              />
+            </View>
+            {v.plate && car ? (
+              <View className="flex-row items-center gap-2.5">
+                <IconTile icon="truck" size="row" />
+                <Text variant="callout" className="min-w-0 flex-1 font-semibold" numberOfLines={1}>
+                  {car}
+                </Text>
+              </View>
+            ) : null}
+            <ChipRow>
+              <Chip icon="service" label={t('service_count', { count: v.service_count })} />
+              {v.warranty_until ? (
+                <Chip icon="warranty" label={t('until', { date: formatDate(v.warranty_until, i18n.language) })} />
+              ) : null}
+            </ChipRow>
+          </RecordCard>
+        );
+      }}
     />
   );
 }
@@ -214,16 +240,38 @@ export function FleetServicesScreen() {
       queryKey={['portal', 'fleet', 'services']}
       fetchPage={(offset) => unwrap(api.GET('/v1/portal/fleet/services', { params: { query: { limit: PAGE_SIZE, offset } } }))}
       empty={{ icon: 'service', title: t('services_empty'), body: t('services_empty_body') }}
-      renderItem={(s) => (
-        <FleetRow
-          title={s.plate || s.service_no}
-          subtitle={[vehicleLabel(s.car_brand_name, s.car_model_name), s.package].filter(Boolean).join(' · ')}
-          meta={[s.service_no, s.dealer?.name, formatDate(s.completed_at ?? s.created_at, i18n.language)]
-            .filter(Boolean)
-            .join(' · ')}
-          pill={<StatusPill label={statusLabel(s.status)} tone={portalServiceTone(s.status)} />}
-        />
-      )}
+      renderItem={(s) => {
+        const tone = portalServiceTone(s.status);
+        const car = vehicleLabel(s.car_brand_name, s.car_model_name);
+        return (
+          <RecordCard tone={tone}>
+            <View className="flex-row items-center justify-between gap-2.5">
+              {s.plate ? (
+                <PlateMark plate={s.plate} />
+              ) : (
+                <Text variant="headline" numberOfLines={1} className="min-w-0 flex-1 tabular-nums">
+                  {s.service_no}
+                </Text>
+              )}
+              <StatusPill label={statusLabel(s.status)} tone={tone} />
+            </View>
+            {car || s.package ? (
+              <View className="flex-row items-center gap-2.5">
+                <IconTile icon="vehicle" size="row" />
+                <Text variant="callout" className="min-w-0 flex-1 font-semibold" numberOfLines={1}>
+                  {car}
+                </Text>
+                {s.package ? <PackageBadge label={s.package} /> : null}
+              </View>
+            ) : null}
+            <ChipRow divided>
+              {s.plate ? <Chip icon="code" label={s.service_no} /> : null}
+              {s.dealer?.name ? <Chip icon="building" label={s.dealer.name} /> : null}
+              <Chip icon="calendar" label={formatDate(s.completed_at ?? s.created_at, i18n.language)} />
+            </ChipRow>
+          </RecordCard>
+        );
+      }}
     />
   );
 }
@@ -238,28 +286,52 @@ export function FleetWarrantiesScreen() {
         unwrap(api.GET('/v1/portal/fleet/warranties', { params: { query: { limit: PAGE_SIZE, offset } } }))
       }
       empty={{ icon: 'warranty', title: t('warranties_empty'), body: t('warranties_empty_body') }}
-      renderItem={(w) => (
-        <FleetRow
-          title={w.product_name || w.public_code}
-          subtitle={w.plate ?? undefined}
-          meta={[
-            w.public_code,
-            t('until', { date: formatDate(w.end_at, i18n.language) }),
-            w.state === 'active' && w.days_left >= 0 ? t('days_left', { count: w.days_left }) : null,
-            w.dealer?.name,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          pill={<StatusPill label={t(`warranty_status.${w.state}`)} tone={fleetWarrantyTone(w.state)} />}
-        />
-      )}
+      renderItem={(w) => {
+        const tone = fleetWarrantyTone(w.state);
+        const active = w.state === 'active' && w.days_left >= 0;
+        return (
+          <Panel>
+            <View className="flex-row items-center gap-3">
+              <IconTile icon="warranty" tint={tintOf(tone)} size="lg" />
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text variant="headline" className="text-[16px] font-bold leading-[21px]" numberOfLines={1}>
+                  {w.product_name || w.public_code}
+                </Text>
+                {w.plate ? (
+                  <Text variant="footnote" tone="muted" className="font-semibold tracking-[1px]" numberOfLines={1}>
+                    {w.plate}
+                  </Text>
+                ) : null}
+              </View>
+              <StatusPill label={t(`warranty_status.${w.state}`)} tone={tone} />
+            </View>
+            <View className="gap-1.5">
+              <View className="flex-row items-center justify-between gap-2">
+                <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                  {t('until', { date: formatDate(w.end_at, i18n.language) })}
+                </Text>
+                {active ? (
+                  <Text variant="footnote" className="text-[12px] font-bold leading-[16px]">
+                    {t('days_left', { count: w.days_left })}
+                  </Text>
+                ) : null}
+              </View>
+              <ProgressBar percent={active ? leftPercent(w.start_at, w.end_at, w.days_left) : 0} tint={tintOf(tone)} />
+            </View>
+            <ChipRow>
+              {w.product_name ? <Chip icon="code" label={w.public_code} /> : null}
+              {w.dealer?.name ? <Chip icon="building" label={w.dealer.name} /> : null}
+            </ChipRow>
+          </Panel>
+        );
+      }}
     />
   );
 }
 
 /** Generated fleet reports (kind, period, creation date); a row opens its PDF. */
 export function FleetReportsScreen() {
-  const { t } = useTranslation('customer');
+  const { t, i18n } = useTranslation('customer');
   // The report file is a ready PDF (no export job): the direct download of the portal files.
   const file = useDirectDownload();
   return (
@@ -268,45 +340,75 @@ export function FleetReportsScreen() {
       queryKey={['portal', 'fleet', 'reports']}
       fetchPage={(offset) => unwrap(api.GET('/v1/portal/fleet/reports', { params: { query: { limit: PAGE_SIZE, offset } } }))}
       empty={{ icon: 'report', title: t('fleet_reports_empty'), body: t('fleet_reports_empty_body') }}
-      renderItem={(r) => (
-        <FleetReportRow
-          report={r}
-          pill={file.isPending && file.variables?.path.includes(r.uuid) ? <ActivityIndicator size="small" /> : undefined}
-          onPress={
-            file.isPending
-              ? undefined
-              : () =>
-                  file.mutate({
-                    path: `/fleet/reports/${encodeURIComponent(r.uuid)}/file`,
-                    filename: `${t(`fleet_report_kind.${r.period_kind}`)} ${r.period_start}.pdf`,
-                  })
-          }
-        />
-      )}
+      renderItem={(r) => {
+        const busy = file.isPending && file.variables?.path.includes(r.uuid);
+        return (
+          <Panel
+            accessibilityLabel={`${t(`fleet_report_kind.${r.period_kind}`)}, ${t('fleet_report_download')}`}
+            onPress={
+              file.isPending
+                ? undefined
+                : () =>
+                    file.mutate({
+                      path: `/fleet/reports/${encodeURIComponent(r.uuid)}/file`,
+                      filename: `${t(`fleet_report_kind.${r.period_kind}`)} ${r.period_start}.pdf`,
+                    })
+            }>
+            <View className="flex-row items-center gap-3">
+              <IconTile icon="report" tint={r.period_kind === 'quarterly' ? 'highlight' : 'info'} size="lg" />
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text variant="headline" className="text-[16px] font-bold leading-[21px]" numberOfLines={1}>
+                  {t(`fleet_report_kind.${r.period_kind}`)}
+                </Text>
+                <Text variant="footnote" tone="muted" numberOfLines={1}>
+                  {reportPeriod(r.period_start, r.period_end)}
+                </Text>
+              </View>
+            </View>
+            <View className="flex-row items-center justify-between gap-2 border-t border-border pt-2.5">
+              <Chip icon="calendar" label={t('fleet_report_created', { date: formatDate(r.created_at, i18n.language) })} />
+              <View className="min-h-10 flex-row items-center gap-1.5 rounded-md border border-border bg-muted px-3.5">
+                {busy ? <ActivityIndicator size="small" /> : <Icon name="download" tone="primary" size={16} />}
+                <Text variant="footnote" tone="primary" className="font-bold">
+                  {t('fleet_report_download')}
+                </Text>
+              </View>
+            </View>
+          </Panel>
+        );
+      }}
     />
   );
 }
 
 function LinkRow({ link, busy, onAccept, onReject }: { link: FleetLink; busy: boolean; onAccept: () => void; onReject: () => void }) {
   const { t, i18n } = useTranslation('customer');
+  const tone = fleetLinkTone(link.status);
   return (
-    <View className="gap-2 border-b border-border px-4 py-3">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text variant="body" numberOfLines={1} className="flex-1">
-          {link.dealer_name}
-        </Text>
-        <StatusPill label={t(`fleet_link_status.${link.status}`)} tone={fleetLinkTone(link.status)} />
+    <Panel>
+      <View className="flex-row items-center gap-3">
+        <IconTile icon="building" tint={tintOf(tone)} size="lg" />
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="headline" className="text-[16px] leading-[21px]" numberOfLines={1}>
+            {link.dealer_name}
+          </Text>
+          <Text variant="footnote" tone="muted" numberOfLines={1}>
+            {formatDate(link.started_at ?? link.created_at, i18n.language)}
+          </Text>
+        </View>
+        <StatusPill label={t(`fleet_link_status.${link.status}`)} tone={tone} />
       </View>
-      <Text variant="footnote" tone="muted">
-        {formatDate(link.started_at ?? link.created_at, i18n.language)}
-      </Text>
       {link.status === 'pending' ? (
         <View className="flex-row gap-2">
-          <Button title={t('fleet_link_accept')} loading={busy} onPress={onAccept} className="flex-1" />
-          <Button title={t('fleet_link_reject')} variant="outline" disabled={busy} onPress={onReject} className="flex-1" />
+          <View className="flex-1">
+            <Button title={t('fleet_link_accept')} icon="check" loading={busy} onPress={onAccept} />
+          </View>
+          <View className="flex-1">
+            <DangerOutlineButton title={t('fleet_link_reject')} icon="close" size="lg" disabled={busy} onPress={onReject} />
+          </View>
         </View>
       ) : null}
-    </View>
+    </Panel>
   );
 }
 
@@ -373,7 +475,7 @@ export function FleetHomeScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-4 px-4 pb-12 pt-2"
+        contentContainerClassName="gap-3 px-4 pb-12 pt-2"
         refreshControl={
           <PullRefresh
             busy={overview.isRefetching || links.isRefetching}
@@ -384,10 +486,13 @@ export function FleetHomeScreen() {
           />
         }>
         {ov ? (
-          <View className="gap-1.5">
-            <Text variant="caption" tone="muted" className="px-1">
-              {t('fleet_title', { name: ov.fleet?.name ?? '' })}
-            </Text>
+          <View className="gap-3">
+            <View className="flex-row items-center gap-2.5 px-1">
+              <IconTile icon="truck" size="sm" />
+              <Text variant="callout" className="flex-1 font-semibold" numberOfLines={1}>
+                {t('fleet_title', { name: ov.fleet?.name ?? '' })}
+              </Text>
+            </View>
             <View className="flex-row flex-wrap gap-2.5">
               <StatTile icon="truck" label={t('fleet_vehicles')} value={formatNumber(ov.vehicle_count ?? 0, i18n.language)} />
               <StatTile icon="service" label={t('fleet_services')} value={formatNumber(ov.service_count ?? 0, i18n.language)} />
@@ -409,24 +514,32 @@ export function FleetHomeScreen() {
           <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />
         )}
 
-        <List>
-          {entries.map((e, i) => (
-            <ListRow
+        <View className="flex-row gap-2">
+          {entries.map((e) => (
+            <Pressable
               key={e.key}
-              icon={e.icon}
-              title={e.title}
+              accessibilityRole="button"
+              accessibilityLabel={e.title}
               onPress={() => router.push(e.href)}
-              last={i === entries.length - 1}
-            />
+              className="min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-card px-1 py-3.5 active:opacity-80"
+              style={{ borderCurve: 'continuous' }}>
+              <IconTile icon={e.icon} size="sm" className="size-9 rounded-xl" />
+              <Text className="text-center text-[12px] font-semibold leading-[15px]" numberOfLines={2}>
+                {e.title}
+              </Text>
+            </Pressable>
           ))}
-        </List>
+        </View>
 
         {links.error ? null : (
-          <Section title={t('fleet_links')}>
+          <View className="gap-2.5">
+            <SectionLabel title={t('fleet_links')} />
             {linkItems.length === 0 ? (
-              <Text variant="callout" tone="muted" className="px-4 py-4">
-                {links.isPending ? t('common:loading') : t('fleet_links_empty')}
-              </Text>
+              <Panel>
+                <Text variant="callout" tone="muted">
+                  {links.isPending ? t('common:loading') : t('fleet_links_empty')}
+                </Text>
+              </Panel>
             ) : (
               linkItems.map((l) => (
                 <LinkRow
@@ -438,9 +551,16 @@ export function FleetHomeScreen() {
                 />
               ))
             )}
-          </Section>
+          </View>
         )}
       </ScrollView>
     </>
   );
+}
+
+/** Share of the warranty period still left (display only), from its dates and the days left. */
+function leftPercent(startIso: string, endIso: string, daysLeft: number) {
+  const total = (new Date(endIso).getTime() - new Date(startIso).getTime()) / 86_400_000;
+  if (!Number.isFinite(total) || total <= 0) return 0;
+  return Math.round((Math.max(0, daysLeft) / total) * 100);
 }

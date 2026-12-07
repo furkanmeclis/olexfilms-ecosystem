@@ -1,17 +1,20 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { i18n } from '@/core/i18n';
 import { useCan } from '@/core/spaces';
 import type { components } from '@/core/api/schema';
-import { CardRow, PagedList, PAGE_SIZE, useFormat, usePagedQuery } from '@/features/admin/kit';
+import { PagedList, PAGE_SIZE, useFormat, usePagedQuery } from '@/features/admin/kit';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
+import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
 import { EmptyState } from '@/ui/empty-state';
 import { Input } from '@/ui/input';
-import { List, ListRow, SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
 
@@ -19,12 +22,14 @@ import { resolveScan, useRooms } from './api';
 import { useCurrentWarehouse } from './context';
 import { ContinuousScanner, type ScanOutcome } from './continuous-scanner';
 import { alertError, confirmAction, whError } from './format';
-import { IconButton, Segmented } from './parts';
+import { DangerIconButton, DashedAction, IconTile, MetaChip, SectionTitle, TintBadge } from './manage-ui';
 import { canSharePdf, sharePanelPdf } from './pdf-share';
 import { WarehouseField } from './warehouse-picker';
 
 type Batch = components['schemas']['BarcodeBatch'];
 type Mode = 'locations' | 'units' | 'batches';
+
+const MODE_ICON: Record<Mode, IconName> = { locations: 'qr', units: 'barcode', batches: 'package' };
 
 /** Server limit of one label sheet. */
 const MAX_UNITS = 1000;
@@ -79,38 +84,60 @@ function LocationLabels() {
     );
 
   return (
-    <View className="gap-2.5">
-      <Text variant="callout" tone="muted">
+    <View className="gap-3">
+      <Text variant="footnote" tone="muted" className="leading-[19px]">
         {t('labels.locations_description')}
       </Text>
       <WarehouseField label={t('fields.warehouse')} value={selected} onChange={(w) => setWarehouseUuid(w.uuid)} />
       {selected ? (
         <>
-          <Button
-            title={t('labels.print_warehouse')}
-            icon="qr"
-            size="lg"
-            loading={pdf.busy === 'all'}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !!pdf.busy, busy: pdf.busy === 'all' }}
             disabled={!!pdf.busy}
             onPress={() => share()}
-          />
+            className={cn('flex-row items-center gap-3.5 rounded-[20px] bg-primary p-4 active:opacity-80', pdf.busy && pdf.busy !== 'all' && 'opacity-50')}
+            style={{ borderCurve: 'continuous' }}>
+            <View className="size-12 items-center justify-center rounded-[14px] bg-primary-foreground/15">
+              {pdf.busy === 'all' ? <ActivityIndicator colorClassName="accent-primary-foreground" /> : <Icon name="qr" tone="primary-foreground" size={22} />}
+            </View>
+            <Text variant="headline" tone="onPrimary" className="flex-1 font-bold">
+              {t('labels.print_warehouse')}
+            </Text>
+            <Icon name="share" tone="primary-foreground" size={18} />
+          </Pressable>
           {rooms.data?.length ? (
             <>
-              <SectionHeader title={t('labels.by_room')} />
-              <List>
-                {rooms.data.map((r, i) => (
-                  <ListRow
+              <SectionTitle title={t('labels.by_room')} />
+              <View className="flex-row flex-wrap gap-2.5">
+                {rooms.data.map((r) => (
+                  <View
                     key={r.uuid}
-                    icon="location"
-                    title={r.name}
-                    subtitle={r.code}
-                    trailing={
-                      <IconButton icon="share" label={t('labels.print')} busy={pdf.busy === r.uuid} onPress={() => share(r)} />
-                    }
-                    last={i === rooms.data.length - 1}
-                  />
+                    className="min-w-[46%] flex-1 gap-3 rounded-[18px] border border-border bg-card p-3.5"
+                    style={{ borderCurve: 'continuous' }}>
+                    <View className="flex-row items-start justify-between">
+                      <IconTile icon="location" />
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('labels.print')}
+                        hitSlop={6}
+                        disabled={!!pdf.busy}
+                        onPress={() => share(r)}
+                        className="size-9 items-center justify-center rounded-[11px] border border-border bg-muted active:opacity-70">
+                        {pdf.busy === r.uuid ? <ActivityIndicator size="small" /> : <Icon name="share" tone="primary" size={16} />}
+                      </Pressable>
+                    </View>
+                    <View className="gap-0.5">
+                      <Text variant="callout" className="font-semibold" numberOfLines={1}>
+                        {r.name}
+                      </Text>
+                      <Text variant="footnote" tone="muted" className="text-[12px] tracking-wide" numberOfLines={1}>
+                        {r.code}
+                      </Text>
+                    </View>
+                  </View>
                 ))}
-              </List>
+              </View>
             </>
           ) : null}
         </>
@@ -140,11 +167,11 @@ function UnitLabels() {
   };
 
   return (
-    <View className="gap-2.5">
-      <Text variant="callout" tone="muted">
+    <View className="gap-3">
+      <Text variant="footnote" tone="muted" className="leading-[19px]">
         {t('labels.units_description')}
       </Text>
-      <Button title={t('labels.scan_units')} icon="scan" variant="secondary" onPress={() => setScanning(true)} />
+      <DashedAction icon="scan" label={t('labels.scan_units')} onPress={() => setScanning(true)} />
       <Input
         label={t('reclass.barcode')}
         icon="barcode"
@@ -161,20 +188,21 @@ function UnitLabels() {
       />
       {codes.length ? (
         <>
-          <SectionHeader title={t('labels.selected', { count: codes.length })} />
-          <List>
-            {codes.map((c, i) => (
-              <ListRow
+          <SectionTitle title={t('labels.selected', { count: codes.length })} />
+          <View className="gap-2">
+            {codes.map((c) => (
+              <View
                 key={c}
-                icon="barcode"
-                title={c}
-                trailing={
-                  <IconButton icon="close" label={t('labels.remove')} onPress={() => setCodes((x) => x.filter((y) => y !== c))} />
-                }
-                last={i === codes.length - 1}
-              />
+                className="flex-row items-center gap-3 rounded-2xl border border-border bg-card py-2.5 pe-2 ps-3"
+                style={{ borderCurve: 'continuous' }}>
+                <IconTile icon="barcode" size="sm" />
+                <Text variant="callout" className="flex-1 font-mono font-semibold" numberOfLines={1} selectable>
+                  {c}
+                </Text>
+                <DangerIconButton label={t('labels.remove')} size="sm" onPress={() => setCodes((x) => x.filter((y) => y !== c))} />
+              </View>
             ))}
-          </List>
+          </View>
           <Button
             title={t('labels.print_units', { count: codes.length })}
             icon="share"
@@ -187,7 +215,7 @@ function UnitLabels() {
               })
             }
           />
-          <Button title={t('labels.clear')} variant="ghost" onPress={() => setCodes([])} />
+          <Button title={t('labels.clear')} variant="outline" size="lg" className="rounded-[14px]" onPress={() => setCodes([])} />
         </>
       ) : null}
       <ContinuousScanner
@@ -215,28 +243,44 @@ function BatchLabels({ header }: { header: React.ReactElement | undefined }) {
       header={header}
       empty={{ icon: 'barcode', title: t('labels.batches_empty'), body: list.isError ? whError(list.error) : undefined }}
       renderItem={({ item }) => (
-        <CardRow
-          title={`${item.first_barcode} – ${item.last_barcode}`}
-          subtitle={`${item.product.name} · ${t('labels.batch_quantity', { count: item.quantity })}`}
-          meta={
-            item.last_printed_at
-              ? t('labels.printed', { count: item.print_count, date: f.date(item.last_printed_at) })
-              : t('labels.never_printed')
-          }
-          trailing={
-            <IconButton
-              icon="share"
-              label={t('labels.print')}
-              busy={pdf.busy === item.uuid}
-              tone="primary"
+        <View className="mx-4 gap-3 rounded-[18px] border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
+          <View className="flex-row items-center gap-3">
+            <IconTile icon="barcode" />
+            <View className="flex-1 gap-0.5">
+              <Text variant="callout" className="font-mono font-semibold" numberOfLines={1} selectable>
+                {`${item.first_barcode} – ${item.last_barcode}`}
+              </Text>
+              <Text variant="footnote" tone="muted" className="text-[12px]" numberOfLines={1}>
+                {item.product.name}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('labels.print')}
+              hitSlop={6}
+              disabled={!!pdf.busy}
               onPress={() =>
                 void pdf.run(item.uuid, () =>
                   sharePanelPdf(`/v1/stock/barcodes/${item.uuid}/labels.pdf`, {}, `batch-${item.first_barcode}`),
                 )
               }
+              className="size-9 items-center justify-center rounded-[11px] border border-border bg-muted active:opacity-70">
+              {pdf.busy === item.uuid ? <ActivityIndicator size="small" /> : <Icon name="share" tone="primary" size={16} />}
+            </Pressable>
+          </View>
+          <View className="flex-row flex-wrap items-center gap-1.5">
+            <MetaChip icon="package" label={t('labels.batch_quantity', { count: item.quantity })} />
+            <TintBadge
+              tint={item.last_printed_at ? 'success' : 'muted'}
+              icon={item.last_printed_at ? 'success' : 'clock'}
+              label={
+                item.last_printed_at
+                  ? t('labels.printed', { count: item.print_count, date: f.date(item.last_printed_at) })
+                  : t('labels.never_printed')
+              }
             />
-          }
-        />
+          </View>
+        </View>
       )}
     />
   );
@@ -256,12 +300,30 @@ export function LabelsScreen() {
   const mode: Mode = picked && modes.includes(picked) ? picked : (modes[0] ?? 'locations');
 
   const switcher = modes.length < 2 ? undefined : (
-    <View className={mode === 'batches' ? 'mx-4 mb-1' : undefined}>
-      <Segmented
-        value={mode}
-        onChange={setMode}
-        options={modes.map((m) => ({ value: m, label: t(`labels.mode.${m}`) }))}
-      />
+    <View
+      accessibilityRole="tablist"
+      className={cn('flex-row gap-1 rounded-2xl border border-border bg-card p-1', mode === 'batches' && 'mx-4 mb-1')}
+      style={{ borderCurve: 'continuous' }}>
+      {modes.map((m) => {
+        const on = m === mode;
+        return (
+          <Pressable
+            key={m}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => {
+              if (on) return;
+              void Haptics.selectionAsync();
+              setMode(m);
+            }}
+            className={cn('min-h-[52px] flex-1 items-center justify-center gap-[3px] rounded-xl px-1', on && 'bg-accent')}>
+            <Icon name={MODE_ICON[m]} tone={on ? 'primary' : 'muted-foreground'} size={18} />
+            <Text variant="footnote" numberOfLines={1} className={cn('text-[12px]', on ? 'font-bold text-primary' : 'font-semibold text-muted-foreground')}>
+              {t(`labels.mode.${m}`)}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 

@@ -31,6 +31,7 @@
   "transition_confirm_body": "La modifica viene registrata nella cronologia.",
   "action_failed": "Impossibile salvare",
   "created_at": "Aperto il {{date}}",
+  "opened_at": "Apertura",
   "completed_at": "completato il {{date}}",
   "cancel_reason": "Motivo annullamento: {{reason}}",
   "warranty_reapply": "Riapplicazione da reclamo in garanzia",

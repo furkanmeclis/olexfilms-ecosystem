@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { useCan } from '@/core/spaces';
 import { ErrorState, ListSkeleton } from '@/features/admin/kit';
+import { Badge, Card, Chip, IconTile } from '@/features/dealer-sales/trade-ui';
 import { EmptyState } from '@/ui/empty-state';
 
 import { api, unwrap } from '@/core/api/client';
@@ -151,9 +152,13 @@ export function AppointmentFormScreen({ edit = false }: { edit?: boolean }) {
         ) : null}
 
         {timeStep && (!edit || current) ? (
-          <View className="gap-4">
+          <View className="gap-3.5">
             {edit && current ? (
-              <Summary icon="customer" title={current.customer_name ?? '–'} subtitle={[current.vehicle_plate, current.vehicle_label].filter(Boolean).join(' · ')} />
+              <Summary
+                icon="customer"
+                title={current.customer_name ?? '–'}
+                chip={[current.vehicle_plate, current.vehicle_label].filter(Boolean).join(' · ')}
+              />
             ) : customer ? (
               <View className="gap-2">
                 <Summary
@@ -179,9 +184,11 @@ export function AppointmentFormScreen({ edit = false }: { edit?: boolean }) {
               value={note ?? current?.note ?? ''}
               onChangeText={setNote}
               multiline
+              className="min-h-[88px] rounded-2xl py-3"
             />
             <Button
               size="lg"
+              icon="check"
               title={t(edit ? 'save_reschedule' : 'save')}
               disabled={!canSave}
               loading={save.isPending}
@@ -196,24 +203,39 @@ export function AppointmentFormScreen({ edit = false }: { edit?: boolean }) {
   );
 }
 
-function Summary({ icon, title, subtitle, onPress }: { icon: IconName; title: string; subtitle?: string; onPress?: () => void }) {
+function Summary({
+  icon,
+  title,
+  subtitle,
+  chip,
+  onPress,
+}: {
+  icon: IconName;
+  title: string;
+  subtitle?: string;
+  /** The booking's vehicle as a chip (moving an existing booking). */
+  chip?: string;
+  onPress?: () => void;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       disabled={!onPress}
       onPress={onPress}
-      className="flex-row items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 active:opacity-70">
-      <Icon name={icon} tone="primary" size={20} />
-      <View className="flex-1">
-        <Text variant="body" numberOfLines={1}>
+      className="flex-row items-center gap-3 rounded-[20px] border border-border bg-card p-3.5 active:opacity-70">
+      <IconTile icon={icon} />
+      <View className="min-w-0 flex-1 gap-1">
+        <Text variant="callout" className="text-[16px] font-bold" numberOfLines={1}>
           {title}
         </Text>
+        {chip ? <Chip icon="vehicle" label={chip} /> : null}
         {subtitle ? (
           <Text variant="footnote" tone="muted" numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
       </View>
+      {onPress ? <Icon name="forward" tone="muted-foreground" size={16} /> : null}
     </Pressable>
   );
 }
@@ -231,60 +253,68 @@ function SlotPicker({ value, onChange }: { value: string | null; onChange: (star
   const chosen = days.find((d) => d.date === day);
 
   return (
-    <View className="gap-3">
-      <Text variant="headline">{t('pick_day')}</Text>
-      <View className="flex-row flex-wrap gap-2">
-        {days.map((d) => {
-          const on = d.date === day;
-          const off = d.closed || d.remaining_capacity <= 0;
-          const date = parseDay(d.date);
-          return (
-            <Pressable
-              key={d.date}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on, disabled: off }}
-              onPress={() => {
-                setDay(d.date);
-                onChange(null);
-              }}
-              className={cn(
-                'w-[13%] min-w-12 items-center rounded-lg border py-2',
-                on ? 'border-primary bg-primary' : 'border-border bg-card',
-                off && !on && 'opacity-40',
-              )}>
-              <Text variant="caption" tone={on ? 'onPrimary' : 'muted'}>
-                {new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short' }).format(date)}
-              </Text>
-              <Text variant="headline" tone={on ? 'onPrimary' : 'default'}>
-                {date.getDate()}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+    <View className="gap-3.5">
+      <Card className="gap-2.5">
+        <Text variant="callout" accessibilityRole="header" className="font-bold">
+          {t('pick_day')}
+        </Text>
+        <View className="flex-row flex-wrap gap-1.5">
+          {days.map((d) => {
+            const on = d.date === day;
+            const off = d.closed || d.remaining_capacity <= 0;
+            const date = parseDay(d.date);
+            return (
+              <Pressable
+                key={d.date}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on, disabled: off }}
+                onPress={() => {
+                  setDay(d.date);
+                  onChange(null);
+                }}
+                className={cn(
+                  'w-[12.9%] items-center gap-0.5 rounded-xl py-2',
+                  on ? 'bg-primary' : 'bg-muted',
+                  off && !on && 'opacity-35',
+                )}>
+                <Text variant="footnote" tone={on ? 'onPrimary' : 'muted'} className="text-[10px] leading-[12px] font-semibold" numberOfLines={1}>
+                  {new Intl.DateTimeFormat(intlLocale(i18n.language), { weekday: 'short' }).format(date)}
+                </Text>
+                <Text variant="callout" tone={on ? 'onPrimary' : 'default'} className="text-[16px] font-bold">
+                  {date.getDate()}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Card>
 
-      <Text variant="headline">{t('pick_time')}</Text>
-      {q.isPending ? (
-        <Text variant="callout" tone="muted">
-          …
-        </Text>
-      ) : q.isError ? (
-        <Text variant="callout" tone="danger">
-          {t('error_generic')}
-        </Text>
-      ) : chosen?.closed ? (
-        <Text variant="callout" tone="muted">
-          {t('day_closed')}
-        </Text>
-      ) : chosen && chosen.remaining_capacity <= 0 ? (
-        <Text variant="callout" tone="muted">
-          {t('day_full')}
-        </Text>
-      ) : chosen && chosen.slots.length > 0 ? (
-        <>
-          <Text variant="footnote" tone="muted">
-            {t('slots_left', { count: chosen.remaining_capacity })}
+      <Card className="gap-2.5">
+        <View className="flex-row items-center justify-between gap-2">
+          <Text variant="callout" accessibilityRole="header" className="font-bold">
+            {t('pick_time')}
           </Text>
+          {!q.isPending && !q.isError && chosen && !chosen.closed && chosen.remaining_capacity > 0 && chosen.slots.length > 0 ? (
+            <Badge label={t('slots_left', { count: chosen.remaining_capacity })} hue="warning" />
+          ) : null}
+        </View>
+        {q.isPending ? (
+          <Text variant="callout" tone="muted">
+            …
+          </Text>
+        ) : q.isError ? (
+          <Text variant="callout" tone="danger">
+            {t('error_generic')}
+          </Text>
+        ) : chosen?.closed ? (
+          <Text variant="callout" tone="muted">
+            {t('day_closed')}
+          </Text>
+        ) : chosen && chosen.remaining_capacity <= 0 ? (
+          <Text variant="callout" tone="muted">
+            {t('day_full')}
+          </Text>
+        ) : chosen && chosen.slots.length > 0 ? (
           <View className="flex-row flex-wrap gap-2">
             {chosen.slots.map((s) => {
               const on = s.start === value;
@@ -295,22 +325,22 @@ function SlotPicker({ value, onChange }: { value: string | null; onChange: (star
                   accessibilityState={{ selected: on }}
                   onPress={() => onChange(s.start)}
                   className={cn(
-                    'min-h-11 min-w-[22%] items-center justify-center rounded-lg border px-3',
-                    on ? 'border-primary bg-primary' : 'border-border bg-card active:bg-muted',
+                    'min-h-11 w-[23%] grow items-center justify-center rounded-xl px-1',
+                    on ? 'bg-primary' : 'bg-muted active:opacity-70',
                   )}>
-                  <Text variant="callout" tone={on ? 'onPrimary' : 'default'} className="font-semibold">
+                  <Text variant="callout" tone={on ? 'onPrimary' : 'default'} className="font-bold tabular-nums">
                     {new Intl.DateTimeFormat(intlLocale(i18n.language), { timeStyle: 'short', timeZone: chosen.timezone }).format(new Date(s.start))}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
-        </>
-      ) : (
-        <Text variant="callout" tone="muted">
-          {t('slots_empty')}
-        </Text>
-      )}
+        ) : (
+          <Text variant="callout" tone="muted">
+            {t('slots_empty')}
+          </Text>
+        )}
+      </Card>
     </View>
   );
 }

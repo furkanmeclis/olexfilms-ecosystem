@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, View } from 'react-native';
 
@@ -7,12 +7,26 @@ import { api, unwrap } from '@/core/api/client';
 import { useModule } from '@/core/modules';
 import { useCan } from '@/core/spaces';
 import { formatDateTime, fullName } from '@/features/services/lib';
-import { DetailSkeleton, ErrorState, InfoRow, Section } from '@/features/services/ui';
+import { DetailBox, DetailRow, IconTile, initialsOf, SectionTitle, type Tone } from '@/features/admin/center-ui';
+import { DetailSkeleton, ErrorState } from '@/features/services/ui';
+import type { IconName } from '@/ui/icons';
 import { PullRefresh } from '@/ui/pull-refresh';
+import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 
-import { RefRow } from './ref-row';
 import { RelatedList } from './related-list';
+import { useEntityHrefs } from './use-entity-href';
+
+type CountKey = 'services_created' | 'services_performed' | 'orders_created' | 'open_tasks' | 'leads_assigned';
+
+/** Activity counters in screen order, each with its tile. */
+const STATS: { key: CountKey; icon: IconName; tone: Tone }[] = [
+  { key: 'services_created', icon: 'service', tone: 'info' },
+  { key: 'services_performed', icon: 'check', tone: 'done' },
+  { key: 'orders_created', icon: 'cart', tone: 'ready' },
+  { key: 'open_tasks', icon: 'task', tone: 'progress' },
+  { key: 'leads_assigned', icon: 'lead', tone: 'primary' },
+];
 
 /**
  * Staff user summary (TEC-1219, GET /v1/tenant/users/{uuid}/summary from
@@ -32,7 +46,14 @@ export function UserSummaryScreen() {
   const ordersOn = useModule('orders');
   const canOrders = useCan('orders.read') && ordersOn;
   const s = q.data;
-  const count = (n: number | null | undefined) => (n === null || n === undefined ? null : String(n));
+  const hrefOf = useEntityHrefs();
+  // Counters the viewer may not read come as null and are not drawn.
+  const stats = s
+    ? STATS.flatMap((x) => {
+        const n = s.counts[x.key];
+        return n === null || n === undefined ? [] : [{ ...x, value: String(n) }];
+      })
+    : [];
 
   return (
     <>
@@ -50,58 +71,92 @@ export function UserSummaryScreen() {
           )
         ) : (
           <>
-            <View className="gap-1">
-              <Text variant="title" selectable>
-                {fullName(s.user)}
-              </Text>
-              <Text variant="footnote" tone="muted">
-                {t(`user.status.${s.user.status}`, { defaultValue: s.user.status })}
-              </Text>
+            <View
+              className="flex-row items-center gap-3.5 rounded-2xl border border-border bg-card p-4"
+              style={{ borderCurve: 'continuous' }}>
+              <View className="size-14 items-center justify-center rounded-[18px] bg-accent">
+                <Text className="text-[18px] leading-[24px] font-extrabold text-primary">{initialsOf(fullName(s.user))}</Text>
+              </View>
+              <View className="min-w-0 flex-1 gap-1">
+                <Text variant="title" className="text-[20px] leading-[26px] font-extrabold" selectable>
+                  {fullName(s.user)}
+                </Text>
+                <StatusPill
+                  label={t(`user.status.${s.user.status}`, { defaultValue: s.user.status })}
+                  tone={s.user.status === 'active' ? 'done' : 'neutral'}
+                />
+              </View>
             </View>
 
-            <Section title={t('user.contact')}>
-              <InfoRow
-                label={t('user.phone')}
-                value={s.user.phone_e164}
-                onPress={s.user.phone_e164 ? () => void Linking.openURL(`tel:${s.user.phone_e164}`) : undefined}
-              />
-              <InfoRow
-                label={t('user.email')}
-                value={s.user.email}
-                onPress={s.user.email ? () => void Linking.openURL(`mailto:${encodeURIComponent(s.user.email ?? '')}`) : undefined}
-              />
-              <InfoRow
-                label={t('user.last_login')}
-                value={s.user.last_login_at ? formatDateTime(s.user.last_login_at, i18n.language) : t('user.never')}
-                last
-              />
-            </Section>
+            <View>
+              <SectionTitle icon="phone" title={t('user.contact')} />
+              <DetailBox>
+                <DetailRow
+                  icon="phone"
+                  label={t('user.phone')}
+                  value={s.user.phone_e164}
+                  valueTone={s.user.phone_e164 ? 'primary' : undefined}
+                  onPress={s.user.phone_e164 ? () => void Linking.openURL(`tel:${s.user.phone_e164}`) : undefined}
+                />
+                <DetailRow
+                  icon="mail"
+                  label={t('user.email')}
+                  value={s.user.email}
+                  valueTone={s.user.email ? 'primary' : undefined}
+                  onPress={
+                    s.user.email ? () => void Linking.openURL(`mailto:${encodeURIComponent(s.user.email ?? '')}`) : undefined
+                  }
+                />
+                <DetailRow
+                  icon="clock"
+                  label={t('user.last_login')}
+                  value={s.user.last_login_at ? formatDateTime(s.user.last_login_at, i18n.language) : t('user.never')}
+                  last
+                />
+              </DetailBox>
+            </View>
 
             {s.memberships.length ? (
-              <Section title={t('user.memberships')}>
-                {s.memberships.map((m, i) => (
-                  <RefRow
-                    key={m.organization.uuid}
-                    kind="organization"
-                    label={t(`user.role.${m.role}`)}
-                    value={{
-                      uuid: m.organization.uuid,
-                      name: m.organization.name,
-                      sub: m.warehouses.map((w) => w.name).join(', ') || null,
-                    }}
-                    last={i === s.memberships.length - 1}
-                  />
-                ))}
-              </Section>
+              <View>
+                <SectionTitle icon="building" title={t('user.memberships')} count={s.memberships.length} />
+                <DetailBox>
+                  {s.memberships.map((m, i) => {
+                    const href = hrefOf('organization', m.organization.uuid);
+                    return (
+                      <DetailRow
+                        key={m.organization.uuid}
+                        icon="building"
+                        tone="info"
+                        value={m.organization.name}
+                        label={[t(`user.role.${m.role}`), m.warehouses.map((w) => w.name).join(', ')].filter(Boolean).join(' · ')}
+                        onPress={href ? () => router.push(href) : undefined}
+                        last={i === s.memberships.length - 1}
+                      />
+                    );
+                  })}
+                </DetailBox>
+              </View>
             ) : null}
 
-            <Section title={t('user.activity')}>
-              <InfoRow label={t('user.count.services_created')} value={count(s.counts.services_created)} />
-              <InfoRow label={t('user.count.services_performed')} value={count(s.counts.services_performed)} />
-              <InfoRow label={t('user.count.orders_created')} value={count(s.counts.orders_created)} />
-              <InfoRow label={t('user.count.open_tasks')} value={count(s.counts.open_tasks)} />
-              <InfoRow label={t('user.count.leads_assigned')} value={count(s.counts.leads_assigned)} last />
-            </Section>
+            {stats.length ? (
+              <View>
+                <SectionTitle icon="chart" title={t('user.activity')} />
+                <View className="flex-row flex-wrap gap-2">
+                  {stats.map((x) => (
+                    <View
+                      key={x.key}
+                      className="min-w-[30%] flex-1 gap-1.5 rounded-xl border border-border bg-card p-3"
+                      style={{ borderCurve: 'continuous' }}>
+                      <IconTile icon={x.icon} tone={x.tone} size="sm" />
+                      <Text className="text-[22px] leading-[28px] font-extrabold tabular-nums">{x.value}</Text>
+                      <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]" numberOfLines={2}>
+                        {t(`user.count.${x.key}`)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : null}
 
             <RelatedList
               kind="service"

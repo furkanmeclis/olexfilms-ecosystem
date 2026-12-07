@@ -27,6 +27,9 @@
       --color-ring: #1b5a3e;
       --color-success: #009966;
       --color-warning: #e17100;
+      /* Status families beyond success/warning (TEC mobile redesign): in progress (blue), ready (violet). */
+      --color-info: #2563eb;
+      --color-highlight: #7c3aed;
       /* Logo "OLEX" letters: deep green on light surfaces. */
       --color-brand-glyph: #003d25;
     }
@@ -49,6 +52,8 @@
       --color-ring: #61c28e;
       --color-success: #00d492;
       --color-warning: #ffb900;
+      --color-info: #7cb8ff;
+      --color-highlight: #c4a8ff;
       /* Logo "OLEX" letters: white on dark surfaces. */
       --color-brand-glyph: #ffffff;
     }

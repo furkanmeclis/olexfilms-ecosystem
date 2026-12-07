@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import {
@@ -12,17 +12,33 @@ import {
   vehicleLabel,
   warrantyTone,
 } from '@/features/services/lib';
-import { RefRow, RefText } from '@/features/entity/ref-row';
+import { RefText } from '@/features/entity/ref-row';
+import { useEntityHrefs } from '@/features/entity/use-entity-href';
 import { QrImage } from '@/features/services/qr-sheet';
 import { openWarranty, shareWarranty } from '@/features/services/share';
-import { DetailSkeleton, ErrorState, InfoRow, Section } from '@/features/services/ui';
+import { DetailCard, DetailRow, FactCell, FactGrid, FactTile } from '@/features/services/detail-parts';
+import { DetailSkeleton, ErrorState } from '@/features/services/ui';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
-import { StatusPill } from '@/ui/status-pill';
+import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
-/** One warranty: coverage, product, vehicle, holder and the public page link. */
+const HERO_BORDER: Record<StatusTone, string> = {
+  neutral: 'border-border',
+  progress: 'border-warning/35',
+  info: 'border-info/35',
+  ready: 'border-highlight/35',
+  done: 'border-success/35',
+  problem: 'border-destructive/35',
+};
+
+/**
+ * One warranty (mobile redesign): the code, product and QR of the public page
+ * with its dates on top; coverage, vehicle and service below. Share sits in
+ * the header.
+ */
 export function WarrantyDetailScreen() {
   const { uuid } = useLocalSearchParams<{ uuid: string }>();
   const { t, i18n } = useTranslation('dealer');
@@ -32,10 +48,29 @@ export function WarrantyDetailScreen() {
     queryFn: () => unwrap(api.GET('/v1/warranties/{uuid}', { params: { path: { uuid } } })),
   });
   const w = q.data;
+  const hrefOf = useEntityHrefs();
+  const orgHref = w ? hrefOf('organization', w.organization?.uuid) : null;
 
   return (
     <>
-      <Stack.Screen options={{ title: w?.public_code ?? t('warranty'), headerLargeTitle: false }} />
+      <Stack.Screen
+        options={{
+          title: w?.public_code ?? t('warranty'),
+          headerLargeTitle: false,
+          headerRight: w
+            ? () => (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('share')}
+                  hitSlop={8}
+                  onPress={() => shareWarranty(w.public_code, t('warranty_share_message', { code: w.public_code }))}
+                  className="size-8 items-center justify-center">
+                  <Icon name="share" tone="primary" size={20} />
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
@@ -49,71 +84,63 @@ export function WarrantyDetailScreen() {
           )
         ) : (
           <>
-            <View className="gap-3 rounded-lg border border-border bg-card p-4">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text variant="title" selectable className="flex-1">
+            <View
+              className={cn('items-center gap-3.5 rounded-[24px] border bg-card p-[18px]', HERO_BORDER[warrantyTone(w.status)])}
+              style={{ borderCurve: 'continuous' }}>
+              <StatusPill label={t(`warranty_status.${w.status}`)} tone={warrantyTone(w.status)} />
+              <View className="items-center gap-0.5">
+                <Text variant="title" selectable className="text-center text-[24px] leading-[30px] font-extrabold tracking-[1px]">
                   {w.public_code}
                 </Text>
-                <StatusPill label={t(`warranty_status.${w.status}`)} tone={warrantyTone(w.status)} />
+                <RefText kind="product" value={w.product} variant="callout" />
               </View>
-              <RefText kind="product" value={w.product} variant="callout" />
-              <View className="items-center gap-2 py-2">
-                <View className="overflow-hidden rounded-lg">
-                  <QrImage value={publicWarrantyUrl(w.public_code)} size={200} />
-                </View>
-                <Text variant="footnote" tone="muted" selectable numberOfLines={1}>
-                  {publicWarrantyUrl(w.public_code)}
-                </Text>
+              <View className="overflow-hidden rounded-[18px]" style={{ borderCurve: 'continuous' }}>
+                <QrImage value={publicWarrantyUrl(w.public_code)} size={184} />
               </View>
-              <View className="flex-row gap-2">
-                <Button
-                  title={t('warranty_open')}
-                  icon={<Icon name="externalLink" tone="primary-foreground" size={16} />}
-                  onPress={() => void openWarranty(w.public_code)}
-                  className="grow"
-                />
-                <Button
-                  title={t('share')}
-                  variant="secondary"
-                  icon={<Icon name="share" tone="primary" size={16} />}
-                  onPress={() => shareWarranty(w.public_code, t('warranty_share_message', { code: w.public_code }))}
-                  className="grow"
-                />
+              <Text variant="footnote" tone="muted" selectable numberOfLines={1} className="text-[12px] leading-[16px]">
+                {publicWarrantyUrl(w.public_code)}
+              </Text>
+              <View className="w-full">
+                <FactGrid>
+                  <FactCell>
+                    <FactTile label={t('start')} value={formatDate(w.start_at, i18n.language) || '—'} valueClassName="text-[14px] font-bold" />
+                  </FactCell>
+                  <FactCell>
+                    <FactTile label={t('end')} value={formatDate(w.end_at, i18n.language) || '—'} valueClassName="text-[14px] font-bold" />
+                  </FactCell>
+                </FactGrid>
               </View>
+              <Button
+                title={t('warranty_open')}
+                icon={<Icon name="externalLink" tone="primary-foreground" size={16} />}
+                onPress={() => void openWarranty(w.public_code)}
+                className="w-full rounded-[14px]"
+              />
             </View>
 
-            <Section title={t('coverage')}>
-              <InfoRow label={t('start')} value={formatDate(w.start_at, i18n.language)} />
-              <InfoRow label={t('end')} value={formatDate(w.end_at, i18n.language)} />
-              <InfoRow label={t('item_kind')} value={t(`kind_${w.item_kind}`)} />
-              <InfoRow label={t('voided_at')} value={formatDate(w.voided_at, i18n.language)} />
-              <InfoRow label={t('void_reason')} value={w.void_reason} last />
-            </Section>
+            <DetailCard title={t('coverage')} icon="warranty">
+              <DetailRow label={t('item_kind')} value={t(`kind_${w.item_kind}`)} />
+              <DetailRow label={t('voided_at')} value={formatDate(w.voided_at, i18n.language)} />
+              <DetailRow label={t('void_reason')} value={w.void_reason} />
+            </DetailCard>
 
-            <Section title={t('vehicle')}>
-              <InfoRow label={t('plate')} value={w.vehicle.plate} />
-              <InfoRow
-                label={t('vehicle')}
-                value={vehicleLabel(w.vehicle.brand_name, w.vehicle.model_name, w.vehicle.model_year)}
-              />
-              <InfoRow label={t('sku')} value={w.product.sku} last />
-            </Section>
+            <DetailCard title={t('vehicle')} icon="vehicle">
+              <DetailRow label={t('plate')} value={w.vehicle.plate} mono />
+              <DetailRow label={t('vehicle')} value={vehicleLabel(w.vehicle.brand_name, w.vehicle.model_name, w.vehicle.model_year)} />
+              <DetailRow label={t('sku')} value={w.product.sku} mono />
+            </DetailCard>
 
-            <Section title={t('service')}>
-              <InfoRow
-                label={t('service_no')}
-                value={w.service.service_no}
-                onPress={() => router.push(links.service(w.service.uuid))}
-              />
+            <DetailCard title={t('service')} icon="service">
+              <DetailRow label={t('service_no')} value={w.service.service_no} onPress={() => router.push(links.service(w.service.uuid))} />
               {w.holder ? (
-                <InfoRow
+                <DetailRow
                   label={t('customer')}
                   value={fullName(w.holder)}
                   onPress={w.holder.anonymized ? undefined : () => router.push(links.customer(w.holder!.uuid))}
                 />
               ) : null}
-              <RefRow kind="organization" label={t('organization')} value={w.organization} last />
-            </Section>
+              <DetailRow label={t('organization')} value={w.organization?.name} onPress={orgHref ? () => router.push(orgHref) : undefined} />
+            </DetailCard>
           </>
         )}
       </ScrollView>

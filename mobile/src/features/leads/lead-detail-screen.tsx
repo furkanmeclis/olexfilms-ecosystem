@@ -2,16 +2,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { useCan } from '@/core/spaces';
 import { formatDateTime, fullName } from '@/features/services/lib';
 import { Sheet } from '@/features/services/sheet';
 import { RefRow } from '@/features/entity/ref-row';
-import { DetailSkeleton, ErrorState, errorText, InfoRow, Section } from '@/features/services/ui';
+import { DetailBox, DetailRow, IconTile, initialsOf, SectionTitle, SoftButton, Tag, type Tone } from '@/features/admin/center-ui';
+import { DetailSkeleton, ErrorState, errorText } from '@/features/services/ui';
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
 import { Input } from '@/ui/input';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
@@ -23,12 +25,54 @@ import {
   canMarkLost,
   isOverdue,
   type LeadStatus,
+  type LeadTemperature,
   leadName,
   leadStatusTone,
-  leadTemperatureTone,
   nextLeadStatuses,
   statusBody,
 } from './lib';
+
+/** Tile of a status (same look as the list card). */
+const LEAD_LOOK: Record<LeadStatus, { icon: IconName; tone: Tone }> = {
+  new: { icon: 'add', tone: 'neutral' },
+  contacted: { icon: 'phone', tone: 'info' },
+  quoted: { icon: 'report', tone: 'progress' },
+  won: { icon: 'star', tone: 'done' },
+  lost: { icon: 'close', tone: 'problem' },
+};
+
+const TEMPERATURE_TONE: Record<LeadTemperature, Tone> = { hot: 'problem', warm: 'progress', cold: 'info' };
+
+/** Phone / e-mail half tile: tap to call or write. */
+function ContactTile({
+  icon,
+  label,
+  value,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  value?: string | null;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'link' : undefined}
+      disabled={!onPress}
+      onPress={onPress}
+      className="min-w-0 flex-1 gap-0.5 rounded-xl bg-accent px-3 py-2.5 active:opacity-80">
+      <View className="flex-row items-center gap-1">
+        <Icon name={icon} tone="primary" size={13} />
+        <Text variant="footnote" tone="primary" className="text-[12px] leading-[16px]">
+          {label}
+        </Text>
+      </View>
+      <Text variant="footnote" className="font-semibold" numberOfLines={1} selectable={!onPress}>
+        {value || '–'}
+      </Text>
+    </Pressable>
+  );
+}
 
 /** One lead: contact, pipeline status, assignee, notes and the timeline. */
 export function LeadDetailScreen() {
@@ -108,7 +152,9 @@ export function LeadDetailScreen() {
   };
 
   const assignee = assignees.data?.items.find((a) => a.uuid === lead?.assignee_user_uuid);
-  const title = lead ? leadName(lead) || (customer.data ? fullName(customer.data) : '') || t(`target.${lead.target_type}`) : t('lead');
+  const title = lead
+    ? leadName(lead) || (customer.data ? fullName(customer.data) : '') || t(`target.${lead.target_type}`)
+    : t('lead');
 
   return (
     <>
@@ -135,18 +181,21 @@ export function LeadDetailScreen() {
           )
         ) : (
           <>
-            <View className="gap-2 rounded-lg border border-border bg-card p-4">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text variant="title" className="flex-1" numberOfLines={2}>
-                  {title}
-                </Text>
-                <StatusPill label={t(`status.${lead.status}`)} tone={leadStatusTone(lead.status)} />
+            <View className="gap-3 rounded-2xl border border-border bg-card p-4" style={{ borderCurve: 'continuous' }}>
+              <View className="flex-row items-center gap-3">
+                <IconTile icon={LEAD_LOOK[lead.status].icon} tone={LEAD_LOOK[lead.status].tone} size="lg" />
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text variant="title" className="font-extrabold" numberOfLines={2}>
+                    {title}
+                  </Text>
+                  <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                    {[t(`target.${lead.target_type}`), t(`source.${lead.source}`)].join(' · ')}
+                  </Text>
+                </View>
               </View>
-              <View className="flex-row flex-wrap items-center gap-2">
-                <StatusPill label={t(`temperature.${lead.temperature}`)} tone={leadTemperatureTone(lead.temperature)} />
-                <Text variant="footnote" tone="muted">
-                  {[t(`target.${lead.target_type}`), t(`source.${lead.source}`)].join(' · ')}
-                </Text>
+              <View className="flex-row flex-wrap items-center gap-1.5">
+                <StatusPill label={t(`status.${lead.status}`)} tone={leadStatusTone(lead.status)} />
+                <Tag icon="gauge" label={t(`temperature.${lead.temperature}`)} tone={TEMPERATURE_TONE[lead.temperature]} />
               </View>
               {lead.status === 'lost' && lead.lost_reason ? (
                 <Text variant="footnote" tone="danger">
@@ -154,124 +203,180 @@ export function LeadDetailScreen() {
                 </Text>
               ) : null}
               {canWrite ? (
-                <View className="mt-2 flex-row flex-wrap gap-2">
-                  {nextLeadStatuses(lead.status).map((s) => (
-                    <Button
-                      key={s}
-                      title={t(`status_to.${s}`)}
-                      variant={s === 'won' ? 'primary' : s === 'lost' ? 'outline' : 'secondary'}
-                      disabled={setStatus.isPending}
-                      loading={setStatus.isPending && setStatus.variables?.status === s}
-                      onPress={() => pickStatus(s)}
-                      className="grow"
-                    />
-                  ))}
+                <View className="flex-row flex-wrap gap-2 border-t border-border pt-3">
+                  {nextLeadStatuses(lead.status).map((s) =>
+                    s === 'lost' ? (
+                      <SoftButton
+                        key={s}
+                        tone="problem"
+                        icon={LEAD_LOOK[s].icon}
+                        title={t(`status_to.${s}`)}
+                        disabled={setStatus.isPending}
+                        onPress={() => pickStatus(s)}
+                        className="min-w-[45%] grow"
+                      />
+                    ) : (
+                      <Button
+                        key={s}
+                        title={t(`status_to.${s}`)}
+                        icon={LEAD_LOOK[s].icon}
+                        variant={s === 'won' ? 'primary' : 'secondary'}
+                        disabled={setStatus.isPending}
+                        loading={setStatus.isPending && setStatus.variables?.status === s}
+                        onPress={() => pickStatus(s)}
+                        className="min-w-[45%] grow rounded-xl"
+                      />
+                    ),
+                  )}
                 </View>
               ) : null}
             </View>
 
-            <Section title={t('contact')}>
-              {customer.data ? (
-                <RefRow kind="customer" label={t('customer')} value={{ uuid: lead.customer_uuid, name: fullName(customer.data) }} />
-              ) : null}
-              <InfoRow label={t('company')} value={lead.candidate_company_name} />
-              <InfoRow label={t('contact_name')} value={lead.candidate_contact_name} />
-              <InfoRow
-                label={t('phone')}
-                value={lead.candidate_phone_e164 ?? customer.data?.phone}
-                onPress={
-                  (lead.candidate_phone_e164 ?? customer.data?.phone)
-                    ? () => void Linking.openURL(`tel:${lead.candidate_phone_e164 ?? customer.data?.phone}`)
-                    : undefined
-                }
-              />
-              <InfoRow
-                label={t('email')}
-                value={lead.candidate_email ?? customer.data?.email}
-                onPress={
-                  (lead.candidate_email ?? customer.data?.email)
-                    ? () => void Linking.openURL(`mailto:${encodeURIComponent(lead.candidate_email ?? customer.data?.email ?? '')}`)
-                    : undefined
-                }
-                last
-              />
-            </Section>
+            <View>
+              <SectionTitle icon="customer" title={t('contact')} />
+              <DetailBox>
+                {customer.data ? (
+                  <RefRow
+                    kind="customer"
+                    label={t('customer')}
+                    value={{ uuid: lead.customer_uuid, name: fullName(customer.data) }}
+                  />
+                ) : null}
+                <DetailRow icon="building" label={t('company')} value={lead.candidate_company_name} />
+                <DetailRow icon="customer" label={t('contact_name')} value={lead.candidate_contact_name} />
+                <View className="flex-row gap-2 px-3.5 py-3">
+                  <ContactTile
+                    icon="phone"
+                    label={t('phone')}
+                    value={lead.candidate_phone_e164 ?? customer.data?.phone}
+                    onPress={
+                      (lead.candidate_phone_e164 ?? customer.data?.phone)
+                        ? () => void Linking.openURL(`tel:${lead.candidate_phone_e164 ?? customer.data?.phone}`)
+                        : undefined
+                    }
+                  />
+                  <ContactTile
+                    icon="mail"
+                    label={t('email')}
+                    value={lead.candidate_email ?? customer.data?.email}
+                    onPress={
+                      (lead.candidate_email ?? customer.data?.email)
+                        ? () =>
+                            void Linking.openURL(
+                              `mailto:${encodeURIComponent(lead.candidate_email ?? customer.data?.email ?? '')}`,
+                            )
+                        : undefined
+                    }
+                  />
+                </View>
+              </DetailBox>
+            </View>
 
-            <Section title={t('follow_up_title')}>
-              <InfoRow
-                label={t('follow_up_label')}
-                value={lead.follow_up_date ? formatDateTime(lead.follow_up_date, i18n.language) : t('none')}
-              />
-              {isOverdue(lead.follow_up_date, lead.status) ? (
-                <Text variant="footnote" tone="danger" className="px-4 pb-3">
-                  {t('follow_up.overdue')}
-                </Text>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                disabled={!canWrite}
-                onPress={() => setAssignOpen(true)}
-                className="min-h-11 flex-row items-center gap-3 border-t border-border px-4 py-2.5 active:bg-muted">
-                <Text variant="callout" tone="muted" className="w-32">
-                  {t('assignee')}
-                </Text>
-                <Text variant="callout" className="flex-1 text-right">
-                  {assignee ? fullName(assignee) : t('unassigned')}
-                </Text>
-                {canWrite ? <Icon name="forward" tone="muted-foreground" size={16} /> : null}
-              </Pressable>
-            </Section>
+            <View>
+              <SectionTitle icon="calendar" title={t('follow_up_title')} />
+              <DetailBox>
+                <View className={isOverdue(lead.follow_up_date, lead.status) ? 'bg-destructive/5' : undefined}>
+                  <DetailRow
+                    icon="clock"
+                    tone={isOverdue(lead.follow_up_date, lead.status) ? 'problem' : undefined}
+                    label={t('follow_up_label')}
+                    value={lead.follow_up_date ? formatDateTime(lead.follow_up_date, i18n.language) : t('none')}
+                    trailing={
+                      isOverdue(lead.follow_up_date, lead.status) ? (
+                        <StatusPill label={t('follow_up.overdue')} tone="problem" />
+                      ) : undefined
+                    }
+                  />
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={!canWrite}
+                  onPress={() => setAssignOpen(true)}
+                  className="min-h-12 flex-row items-center gap-3 px-3.5 py-3 active:bg-muted">
+                  <View className="size-[34px] items-center justify-center rounded-[11px] bg-accent">
+                    <Text className="text-[12px] font-extrabold text-primary">
+                      {assignee ? initialsOf(fullName(assignee)) : '–'}
+                    </Text>
+                  </View>
+                  <View className="min-w-0 flex-1 gap-0.5">
+                    <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                      {t('assignee')}
+                    </Text>
+                    <Text variant="callout" className="font-semibold">
+                      {assignee ? fullName(assignee) : t('unassigned')}
+                    </Text>
+                  </View>
+                  {canWrite ? <Icon name="forward" tone="muted-foreground" size={16} /> : null}
+                </Pressable>
+              </DetailBox>
+            </View>
 
             {lead.notes ? (
-              <Section title={t('notes')}>
-                <Text variant="callout" selectable className="px-4 py-3">
-                  {lead.notes}
-                </Text>
-              </Section>
+              <View>
+                <SectionTitle icon="message" title={t('notes')} />
+                <DetailBox className="px-3.5 py-3">
+                  <Text variant="callout" selectable>
+                    {lead.notes}
+                  </Text>
+                </DetailBox>
+              </View>
             ) : null}
 
             {canWrite ? (
-              <View className="gap-2">
-                <Input
-                  label={t('note_add')}
+              <View className="flex-row items-end gap-2 rounded-xl border border-border bg-card p-2">
+                <TextInput
+                  accessibilityLabel={t('note_add')}
                   placeholder={t('note_placeholder')}
                   value={note}
                   onChangeText={setNote}
                   multiline
                   maxLength={2000}
-                  className="min-h-20 py-3"
+                  placeholderTextColorClassName="accent-muted-foreground"
+                  className="min-h-11 flex-1 px-2.5 py-2.5 text-[15px] text-foreground"
                 />
-                <Button
-                  title={t('note_save')}
-                  variant="secondary"
-                  disabled={!note.trim()}
-                  loading={addNote.isPending}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('note_save')}
+                  disabled={!note.trim() || addNote.isPending}
                   onPress={() => addNote.mutate(note.trim())}
-                />
+                  className={`size-11 items-center justify-center rounded-xl bg-accent active:opacity-80 ${!note.trim() ? 'opacity-50' : ''}`}>
+                  {addNote.isPending ? <ActivityIndicator /> : <Icon name="send" tone="primary" size={18} />}
+                </Pressable>
               </View>
             ) : null}
 
-            <Section title={t('timeline')}>
-              {events.data && events.data.items.length > 0 ? (
-                events.data.items.map((e, i, all) => (
-                  <View key={e.uuid} className={`gap-0.5 px-4 py-2.5 ${i < all.length - 1 ? 'border-b border-border' : ''}`}>
-                    <Text variant="callout">{t(`event.${e.event_type}`)}</Text>
-                    <Text variant="footnote" tone="muted">
-                      {formatDateTime(e.created_at, i18n.language)}
-                    </Text>
-                    {e.payload?.body ? (
-                      <Text variant="callout" selectable>
-                        {String(e.payload.body)}
-                      </Text>
-                    ) : null}
-                  </View>
-                ))
-              ) : (
-                <Text variant="callout" tone="muted" className="px-4 py-3">
-                  {events.isError ? errorText(events.error) : t('timeline_empty')}
-                </Text>
-              )}
-            </Section>
+            <View>
+              <SectionTitle icon="clock" title={t('timeline')} />
+              <DetailBox className="p-3.5">
+                {events.data && events.data.items.length > 0 ? (
+                  events.data.items.map((e, i, all) => (
+                    <View key={e.uuid} className="flex-row gap-3">
+                      <View className="items-center">
+                        <View className={`mt-1 size-2.5 rounded-full ${i === 0 ? 'bg-primary' : 'bg-muted-foreground'}`} />
+                        {i < all.length - 1 ? <View className="w-0.5 flex-1 bg-border" /> : null}
+                      </View>
+                      <View className={`min-w-0 flex-1 gap-0.5 ${i < all.length - 1 ? 'pb-3.5' : ''}`}>
+                        <Text variant="callout" className="font-semibold">
+                          {t(`event.${e.event_type}`)}
+                        </Text>
+                        <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                          {formatDateTime(e.created_at, i18n.language)}
+                        </Text>
+                        {e.payload?.body ? (
+                          <Text variant="callout" selectable>
+                            {String(e.payload.body)}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </View>
+                  ))
+                ) : (
+                  <Text variant="callout" tone="muted">
+                    {events.isError ? errorText(events.error) : t('timeline_empty')}
+                  </Text>
+                )}
+              </DetailBox>
+            </View>
           </>
         )}
       </ScrollView>

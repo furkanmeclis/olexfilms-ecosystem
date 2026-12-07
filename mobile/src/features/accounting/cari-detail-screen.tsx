@@ -2,20 +2,23 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { formatDate, formatDateTime, PAGE_SIZE, usePagedList } from '@/features/services/lib';
 import { Sheet } from '@/features/services/sheet';
 import { RefRow } from '@/features/entity/ref-row';
-import { DetailSkeleton, ErrorState, InfoRow, ListFooter, ListSkeleton, Section } from '@/features/services/ui';
+import { DetailSkeleton, ErrorState, ListFooter, ListSkeleton } from '@/features/services/ui';
 import { EmptyState } from '@/ui/empty-state';
+import { cn } from '@/ui/cn';
 import { Input } from '@/ui/input';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
 
+import { FinAction, FinBox, FinChip, FinChips, FinLabel, FinRow, FinSectionHead, ToneTile, toneText } from './finance-ui';
 import { OrderDetailSheet } from './order-detail-sheet';
 import { accountingKey, useAccountingAccess, useCategoryLabels, useOpenDisputeEntries } from './hooks';
 import {
@@ -76,29 +79,31 @@ export function CariDetailScreen() {
       <ErrorState error={cari.error} onRetry={() => void cari.refetch()} />
     )
   ) : (
-    <View className="gap-4 pb-1 pt-2">
-      <View className="gap-2 rounded-lg border border-border bg-card p-4">
-        <View className="flex-row items-center justify-between gap-3">
-          <Text variant="footnote" tone="muted" className="flex-1">
-            {t('fields.balance')}
-          </Text>
-          <StatusPill label={t(`balance.${side}`)} tone={balanceTone(side)} />
+    <View className="gap-3 pb-1 pt-2">
+      <RecordCard className="gap-3.5 p-[18px]">
+        <View className="flex-row items-center gap-3">
+          <ToneTile icon="accounting" tone={balanceTone(side)} />
+          <View className="min-w-0 flex-1 gap-0.5">
+            <FinLabel>{t('fields.balance')}</FinLabel>
+            <Text className={cn('text-[28px] leading-[34px] font-bold tabular-nums', toneText(balanceTone(side)))} numberOfLines={1} adjustsFontSizeToFit>
+              {formatMoney(Math.abs(Number(c.balance)), c.currency, i18n.language)}
+            </Text>
+          </View>
+          <View className="self-start">
+            <StatusPill label={t(`balance.${side}`)} tone={balanceTone(side)} />
+          </View>
         </View>
-        <Text variant="title" className="tabular-nums">
-          {formatMoney(Math.abs(Number(c.balance)), c.currency, i18n.language)}
-        </Text>
         {/* Read from the active organization's book (the default): positive = the counterparty owes it. */}
-        <Text variant="callout">
-          {t(`balance_sentence.${side}`, {
-            name: c.counterparty.name,
-            amount: formatMoney(Math.abs(Number(c.balance)), c.currency, i18n.language),
-          })}
-        </Text>
-        <Text variant="footnote" tone="muted">
-          {t(`counterparty.${counterpartyKind(c)}`)}
-        </Text>
-      </View>
-      <Section>
+        <View className="rounded-xl bg-muted px-3 py-2.5">
+          <Text variant="callout">
+            {t(`balance_sentence.${side}`, {
+              name: c.counterparty.name,
+              amount: formatMoney(Math.abs(Number(c.balance)), c.currency, i18n.language),
+            })}
+          </Text>
+        </View>
+      </RecordCard>
+      <FinBox className="px-0">
         {/* TEC-1219: the counterparty opens its record (a customer, or an organization of the network; fleets stay plain). */}
         {c.counterparty.type === 'user' || c.counterparty.org_type !== 'fleet' ? (
           <RefRow
@@ -107,15 +112,28 @@ export function CariDetailScreen() {
             value={c.counterparty}
           />
         ) : (
-          <InfoRow label={t(`counterparty.${counterpartyKind(c)}`)} value={c.counterparty.name} />
+          <FinRow className="px-4" icon="building" label={t(`counterparty.${counterpartyKind(c)}`)} value={c.counterparty.name} />
         )}
-        <InfoRow label={t('fields.entry_count')} value={c.entry_count} />
-        <InfoRow label={t('fields.last_entry')} value={c.last_entry_at ? formatDateTime(c.last_entry_at, i18n.language) : '—'} />
-        <InfoRow label={t('fields.status')} value={c.active ? t('status.active') : t('status.inactive')} last />
-      </Section>
-      <Text variant="caption" tone="muted" className="px-1">
-        {t('cari.entries')}
-      </Text>
+        <FinRow className="px-4" icon="report" label={t('fields.entry_count')} value={c.entry_count} />
+        <FinRow
+          className="px-4"
+          icon="clock"
+          label={t('fields.last_entry')}
+          value={c.last_entry_at ? formatDateTime(c.last_entry_at, i18n.language) : '—'}
+        />
+        <FinRow
+          className="px-4"
+          icon="info"
+          label={t('fields.status')}
+          right={
+            <View className="min-w-0 flex-1 items-end">
+              <StatusPill label={c.active ? t('status.active') : t('status.inactive')} tone={c.active ? 'done' : 'neutral'} />
+            </View>
+          }
+          last
+        />
+      </FinBox>
+      <FinSectionHead icon="report" title={t('cari.entries')} />
     </View>
   );
 
@@ -127,7 +145,7 @@ export function CariDetailScreen() {
         keyExtractor={(e) => e.uuid}
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-2 px-4 pb-12"
+        contentContainerClassName="gap-2.5 px-4 pb-12"
         ListHeaderComponent={header}
         ListEmptyComponent={
           !c ? undefined : entries.isPending ? (
@@ -142,55 +160,56 @@ export function CariDetailScreen() {
           const disputed = openDisputes.has(e.uuid);
           const disputable = !disputed && access.canDispute && isEntryDisputable(e, access.parentUuid);
           const foreign = e.orig_currency !== e.currency;
+          const tone = Number(e.amount) < 0 ? 'problem' : 'done';
+          const isOrder = e.source_type === 'order';
           return (
-            <View className="gap-1 rounded-lg border border-border bg-card px-4 py-3">
-              <View className="flex-row items-start justify-between gap-3">
-                <Text variant="callout" numberOfLines={2} className="flex-1 font-semibold">
-                  {categoryLabel(e)}
-                </Text>
-                <Text variant="callout" tone={Number(e.amount) < 0 ? 'danger' : 'default'} className="tabular-nums">
+            <RecordCard>
+              <View className="flex-row items-start gap-3">
+                <ToneTile icon={tone === 'problem' ? 'remove' : 'add'} tone={tone} size="md" />
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text variant="callout" numberOfLines={2} className="font-semibold">
+                    {categoryLabel(e)}
+                  </Text>
+                  {e.description ? (
+                    <Text variant="footnote" tone="muted" numberOfLines={2}>
+                      {e.description}
+                    </Text>
+                  ) : null}
+                </View>
+                <Text variant="headline" className={cn('font-bold tabular-nums', toneText(tone))}>
                   {formatMoney(e.amount, e.currency, i18n.language)}
                 </Text>
               </View>
               {foreign ? (
-                <Text variant="footnote" tone="muted" className="text-right tabular-nums">
+                <Text variant="footnote" tone="muted" className="text-right text-[11px] leading-[14px] tabular-nums">
                   {formatMoney(e.orig_amount, e.orig_currency, i18n.language)} ·{' '}
                   {t('entries.rate', { rate: Number(e.rate), date: formatDate(e.rate_date, i18n.language) })}
                 </Text>
               ) : null}
-              <Text variant="footnote" tone="muted" numberOfLines={2}>
-                {[formatDateTime(e.created_at, i18n.language), t(`directions.${e.direction}`), e.description]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
-              {e.source_type === 'order' ? (
-                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setOrderEntry(e.uuid)}>
-                  <Text variant="footnote" tone="primary" className="font-semibold">
-                    {t('order_detail.open')}
-                  </Text>
-                </Pressable>
-              ) : null}
-              {e.reversal_of_uuid || e.voided || disputed || disputable ? (
-                <View className="mt-1 flex-row flex-wrap items-center gap-2">
-                  {e.reversal_of_uuid ? <StatusPill label={t('entries.reversal')} tone="progress" /> : null}
-                  {e.voided ? <StatusPill label={t('entries.voided')} tone="problem" /> : null}
-                  {disputed ? <StatusPill label={t('disputes.status.open')} tone="progress" /> : null}
+              <FinChips>
+                <FinChip icon="calendar" label={formatDateTime(e.created_at, i18n.language)} />
+                <FinChip label={t(`directions.${e.direction}`)} />
+                {disputed ? <StatusPill label={t('disputes.status.open')} tone="progress" /> : null}
+                {e.reversal_of_uuid ? <StatusPill label={t('entries.reversal')} tone="info" /> : null}
+                {e.voided ? <StatusPill label={t('entries.voided')} tone="problem" /> : null}
+              </FinChips>
+              {isOrder || disputable ? (
+                <View className="flex-row flex-wrap gap-2 border-t border-border pt-2.5">
+                  {isOrder ? <FinAction icon="package" title={t('order_detail.open')} onPress={() => setOrderEntry(e.uuid)} /> : null}
                   {disputable ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      hitSlop={8}
+                    <FinAction
+                      icon="alert"
+                      tone="progress"
+                      title={t('disputes.open_action')}
                       onPress={() => {
                         setReason('');
                         setDisputing(e);
-                      }}>
-                      <Text variant="footnote" tone="primary" className="font-semibold">
-                        {t('disputes.open_action')}
-                      </Text>
-                    </Pressable>
+                      }}
+                    />
                   ) : null}
                 </View>
               ) : null}
-            </View>
+            </RecordCard>
           );
         }}
         onEndReachedThreshold={0.5}

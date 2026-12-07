@@ -11,14 +11,14 @@ import type { components } from '@/core/api/schema';
 import { CountryPicker } from '@/features/auth/country-picker';
 import { DEFAULT_COUNTRY, examplePhone, parsePhone, detectCountry } from '@/features/auth/phone-country';
 import { formatDateTime } from '@/features/services/lib';
-import { DetailSkeleton, ErrorState, Section } from '@/features/services/ui';
+import { DetailSkeleton, ErrorState } from '@/features/services/ui';
 import { Button } from '@/ui/button';
-import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
 import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
+import { DangerOutlineButton, IconTile, Panel, StepLabel, tintOf } from './cards';
 import { retryPortal, useFleetRoles } from './lib';
 import {
   canVerify,
@@ -88,34 +88,38 @@ function PhoneStep({
     onError,
   });
   return (
-    <View className="gap-3">
-      <Text variant="callout" tone="muted">
-        {t('transfer_intro')}
-      </Text>
-      <Input
-        label={t('transfer_phone')}
-        icon="phone"
-        placeholder={examplePhone(country) ?? '+905551234567'}
-        hint={t('transfer_phone_hint')}
-        error={touched && phone.trim() && !e164 ? t('transfer_error.phone') : undefined}
-        keyboardType="phone-pad"
-        autoComplete="off"
-        leading={<CountryPicker value={country} onChange={setCountry} />}
-        value={phone}
-        onChangeText={(v) => {
-          setPhone(v);
-          setTouched(true);
-          const c = detectCountry(v);
-          if (c) setCountry(c);
-        }}
-      />
-      <Button
-        title={t('transfer_start')}
-        size="lg"
-        loading={start.isPending}
-        disabled={!e164}
-        onPress={() => start.mutate()}
-      />
+    <View className="gap-2.5">
+      <StepLabel n={1} title={t('transfer_phone')} />
+      <Panel>
+        <Text variant="callout" tone="muted" className="text-[14px] leading-[20px]">
+          {t('transfer_intro')}
+        </Text>
+        <Input
+          label={t('transfer_phone')}
+          icon="phone"
+          placeholder={examplePhone(country) ?? '+905551234567'}
+          hint={t('transfer_phone_hint')}
+          error={touched && phone.trim() && !e164 ? t('transfer_error.phone') : undefined}
+          keyboardType="phone-pad"
+          autoComplete="off"
+          leading={<CountryPicker value={country} onChange={setCountry} />}
+          value={phone}
+          onChangeText={(v) => {
+            setPhone(v);
+            setTouched(true);
+            const c = detectCountry(v);
+            if (c) setCountry(c);
+          }}
+        />
+        <Button
+          title={t('transfer_start')}
+          size="lg"
+          icon="send"
+          loading={start.isPending}
+          disabled={!e164}
+          onPress={() => start.mutate()}
+        />
+      </Panel>
     </View>
   );
 }
@@ -191,24 +195,28 @@ function CodeStep({
     ]);
 
   return (
-    <View className="gap-4">
-      <View className="gap-2 rounded-lg border border-border bg-card p-4">
-        <View className="flex-row items-center justify-between gap-3">
-          <Text variant="headline">{t('transfer_pending')}</Text>
+    <View className="gap-3">
+      <StepLabel n={2} title={t('transfer_step_codes')} />
+      <Panel>
+        <View className="flex-row items-center gap-3">
+          <IconTile icon="clock" tint="warning" />
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text variant="headline" className="text-[16px] leading-[21px]" numberOfLines={1}>
+              {t('transfer_pending')}
+            </Text>
+            <Text variant="footnote" tone="muted">
+              {[
+                t('transfer_expires', { time: formatDateTime(transfer.expires_at, i18n.language) }),
+                t('transfer_attempts', { used: transfer.attempts, max: transfer.max_attempts }),
+              ].join(' · ')}
+            </Text>
+          </View>
           <StatusPill label={t('transfer_status.pending')} tone="progress" />
         </View>
-        <Text variant="callout" tone="muted">
+        <Text variant="footnote" tone="muted">
           {t('transfer_pending_info', { phone: transfer.to_phone_masked })}
         </Text>
-        <Text variant="footnote" tone="muted">
-          {t('transfer_expires', { time: formatDateTime(transfer.expires_at, i18n.language) })}
-        </Text>
-        <Text variant="footnote" tone="muted">
-          {t('transfer_attempts', { used: transfer.attempts, max: transfer.max_attempts })}
-        </Text>
-      </View>
 
-      <View className="gap-3">
         {transfer.from_verified ? (
           <VerifiedLine label={t('transfer_from_code')} />
         ) : (
@@ -237,38 +245,48 @@ function CodeStep({
             onChangeText={(v) => setToCode(cleanCode(v))}
           />
         )}
-        {!transfer.new_owner_known ? (
-          <View className="gap-3">
-            <Text variant="footnote" tone="muted">
+      </Panel>
+      {!transfer.new_owner_known ? (
+        <Panel>
+          <View className="flex-row items-start gap-3">
+            <IconTile icon="info" size="sm" />
+            <Text variant="footnote" tone="muted" className="flex-1">
               {t('transfer_new_owner_hint')}
             </Text>
-            <Input
-              label={t('transfer_new_owner_name')}
-              icon="customer"
-              placeholder={t('transfer_new_owner_name')}
-              maxLength={100}
-              value={name}
-              onChangeText={setName}
-            />
-            <Input
-              label={t('transfer_new_owner_surname')}
-              placeholder={t('transfer_new_owner_surname')}
-              maxLength={100}
-              value={surname}
-              onChangeText={setSurname}
-            />
           </View>
-        ) : null}
-      </View>
+          <Input
+            label={t('transfer_new_owner_name')}
+            icon="customer"
+            placeholder={t('transfer_new_owner_name')}
+            maxLength={100}
+            value={name}
+            onChangeText={setName}
+          />
+          <Input
+            label={t('transfer_new_owner_surname')}
+            placeholder={t('transfer_new_owner_surname')}
+            maxLength={100}
+            value={surname}
+            onChangeText={setSurname}
+          />
+        </Panel>
+      ) : null}
 
       <Button
         title={t('transfer_verify')}
         size="lg"
+        icon="check"
         loading={verify.isPending}
         disabled={cancel.isPending || !canVerify(transfer, { fromCode, toCode, name })}
         onPress={() => verify.mutate()}
       />
-      <Button title={t('transfer_cancel')} variant="outline" loading={cancel.isPending} disabled={verify.isPending} onPress={confirmCancel} />
+      <DangerOutlineButton
+        size="lg"
+        title={t('transfer_cancel')}
+        loading={cancel.isPending}
+        disabled={verify.isPending}
+        onPress={confirmCancel}
+      />
     </View>
   );
 }
@@ -276,12 +294,12 @@ function CodeStep({
 function VerifiedLine({ label }: { label: string }) {
   const { t } = useTranslation('customer');
   return (
-    <View className="min-h-12 flex-row items-center gap-3 rounded-lg border border-border bg-card px-4">
-      <Icon name="check" tone="primary" size={18} />
-      <Text variant="callout" className="flex-1">
+    <View className="min-h-12 flex-row items-center gap-3 rounded-md bg-muted px-3">
+      <IconTile icon="check" tint="success" size="sm" />
+      <Text variant="callout" className="flex-1 font-semibold">
         {label}
       </Text>
-      <Text variant="footnote" tone="muted">
+      <Text variant="footnote" className="font-semibold text-success">
         {t('transfer_verified')}
       </Text>
     </View>
@@ -332,7 +350,7 @@ export function CustomerVehicleTransferScreen() {
   } else if (done) {
     body = (
       <View className="items-center gap-3 py-6">
-        <Icon name="check" tone="primary" size={36} />
+        <IconTile icon="check" tint="success" size="xl" />
         <Text variant="title" className="text-center">
           {t('transfer_done_title')}
         </Text>
@@ -362,10 +380,10 @@ export function CustomerVehicleTransferScreen() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-4 px-4 pb-12 pt-2"
+        contentContainerClassName="gap-3 px-4 pb-12 pt-2"
         refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         {error ? (
-          <View className="rounded-lg border border-destructive bg-card p-3">
+          <View className="rounded-lg border border-destructive/40 bg-destructive/10 p-3">
             <Text variant="callout" tone="danger" accessibilityRole="alert">
               {error}
             </Text>
@@ -373,13 +391,13 @@ export function CustomerVehicleTransferScreen() {
         ) : null}
         {body}
         {!done && !readOnly && history.length > 0 ? (
-          <Section title={t('transfer_history')}>
-            {history.map((h, i) => (
-              <View
-                key={h.uuid}
-                className={`min-h-12 flex-row items-center gap-3 px-4 py-3 ${i < history.length - 1 ? 'border-b border-border' : ''}`}>
-                <View className="flex-1 gap-0.5">
-                  <Text variant="callout" numberOfLines={1}>
+          <View className="gap-2.5">
+            <StepLabel title={t('transfer_history')} />
+            {history.map((h) => (
+              <Panel key={h.uuid} className="flex-row items-center">
+                <IconTile icon="transfer" tint={tintOf(transferTone(h.status))} size="row" />
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text variant="callout" className="font-semibold tabular-nums" numberOfLines={1}>
                     {h.to_phone_masked}
                   </Text>
                   <Text variant="footnote" tone="muted">
@@ -387,9 +405,9 @@ export function CustomerVehicleTransferScreen() {
                   </Text>
                 </View>
                 <StatusPill label={t(`transfer_status.${h.status}`)} tone={transferTone(h.status)} />
-              </View>
+              </Panel>
             ))}
-          </Section>
+          </View>
         ) : null}
       </ScrollView>
     </>

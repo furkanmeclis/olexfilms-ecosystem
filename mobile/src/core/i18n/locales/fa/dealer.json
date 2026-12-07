@@ -31,6 +31,7 @@
   "transition_confirm_body": "این تغییر در تاریخچه سرویس ثبت می‌شود.",
   "action_failed": "ذخیره انجام نشد",
   "created_at": "ایجاد {{date}}",
+  "opened_at": "تاریخ ایجاد",
   "completed_at": "تکمیل {{date}}",
   "cancel_reason": "دلیل لغو: {{reason}}",
   "warranty_reapply": "نصب مجدد از درخواست گارانتی",

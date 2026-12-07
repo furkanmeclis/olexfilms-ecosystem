@@ -4,13 +4,13 @@ import { Pressable, View } from 'react-native';
 
 import { isApiError } from '@/core/api/errors';
 import { EmptyState } from '@/ui/empty-state';
-import { SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { formatDate, formatNumber, go } from '@/features/warehouse/format';
 import { Card, ErrorState, Field, ListSkeleton } from '@/features/warehouse/parts';
+import { Bar, IconTile, MetaTile, Panel, SectionTitle, TileGrid, TimelineRow, toneTint } from '@/features/center-ops/parts';
 import { unitStatusTone } from '@/features/warehouse/scan-result-card';
 
 import { useUnitHistory } from './api';
@@ -27,6 +27,7 @@ export function UnitScreen() {
   const pathname = usePathname();
   const open = (code: string) => go(siblingUnitPath(pathname, code));
   const source = h?.splits.source ?? null;
+  const status = h ? (h.current?.status ?? h.unit.status) : '';
 
   return (
     <>
@@ -42,47 +43,59 @@ export function UnitScreen() {
           )
         ) : (
           <>
-            <Card>
-              <View className="flex-row items-start gap-2 pb-1">
-                <Text variant="headline" className="flex-1">
-                  {h.unit.product.name}
-                </Text>
-                <StatusPill
-                  tone={unitStatusTone(h.current?.status ?? h.unit.status)}
-                  label={t(`stock.status.${h.current?.status ?? h.unit.status}`)}
-                />
+            <Panel hero className="gap-3.5">
+              <View className="flex-row items-center gap-3">
+                <IconTile icon="barcode" tint={toneTint(unitStatusTone(status))} size="xl" />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text variant="headline" className="font-bold" numberOfLines={2}>
+                    {h.unit.product.name}
+                  </Text>
+                  <StatusPill tone={unitStatusTone(status)} label={t(`stock.status.${status}`)} />
+                </View>
               </View>
-              <Field label={t('fields.barcode')} value={h.unit.barcode} mono />
-              <Field label={t('fields.sku')} value={h.unit.product.sku} mono />
-              <Field label={t('stock.unit.kind')} value={t(`stock.unit_kind.${h.unit.unit_kind}`)} />
               {h.unit.remaining_meters ? (
-                <Field
-                  label={t('fields.meters')}
-                  value={`${formatNumber(h.unit.remaining_meters, 2)} / ${formatNumber(h.unit.initial_meters, 2)} m`}
-                />
-              ) : null}
-              {h.current ? (
-                <>
-                  <Field label={t('stock.unit.holder')} value={h.current.holder.name} />
-                  <Field
-                    label={t('stock.unit.owner')}
-                    value={
-                      h.current.owner.masked
-                        ? t('stock.history.masked')
-                        : (h.current.owner.location?.code ?? h.current.owner.organization?.name ?? t('scan.unplaced'))
-                    }
+                <View className="gap-1.5">
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Text tone="muted" className="text-[12px] leading-[16px]">
+                      {t('fields.meters')}
+                    </Text>
+                    <Text variant="footnote" className="font-bold tabular-nums">
+                      {`${formatNumber(h.unit.remaining_meters, 2)} / ${formatNumber(h.unit.initial_meters, 2)} m`}
+                    </Text>
+                  </View>
+                  <Bar
+                    className="h-2"
+                    percent={Number(h.unit.initial_meters) > 0 ? (Number(h.unit.remaining_meters) / Number(h.unit.initial_meters)) * 100 : 0}
                   />
-                </>
+                </View>
               ) : null}
-            </Card>
+              <TileGrid>
+                <MetaTile label={t('fields.barcode')} value={h.unit.barcode} mono />
+                <MetaTile label={t('fields.sku')} value={h.unit.product.sku} mono />
+                <MetaTile label={t('stock.unit.kind')} value={t(`stock.unit_kind.${h.unit.unit_kind}`)} />
+                {h.current ? (
+                  <>
+                    <MetaTile label={t('stock.unit.holder')} value={h.current.holder.name} />
+                    <MetaTile
+                      label={t('stock.unit.owner')}
+                      value={
+                        h.current.owner.masked
+                          ? t('stock.history.masked')
+                          : (h.current.owner.location?.code ?? h.current.owner.organization?.name ?? t('scan.unplaced'))
+                      }
+                    />
+                  </>
+                ) : null}
+              </TileGrid>
+            </Panel>
 
             {/* TEC-1221: usage credits of a serial piece unit (none for a roll or a fixed barcode). */}
             {h.credits ? <UnitCreditsSection barcode={h.unit.barcode} credits={h.credits} /> : null}
 
             {h.holdings.length > 1 ? (
               <>
-                <SectionHeader title={t('stock.unit.holdings')} />
-                <Card>
+                <SectionTitle icon="location" title={t('stock.unit.holdings')} />
+                <Card className="rounded-xl">
                   {h.holdings.map((x, i) => (
                     <Field
                       key={i}
@@ -96,7 +109,7 @@ export function UnitScreen() {
 
             {/* TEC-1079: the roll this unit was cut from and the parts cut from it (-3M, -3M-2, ...). */}
             {source ? (
-              <Card>
+              <Card className="rounded-xl">
                 <Pressable accessibilityRole="button" onPress={() => open(source.barcode)} className="active:opacity-80">
                   <Field label={t('stock.unit.source')} value={source.barcode} mono />
                   <Field label={t('stock.unit.cut_meters')} value={`${formatNumber(source.meters, 2)} m`} />
@@ -105,7 +118,7 @@ export function UnitScreen() {
             ) : null}
             {h.splits.parts.length ? (
               <>
-                <SectionHeader title={t('stock.unit.parts')} />
+                <SectionTitle icon="hierarchy" title={t('stock.unit.parts')} />
                 <View className="gap-2">
                   {h.splits.parts.map((p) => (
                     <FamilyRowView
@@ -125,36 +138,30 @@ export function UnitScreen() {
               </>
             ) : null}
 
-            <SectionHeader title={t('stock.history.title', { total: h.movements.total })} />
+            <SectionTitle icon="clock" title={t('stock.history.title', { total: h.movements.total })} />
             {h.movements.items.length === 0 ? (
-              <Text variant="callout" tone="muted" className="px-4">
+              <Text variant="callout" tone="muted" className="px-1">
                 {t('stock.history.empty')}
               </Text>
             ) : (
-              <View className="gap-2">
-                {h.movements.items.map((m) => (
-                  <View key={m.uuid} className="gap-0.5 rounded-lg border border-border bg-card px-4 py-3">
-                    <View className="flex-row items-center gap-2">
-                      <Text variant="callout" className="flex-1 font-semibold">
-                        {t(`stock.movement.${m.type}`)}
-                      </Text>
-                      <Text variant="footnote" tone="muted">
-                        {formatDate(m.created_at)}
-                      </Text>
-                    </View>
-                    <Text variant="footnote" tone="muted" numberOfLines={2}>
-                      {[
-                        m.organization_masked ? t('stock.history.masked') : m.organization?.name,
-                        m.to_owner?.location?.code,
-                        m.document ? t(`stock.history.document.${m.document.type}`) : null,
-                        m.actor ? t('stock.history.by', { name: m.actor.name }) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Text>
-                  </View>
+              <Panel className="gap-0 py-3">
+                {h.movements.items.map((m, i) => (
+                  <TimelineRow
+                    key={m.uuid}
+                    title={t(`stock.movement.${m.type}`)}
+                    date={formatDate(m.created_at)}
+                    last={i === h.movements.items.length - 1}
+                    detail={[
+                      m.organization_masked ? t('stock.history.masked') : m.organization?.name,
+                      m.to_owner?.location?.code,
+                      m.document ? t(`stock.history.document.${m.document.type}`) : null,
+                      m.actor ? t('stock.history.by', { name: m.actor.name }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  />
                 ))}
-              </View>
+              </Panel>
             )}
           </>
         )}

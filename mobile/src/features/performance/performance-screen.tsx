@@ -11,7 +11,8 @@ import { useCan } from '@/core/spaces';
 import { Chips, PagedList, PAGE_SIZE, useFormat, usePagedQuery } from '@/features/admin/kit';
 import { EmptyState } from '@/ui/empty-state';
 import type { IconName } from '@/ui/icons';
-import { KpiCard, KpiGrid } from '@/ui/kpi';
+import { IconTile, MetaChip, Segment, type Tint, tintText } from '@/features/center-ops/parts';
+import { cn } from '@/ui/cn';
 import { Text } from '@/ui/text';
 
 import { unwrapPerformance } from './api';
@@ -38,11 +39,30 @@ function Summary({ period }: { period: string }) {
   const shown = ROW_METRICS.filter((m) => metrics[m]?.value !== undefined && metrics[m]?.value !== '');
   if (!shown.length) return null;
   return (
-    <KpiGrid className="px-4 pb-2">
-      {shown.map((m) => (
-        <KpiCard key={m} icon={METRIC_ICON[m] ?? 'chart'}label={t(`performance.metric.${m}`)} value={formatMetric(m, metrics[m], f)} />
-      ))}
-    </KpiGrid>
+    <View className="flex-row flex-wrap gap-2.5 px-4 pb-2 pt-1">
+      {shown.map((m) => {
+        const value = formatMetric(m, metrics[m], f);
+        const label = t(`performance.metric.${m}`);
+        return (
+          <View
+            key={m}
+            accessible
+            accessibilityLabel={`${label}: ${value}`}
+            className="grow basis-[46%] gap-3 rounded-xl border border-border bg-card p-3.5"
+            style={{ borderCurve: 'continuous' }}>
+            <IconTile icon={METRIC_ICON[m] ?? 'chart'} tint={METRIC_TINT[m] ?? 'primary'} size="sm" />
+            <View className="gap-0.5">
+              <Text className="text-[26px] font-bold leading-[30px] tracking-tight tabular-nums" numberOfLines={1} adjustsFontSizeToFit>
+                {value}
+              </Text>
+              <Text tone="muted" className="text-[12px] leading-[16px]" numberOfLines={2}>
+                {label}
+              </Text>
+            </View>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -53,38 +73,49 @@ const METRIC_ICON: Partial<Record<Metric, IconName>> = {
   measurement_rate: 'gauge',
 };
 
+const METRIC_TINT: Partial<Record<Metric, Tint>> = {
+  services_count: 'info',
+  order_volume: 'primary',
+  warranty_start_rate: 'success',
+  measurement_rate: 'highlight',
+};
+
+/** Rank badge: gold for the first, quiet for the rest. */
+const RANK_TINT: Record<number, Tint> = { 1: 'brand', 2: 'muted', 3: 'warning' };
+
 function RankingRow({ row }: { row: Row }) {
   const { t } = useTranslation('governance');
   const f = useFormat();
   const metrics = (row.metrics ?? {}) as Record<string, MetricValue>;
   const shown: Metric[] = ROW_METRICS.filter((m) => metrics[m]?.value !== undefined && metrics[m]?.value !== '').slice(0, 4);
+  const tint = (row.rank && RANK_TINT[row.rank]) || 'muted';
+  const type = t(`performance.type.${row.type ?? 'dealer'}`, { defaultValue: row.type ?? '' });
+  const parent = row.type === 'dealer' ? row.distributor?.name : null;
   return (
-    <View className="mx-4 gap-2 rounded-lg border border-border bg-card px-4 py-3">
+    <View className="mx-4 gap-3 rounded-xl border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
       <View className="flex-row items-center gap-3">
-        <View className="size-8 items-center justify-center rounded-full bg-secondary">
-          <Text variant="footnote" className="font-semibold tabular-nums">
-            {row.rank ?? '–'}
-          </Text>
-        </View>
-        <View className="flex-1 gap-0.5">
-          <Text variant="headline" numberOfLines={1}>
+        <IconTile tint={tint}>
+          <Text className={cn('text-[18px] font-extrabold leading-[22px] tabular-nums', tintText(tint))}>{row.rank ?? '–'}</Text>
+        </IconTile>
+        <View className="min-w-0 flex-1 gap-1">
+          <Text variant="callout" className="font-bold" numberOfLines={1}>
             {row.name}
           </Text>
-          <Text variant="footnote" tone="muted" numberOfLines={1}>
-            {[t(`performance.type.${row.type ?? 'dealer'}`, { defaultValue: row.type ?? '' }), row.province_name, row.type === 'dealer' ? row.distributor?.name : null]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
+          <View className="flex-row flex-wrap gap-1.5">
+            {type ? <MetaChip label={type} /> : null}
+            {row.province_name ? <MetaChip icon="location" label={row.province_name} /> : null}
+            {parent ? <MetaChip icon="network" label={parent} /> : null}
+          </View>
         </View>
       </View>
       {shown.length ? (
-        <View className="flex-row flex-wrap gap-y-1.5">
+        <View className="flex-row flex-wrap gap-1.5">
           {shown.map((m) => (
-            <View key={m} className="w-1/2 gap-0.5">
-              <Text variant="caption" tone="muted" numberOfLines={1}>
+            <View key={m} className="grow basis-[46%] gap-0.5 rounded-[10px] bg-muted px-2.5 py-2">
+              <Text tone="muted" className="text-[11px] leading-[14px]" numberOfLines={1}>
                 {t(`performance.metric.${m}`)}
               </Text>
-              <Text variant="callout" className="font-semibold tabular-nums">
+              <Text variant="footnote" className="text-[14px] font-bold tabular-nums" numberOfLines={1}>
                 {formatMetric(m, metrics[m], f, row.currency)}
               </Text>
             </View>
@@ -134,15 +165,17 @@ export function PerformanceScreen() {
         value={period}
         onChange={setPeriod}
       />
-      <Chips
-        options={[
-          { key: 'all', label: t('performance.type.all') },
-          { key: 'dealer', label: t('performance.type.dealer') },
-          { key: 'distributor', label: t('performance.type.distributor') },
-        ]}
-        value={kind}
-        onChange={setKind}
-      />
+      <View className="px-4 pb-2.5">
+        <Segment<Kind>
+          options={[
+            { value: 'all', label: t('performance.type.all') },
+            { value: 'dealer', label: t('performance.type.dealer') },
+            { value: 'distributor', label: t('performance.type.distributor') },
+          ]}
+          value={kind}
+          onChange={setKind}
+        />
+      </View>
       <Summary period={period} />
     </View>
   );

@@ -11,15 +11,15 @@ import { isApiError } from '@/core/api/errors';
 import { useSession } from '@/core/auth/session';
 import { useSessionCurrencies } from '@/core/currency';
 import { errorMessage } from '@/core/i18n';
+import { toLatinDigits } from '@/core/digits';
 import { activeMembership, kindsOf, useCan } from '@/core/spaces';
+import { Card, CodeTag, IconTile, PillButton, SectionTitle, TotalFigure } from '@/features/dealer-sales/trade-ui';
 import { usePricesVisible } from '@/core/use-prices-visible';
 import { Button } from '@/ui/button';
 import { EmptyState } from '@/ui/empty-state';
 import { cn } from '@/ui/cn';
 import { confirmAction } from '@/ui/confirm';
 import { Icon } from '@/ui/icon';
-import { Input } from '@/ui/input';
-import { SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
@@ -169,22 +169,31 @@ function QuoteSummary({ lines, quote, pending }: { lines: CartLine[]; quote: Quo
   }
   const totals = quoteTotals(lines, quote);
   return (
-    <View className="gap-2 rounded-lg border border-border bg-card p-3.5">
+    <View className="gap-2.5">
       {quote.discount_pct ? (
         <Text variant="footnote" tone="muted">
           {t(quote.first_order ? 'quote.default_first_order' : 'quote.default_standard', { pct: quote.discount_pct })}
         </Text>
       ) : null}
-      <PriceRow label={t('quote.total')} value={formatMoney(totals.total, quote.currency, i18n.language)} strong />
-      <PriceRow
-        label={t('quote.total_try', { local: local ?? '' })}
-        value={totals.totalTry === null || !local ? '—' : formatMoney(totals.totalTry, local, i18n.language)}
-      />
-      <Text variant="footnote" tone="muted">
-        {quote.try_rate
-          ? t('quote.rate', { currency: quote.currency, rate: quote.try_rate, local: local ?? '' })
-          : t('quote.no_rate', { local: local ?? '' })}
-      </Text>
+      <View className="flex-row items-end justify-between gap-3">
+        <TotalFigure label={t('quote.total')} value={formatMoney(totals.total, quote.currency, i18n.language)} size="md" />
+        <View className="shrink items-end gap-0.5">
+          <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px] text-right" numberOfLines={2}>
+            {t('quote.total_try', { local: local ?? '' })}
+          </Text>
+          <Text variant="callout" className="font-semibold tabular-nums" numberOfLines={1}>
+            {totals.totalTry === null || !local ? '—' : formatMoney(totals.totalTry, local, i18n.language)}
+          </Text>
+        </View>
+      </View>
+      <View className="flex-row gap-1.5">
+        <Icon name="info" tone="muted-foreground" size={14} />
+        <Text variant="footnote" tone="muted" className="flex-1 text-[12px] leading-[16px]">
+          {quote.try_rate
+            ? t('quote.rate', { currency: quote.currency, rate: quote.try_rate, local: local ?? '' })
+            : t('quote.no_rate', { local: local ?? '' })}
+        </Text>
+      </View>
       {totals.incomplete ? (
         <Text variant="footnote" tone="danger">
           {t('quote.incomplete')}
@@ -199,8 +208,8 @@ function OwnEstimate({ lines, quote }: { lines: CartLine[]; quote: Quote }) {
   const { t, i18n } = useTranslation('orders');
   const totals = quoteTotals(lines, quote);
   return (
-    <View className="gap-1 rounded-lg border border-border bg-card p-3.5">
-      <PriceRow label={t('measure.estimate_total')} value={`≈ ${formatMoney(totals.total, quote.currency, i18n.language)}`} strong />
+    <View className="gap-1.5">
+      <TotalFigure label={t('measure.estimate_total')} value={`≈ ${formatMoney(totals.total, quote.currency, i18n.language)}`} size="md" />
       <Text variant="footnote" tone={totals.incomplete ? 'danger' : 'muted'}>
         {totals.incomplete ? t('quote.incomplete') : t('measure.estimate_hint')}
       </Text>
@@ -214,19 +223,24 @@ function DealerPicker({ value, onChange, error }: { value: Dealer | null; onChan
   const [open, setOpen] = useState(false);
   return (
     <View className="gap-2">
-      <SectionHeader title={t('buyer_label')} />
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={t('buyer_label')}
         onPress={() => setOpen(true)}
         className={cn(
-          'min-h-14 flex-row items-center gap-3 rounded-lg border bg-card px-4 active:opacity-80',
-          error ? 'border-destructive' : 'border-border',
+          'flex-row items-center gap-3 rounded-[14px] bg-muted p-2.5 active:opacity-80',
+          error && 'border border-destructive',
         )}>
-        <Icon name="building" tone="primary" size={20} />
-        <Text variant="body" tone={value ? 'default' : 'muted'} className="flex-1" numberOfLines={1}>
-          {value?.name ?? t('buyer_pick')}
-        </Text>
-        <Icon name="chevronDown" tone="muted-foreground" size={14} />
+        <IconTile icon="building" hue="highlight" className="size-10 rounded-xl" />
+        <View className="min-w-0 flex-1 gap-px">
+          <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]" numberOfLines={1}>
+            {t('buyer_label')}
+          </Text>
+          <Text variant="callout" tone={value ? 'default' : 'muted'} className="text-[16px] font-semibold" numberOfLines={1}>
+            {value?.name ?? t('buyer_pick')}
+          </Text>
+        </View>
+        <Icon name="forward" tone="muted-foreground" size={16} />
       </Pressable>
       {error ? (
         <Text variant="footnote" tone="danger">
@@ -545,16 +559,23 @@ export function OrderNewScreen() {
           headerRight: lines.length
             ? () => (
                 <Pressable accessibilityRole="button" hitSlop={8} onPress={askClear}>
-                  <Text tone="primary">{t('clear')}</Text>
+                  <Text tone="danger" className="font-semibold">
+                    {t('clear')}
+                  </Text>
                 </Pressable>
               )
             : undefined,
         }}
       />
-      <Screen keyboardShouldPersistTaps="handled">
+      <Screen className="gap-3.5" keyboardShouldPersistTaps="handled">
         {parent ? (
-          <View className="gap-2 rounded-lg border border-border bg-card px-4 py-3" testID="supplement-banner">
-            <Text variant="headline">{t('supplement.banner', { no: parent.order_no })}</Text>
+          <Card className="gap-2" testID="supplement-banner">
+            <View className="flex-row items-center gap-3">
+              <IconTile icon="packageIn" hue="info" />
+              <Text variant="headline" className="flex-1">
+                {t('supplement.banner', { no: parent.order_no })}
+              </Text>
+            </View>
             <Text variant="callout" tone="muted">
               {t('buyer_label')}: {parent.buyer.name}
             </Text>
@@ -564,7 +585,7 @@ export function OrderNewScreen() {
             <View className="self-start">
               <Button title={t('supplement.leave')} variant="ghost" onPress={leaveSupplement} />
             </View>
-          </View>
+          </Card>
         ) : null}
         {!lines.length ? (
           <EmptyState
@@ -575,33 +596,43 @@ export function OrderNewScreen() {
           />
         ) : (
           <>
-            {center && !parent ? <DealerPicker value={buyer} onChange={setBuyer} error={touched && !buyer ? t('buyer_required') : undefined} /> : null}
-            {seller && activeWarehouses.length > 0 ? (
-              <View className="gap-1.5">
-                <WarehouseField
-                  label={t('seller_warehouse')}
-                  value={sellerWarehouse}
-                  onChange={(w) => setPickedWarehouse(w.uuid)}
-                />
-                <Text variant="footnote" tone="muted">
-                  {t('seller_warehouse_hint')}
-                </Text>
-              </View>
+            {(center && !parent) || (seller && activeWarehouses.length > 0) || (seller && canShip) ? (
+              <Card className="gap-2.5">
+                {center && !parent ? (
+                  <DealerPicker value={buyer} onChange={setBuyer} error={touched && !buyer ? t('buyer_required') : undefined} />
+                ) : null}
+                {seller && activeWarehouses.length > 0 ? (
+                  <View className="gap-1.5">
+                    <WarehouseField
+                      label={t('seller_warehouse')}
+                      value={sellerWarehouse}
+                      onChange={(w) => setPickedWarehouse(w.uuid)}
+                    />
+                    <Text variant="footnote" tone="muted" className="px-1 text-[12px] leading-[17px]">
+                      {t('seller_warehouse_hint')}
+                    </Text>
+                  </View>
+                ) : null}
+                {seller && canShip ? (
+                  <View className="flex-row items-center gap-3 rounded-[14px] bg-muted p-2.5">
+                    <IconTile icon="packageCheck" className="size-10 rounded-xl" />
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <Text variant="callout" className="font-semibold">
+                        {t('self_prepare')}
+                      </Text>
+                      <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                        {t('self_prepare_hint')}
+                      </Text>
+                    </View>
+                    <Switch value={selfPrepare} onValueChange={setSelfPrepare} accessibilityLabel={t('self_prepare')} />
+                  </View>
+                ) : null}
+              </Card>
             ) : null}
-            {seller && canShip ? (
-              <View className="gap-1.5">
-                <View className="min-h-12 flex-row items-center justify-between gap-3 rounded-lg border border-border bg-card px-4">
-                  <Text variant="body" className="flex-1">
-                    {t('self_prepare')}
-                  </Text>
-                  <Switch value={selfPrepare} onValueChange={setSelfPrepare} accessibilityLabel={t('self_prepare')} />
-                </View>
-                <Text variant="footnote" tone="muted">
-                  {t('self_prepare_hint')}
-                </Text>
-              </View>
-            ) : null}
-            <SectionHeader title={t('lines', { count: lines.length })} />
+            <SectionTitle
+              title={t('lines', { count: lines.length })}
+              right={<PillButton icon="add" title={t('add_products')} filled onPress={() => router.push(CATALOG as never)} />}
+            />
             <View className="gap-2.5">
               {lines.map((l) => {
                 const k = lineKey(l);
@@ -611,24 +642,23 @@ export function OrderNewScreen() {
                 const cut = isCutLine(l);
                 const other = otherMeasure(lines, l);
                 return (
-                  <View key={k} testID={`line-${k}`} className="gap-2.5 rounded-lg border border-border bg-card p-3.5">
-                    <View className="flex-row items-start gap-3">
-                      <View className="flex-1 gap-1">
-                        <Text variant="headline" numberOfLines={2}>
+                  <View key={k} testID={`line-${k}`} className="gap-3 rounded-[20px] border border-border bg-card p-3.5">
+                    <View className="flex-row items-center gap-3">
+                      <IconTile icon="package" plain />
+                      <View className="min-w-0 flex-1 gap-1">
+                        <Text variant="callout" className="font-semibold" numberOfLines={2}>
                           {l.name}
                         </Text>
-                        <Text variant="footnote" tone="muted" className="font-mono">
-                          {l.sku}
-                        </Text>
+                        <CodeTag code={l.sku} />
                         {l.sellable_by_meter || cut ? <MeasureBadge measure={lineMeasure(l)} /> : null}
                       </View>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={t('remove')}
-                        hitSlop={8}
+                        hitSlop={4}
                         onPress={() => remove(k)}
-                        className="size-11 items-center justify-center rounded-md active:bg-muted">
-                        <Icon name="delete" tone="muted-foreground" size={20} />
+                        className="size-10 items-center justify-center rounded-xl bg-destructive/10 active:opacity-70">
+                        <Icon name="delete" tone="destructive" size={18} />
                       </Pressable>
                     </View>
                     <AmountStepper
@@ -684,57 +714,69 @@ export function OrderNewScreen() {
                 );
               })}
             </View>
-            <Button title={t('add_products')} icon="add" variant="ghost" onPress={() => router.push(CATALOG as never)} />
             {touched && errors.form === 'too_many' ? (
               <Text variant="footnote" tone="danger">
                 {t('errors.too_many')}
               </Text>
             ) : null}
 
-            <Input
-              label={t('note')}
-              icon="edit"
-              value={note}
-              onChangeText={setNote}
-              placeholder={t('note_placeholder')}
-              multiline
-              maxLength={NOTE_MAX}
-            />
-            {ownQuoting && quote.data ? <OwnEstimate lines={lines} quote={quote.data} /> : null}
-            {quoting ? (
-              buyer ? (
-                <QuoteSummary lines={lines} quote={quote.data} pending={quote.isPending} />
-              ) : (
-                <Text variant="footnote" tone="muted">
-                  {t('quote.pick_buyer')}
+            <Card className="gap-1.5">
+              <View className="flex-row items-center gap-1.5">
+                <Icon name="edit" tone="muted-foreground" size={14} />
+                <Text variant="footnote" className="font-semibold">
+                  {t('note')}
                 </Text>
-              )
-            ) : null}
-            {prices ? (
-              <Text variant="footnote" tone="muted">
-                {t(seller ? 'price_rule_center' : 'price_rule')}
-              </Text>
-            ) : null}
-            {seller ? (
-              <Button
-                title={parent ? t('supplement.create') : t('create_for_dealer')}
-                size="lg"
-                loading={busy === 'submit'}
-                disabled={!!busy}
-                onPress={() => void createForDealer()}
-              />
-            ) : (
-              <View className="gap-2.5">
-                <Button title={t('submit')} size="lg" loading={busy === 'submit'} disabled={!!busy} onPress={askSubmit} />
-                <Button
-                  title={t('save_draft')}
-                  variant="outline"
-                  loading={busy === 'draft'}
-                  disabled={!!busy}
-                  onPress={() => void save(false)}
-                />
               </View>
-            )}
+              <TextInput
+                value={note}
+                onChangeText={(v) => setNote(toLatinDigits(v))}
+                accessibilityLabel={t('note')}
+                placeholder={t('note_placeholder')}
+                placeholderTextColorClassName="accent-muted-foreground"
+                multiline
+                maxLength={NOTE_MAX}
+                className="min-h-16 rounded-xl bg-muted px-3 py-2.5 text-[15px] text-foreground"
+              />
+            </Card>
+
+            <Card accent className="gap-3 p-4">
+              {ownQuoting && quote.data ? <OwnEstimate lines={lines} quote={quote.data} /> : null}
+              {quoting ? (
+                buyer ? (
+                  <QuoteSummary lines={lines} quote={quote.data} pending={quote.isPending} />
+                ) : (
+                  <Text variant="footnote" tone="muted">
+                    {t('quote.pick_buyer')}
+                  </Text>
+                )
+              ) : null}
+              {prices ? (
+                <Text variant="footnote" tone="muted">
+                  {t(seller ? 'price_rule_center' : 'price_rule')}
+                </Text>
+              ) : null}
+              {seller ? (
+                <Button
+                  title={parent ? t('supplement.create') : t('create_for_dealer')}
+                  icon="forward"
+                  size="lg"
+                  loading={busy === 'submit'}
+                  disabled={!!busy}
+                  onPress={() => void createForDealer()}
+                />
+              ) : (
+                <View className="gap-2.5">
+                  <Button title={t('submit')} icon="send" size="lg" loading={busy === 'submit'} disabled={!!busy} onPress={askSubmit} />
+                  <Button
+                    title={t('save_draft')}
+                    variant="outline"
+                    loading={busy === 'draft'}
+                    disabled={!!busy}
+                    onPress={() => void save(false)}
+                  />
+                </View>
+              )}
+            </Card>
           </>
         )}
       </Screen>

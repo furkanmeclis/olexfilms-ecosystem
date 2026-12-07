@@ -8,16 +8,16 @@ import { Alert, Pressable, TextInput, View } from 'react-native';
 import { api, unwrap } from '@/core/api/client';
 import { isApiError } from '@/core/api/errors';
 import { useSessionCurrencies } from '@/core/currency';
+import { toLatinDigits } from '@/core/digits';
 import { useCan } from '@/core/spaces';
-import { Chips, PAGE_SIZE, useDebounced, useFormat, usePagedQuery } from '@/features/admin/kit';
+import { PAGE_SIZE, useDebounced, useFormat, usePagedQuery } from '@/features/admin/kit';
 import { PickerSheet } from '@/features/picker-sheet';
 import { fullName } from '@/features/services/lib';
 import { ContinuousScanner, type ScanOutcome } from '@/features/warehouse/continuous-scanner';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { confirmAction } from '@/ui/confirm';
 import { Icon } from '@/ui/icon';
-import { Input } from '@/ui/input';
-import { List, ListRow, SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
@@ -39,6 +39,7 @@ import {
   type SalePaymentMethod,
   unitBarcode,
 } from './lib';
+import { Card, ChoiceTile, HueIcon, IconTile, InlineField, paymentLook, SectionTitle, TotalFigure } from './trade-ui';
 
 type Picked = { uuid: string; label: string };
 
@@ -252,79 +253,96 @@ export function NewSaleScreen() {
           headerRight: lines.length
             ? () => (
                 <Pressable accessibilityRole="button" hitSlop={8} onPress={askClear}>
-                  <Text tone="primary">{t('quick_sale.clear')}</Text>
+                  <Text tone="danger" className="font-semibold">
+                    {t('quick_sale.clear')}
+                  </Text>
                 </Pressable>
               )
             : undefined,
         }}
       />
       <Screen keyboardShouldPersistTaps="handled">
-        <Button
-          title={t('quick_sale.scan')}
-          size="lg"
-          icon={<Icon name="scan" tone="primary-foreground" size={20} />}
-          onPress={() => setScanning(true)}
-        />
-        <Input
-          label={t('quick_sale.scan_label')}
-          icon="barcode"
-          value={manual}
-          onChangeText={setManual}
-          placeholder={t('quick_sale.scan_placeholder')}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          returnKeyType="done"
-          onSubmitEditing={() => {
-            const code = unitBarcode(manual);
-            setManual('');
-            if (code) void addAndReport({ barcode: code });
-          }}
-        />
-        <Button
-          title={t('quick_sale.search_label')}
-          variant="secondary"
-          icon={<Icon name="search" tone="primary" size={18} />}
-          onPress={() => setPicking('product')}
-        />
+        <Card>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setScanning(true)}
+            className="min-h-[88px] items-center justify-center gap-1.5 rounded-2xl border-[1.5px] border-dashed border-primary/50 bg-primary/10 active:opacity-80">
+            <Icon name="scan" tone="primary" size={28} />
+            <Text variant="callout" tone="primary" className="text-[16px] font-bold">
+              {t('quick_sale.scan')}
+            </Text>
+          </Pressable>
+          <View className="flex-row gap-2">
+            <View className="min-h-11 flex-1 flex-row items-center gap-2 rounded-xl bg-muted px-3">
+              <Icon name="barcode" tone="muted-foreground" size={16} />
+              <TextInput
+                value={manual}
+                onChangeText={(v) => setManual(toLatinDigits(v))}
+                accessibilityLabel={t('quick_sale.scan_label')}
+                placeholder={t('quick_sale.scan_placeholder')}
+                placeholderTextColorClassName="accent-muted-foreground"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                returnKeyType="done"
+                onSubmitEditing={() => {
+                  const code = unitBarcode(manual);
+                  setManual('');
+                  if (code) void addAndReport({ barcode: code });
+                }}
+                className="min-h-11 flex-1 text-[15px] text-foreground"
+              />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPicking('product')}
+              className="min-h-11 flex-row items-center gap-1.5 rounded-xl bg-accent px-3 active:opacity-70">
+              <Icon name="search" tone="primary" size={15} />
+              <Text variant="footnote" tone="primary" className="font-bold">
+                {t('quick_sale.search_label')}
+              </Text>
+            </Pressable>
+          </View>
+        </Card>
 
-        <SectionHeader title={t('quick_sale.lines', { count: lines.length })} />
+        <SectionTitle title={t('quick_sale.lines', { count: lines.length })} />
         {lines.length ? (
           <View className="gap-2">
             {lines.map((l) => {
               const priceError = normalizeMoney(l.unitPrice) === null;
               const below = seeCost && isBelowCost(normalizeMoney(l.unitPrice), l.purchasePrice);
               return (
-                <View key={l.barcode} className="gap-2 rounded-lg border border-border bg-card px-3.5 py-3">
-                  <View className="flex-row items-start gap-3">
-                    <View className="flex-1 gap-0.5">
-                      <Text variant="headline" numberOfLines={2}>
+                <Card key={l.barcode} className="p-3">
+                  <View className="flex-row items-center gap-3">
+                    <IconTile icon="package" plain />
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <Text variant="callout" className="font-semibold" numberOfLines={2}>
                         {l.name}
                       </Text>
-                      <Text variant="footnote" tone="muted" className="font-mono" numberOfLines={1}>
+                      <Text variant="footnote" tone="muted" className="font-mono text-[11px] leading-[14px]" numberOfLines={1}>
                         {l.barcode}
                       </Text>
                     </View>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={t('quick_sale.remove_line')}
-                      hitSlop={8}
+                      hitSlop={6}
                       onPress={() => setLines(linesRef.current.filter((x) => x.barcode !== l.barcode))}
-                      className="size-8 items-center justify-center rounded-md active:bg-muted">
-                      <Icon name="close" tone="muted-foreground" size={16} />
+                      className="size-9 items-center justify-center rounded-[11px] bg-destructive/10 active:opacity-70">
+                      <Icon name="delete" tone="destructive" size={17} />
                     </Pressable>
                   </View>
-                  <View className="flex-row items-center gap-3">
+                  <View className="flex-row items-center gap-2.5">
                     {l.unitKind === 'fixed' && l.available > 1 ? (
-                      <View className="flex-row items-center gap-1">
+                      <View className="h-10 flex-row items-center gap-0.5 rounded-xl bg-muted px-[3px]">
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={t('quick_sale.decrease')}
                           disabled={l.quantity <= 1}
                           onPress={() => patch(l.barcode, { quantity: l.quantity - 1 })}
-                          className={`size-9 items-center justify-center rounded-md border border-border ${l.quantity <= 1 ? 'opacity-40' : 'active:bg-muted'}`}>
-                          <Icon name="remove" tone="primary" size={16} />
+                          className={cn('size-[34px] items-center justify-center rounded-[10px] bg-accent', l.quantity <= 1 ? 'opacity-40' : 'active:opacity-70')}>
+                          <Icon name="remove" tone="foreground" size={16} />
                         </Pressable>
-                        <Text variant="headline" className="w-8 text-center tabular-nums">
+                        <Text variant="callout" className="w-8 text-center font-bold tabular-nums">
                           {l.quantity}
                         </Text>
                         <Pressable
@@ -332,32 +350,40 @@ export function NewSaleScreen() {
                           accessibilityLabel={t('quick_sale.increase')}
                           disabled={l.quantity >= l.available}
                           onPress={() => patch(l.barcode, { quantity: l.quantity + 1 })}
-                          className={`size-9 items-center justify-center rounded-md border border-border ${l.quantity >= l.available ? 'opacity-40' : 'active:bg-muted'}`}>
-                          <Icon name="add" tone="primary" size={16} />
+                          className={cn('size-[34px] items-center justify-center rounded-[10px] bg-primary', l.quantity >= l.available ? 'opacity-40' : 'active:opacity-70')}>
+                          <Icon name="add" tone="primary-foreground" size={16} />
                         </Pressable>
                       </View>
                     ) : null}
-                    <View className="flex-1" />
-                    <TextInput
-                      value={l.unitPrice}
-                      onChangeText={(v) => patch(l.barcode, { unitPrice: v })}
-                      accessibilityLabel={t('fields.unit_price')}
-                      placeholder={t('price_placeholder')}
-                      placeholderTextColorClassName="accent-muted-foreground"
-                      keyboardType="decimal-pad"
-                      className={`min-h-10 w-32 rounded-md border bg-background px-2 text-right text-[17px] text-foreground tabular-nums ${priceError ? 'border-destructive' : 'border-border'}`}
-                    />
-                    <Text variant="callout" tone="muted">
-                      {l.currency}
-                    </Text>
+                    <View
+                      className={cn(
+                        'h-10 flex-1 flex-row items-center gap-1.5 rounded-xl bg-muted px-2.5',
+                        priceError && 'border border-destructive',
+                      )}>
+                      <Text variant="footnote" tone="muted" className="text-[12px]" numberOfLines={1}>
+                        {t('fields.unit_price')}
+                      </Text>
+                      <TextInput
+                        value={l.unitPrice}
+                        onChangeText={(v) => patch(l.barcode, { unitPrice: v })}
+                        accessibilityLabel={t('fields.unit_price')}
+                        placeholder={t('price_placeholder')}
+                        placeholderTextColorClassName="accent-muted-foreground"
+                        keyboardType="decimal-pad"
+                        className="h-10 min-w-0 flex-1 text-right text-[15px] font-semibold text-foreground tabular-nums"
+                      />
+                      <Text variant="footnote" tone="muted">
+                        {l.currency}
+                      </Text>
+                    </View>
                   </View>
                   {below ? <StatusPill label={t('prices.below_cost')} tone="problem" /> : null}
-                </View>
+                </Card>
               );
             })}
           </View>
         ) : (
-          <Text variant="callout" tone="muted">
+          <Text variant="callout" tone="muted" className="px-1">
             {t('quick_sale.empty_cart')}
           </Text>
         )}
@@ -367,83 +393,96 @@ export function NewSaleScreen() {
           </Text>
         ) : null}
 
-        <SectionHeader title={t('quick_sale.payment')} />
-        <List>
-          <ListRow
-            icon="customer"
-            title={customer?.label ?? t('fields.customer_optional')}
-            subtitle={customer ? t('fields.customer') : undefined}
-            onPress={() => setPicking('customer')}
-            trailing={
-              customer ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('quick_sale.clear_customer')}
-                  hitSlop={8}
-                  onPress={() => setCustomer(null)}>
-                  <Icon name="close" tone="muted-foreground" size={16} />
-                </Pressable>
-              ) : undefined
-            }
-            last
-          />
-        </List>
+        <SectionTitle title={t('quick_sale.payment')} />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPicking('customer')}
+          className={cn(
+            'flex-row items-center gap-3 rounded-2xl border bg-card p-3 active:opacity-80',
+            customer ? 'border-border' : 'border-dashed border-border',
+          )}>
+          <IconTile icon="customer" hue={customer ? 'primary' : 'muted'} size="md" plain={!customer} />
+          <View className="min-w-0 flex-1 gap-0.5">
+            {customer ? (
+              <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]">
+                {t('fields.customer')}
+              </Text>
+            ) : null}
+            <Text variant="callout" tone={customer ? 'default' : 'muted'} className="font-semibold" numberOfLines={1}>
+              {customer?.label ?? t('fields.customer_optional')}
+            </Text>
+          </View>
+          {customer ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('quick_sale.clear_customer')}
+              hitSlop={8}
+              onPress={() => setCustomer(null)}>
+              <Icon name="close" tone="muted-foreground" size={16} />
+            </Pressable>
+          ) : (
+            <Icon name="forward" tone="muted-foreground" size={16} />
+          )}
+        </Pressable>
         {errors.customer ? (
           <Text variant="footnote" tone="danger">
             {t(`validation.${errors.customer}`)}
           </Text>
         ) : null}
-        <Chips
-          className="-mx-4"
-          options={SALE_PAYMENT_METHODS.map((m) => ({ key: m, label: t(`payment_methods.${m}`) }))}
-          value={payment}
-          onChange={setPayment}
-        />
-        <Input
-          label={t('fields.note')}
-          icon="edit"
-          value={note}
-          onChangeText={setNote}
-          placeholder={t('note_placeholder')}
-          multiline
-          maxLength={5000}
-        />
+        <View className="flex-row gap-2">
+          {SALE_PAYMENT_METHODS.map((m) => (
+            <ChoiceTile
+              key={m}
+              {...paymentLook(m)}
+              label={t(`payment_methods.${m}`)}
+              selected={payment === m}
+              onPress={() => setPayment(m)}
+            />
+          ))}
+        </View>
+        <Card className="gap-0 py-1">
+          <InlineField
+            icon="edit"
+            label={t('fields.note')}
+            value={note}
+            onChangeText={setNote}
+            placeholder={t('note_placeholder')}
+            multiline
+            maxLength={5000}
+            last
+          />
+        </Card>
 
-        <View className="gap-1.5 rounded-lg border border-border bg-card px-4 py-3">
-          <View className="flex-row justify-between gap-2">
-            <Text variant="headline">{t('fields.total')}</Text>
-            <Text variant="headline" className="tabular-nums">
-              {f.money(totals.total, currency)}
-            </Text>
+        <Card accent className="gap-3 p-4">
+          <View className="flex-row items-end justify-between gap-3">
+            <TotalFigure label={t('fields.total')} value={f.money(totals.total, currency)} />
+            {seeCost ? (
+              <View className="flex-row items-center gap-1 rounded-full bg-success/15 px-2.5 py-1">
+                <HueIcon name="trendUp" hue="success" size={13} />
+                <Text variant="footnote" className="text-[12px] leading-[16px] font-bold text-success tabular-nums" numberOfLines={1}>
+                  {`${t('fields.profit_preview')} ${totals.profit !== null ? f.money(totals.profit, currency) : '–'}`}
+                </Text>
+              </View>
+            ) : null}
           </View>
-          {seeCost ? (
-            <View className="flex-row justify-between gap-2">
-              <Text variant="callout" tone="muted">
-                {t('fields.profit_preview')}
-              </Text>
-              <Text variant="callout" className="tabular-nums">
-                {totals.profit !== null ? f.money(totals.profit, currency) : '–'}
-              </Text>
-            </View>
-          ) : null}
           {seeCost && totals.profitIncomplete ? (
             <Text variant="footnote" tone="muted">
               {t('quick_sale.profit_incomplete')}
             </Text>
           ) : null}
-        </View>
-        {errors.lines || errors.customer ? (
-          // The fields above may be off screen: repeat what blocks the sale next to the button.
-          <View className="flex-row items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2.5">
-            <Icon name="alert" tone="destructive" size={16} />
-            <Text variant="footnote" tone="danger" className="flex-1">
-              {[errors.lines ? t(`validation.${errors.lines}`) : null, errors.customer ? t(`validation.${errors.customer}`) : null]
-                .filter(Boolean)
-                .join('\n')}
-            </Text>
-          </View>
-        ) : null}
-        <Button title={t('quick_sale.submit')} size="lg" loading={busy} disabled={!lines.length} onPress={askSubmit} />
+          {errors.lines || errors.customer ? (
+            // The fields above may be off screen: repeat what blocks the sale next to the button.
+            <View className="flex-row items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2.5">
+              <Icon name="alert" tone="destructive" size={16} />
+              <Text variant="footnote" tone="danger" className="flex-1">
+                {[errors.lines ? t(`validation.${errors.lines}`) : null, errors.customer ? t(`validation.${errors.customer}`) : null]
+                  .filter(Boolean)
+                  .join('\n')}
+              </Text>
+            </View>
+          ) : null}
+          <Button title={t('quick_sale.submit')} icon="check" size="lg" loading={busy} disabled={!lines.length} onPress={askSubmit} />
+        </Card>
       </Screen>
       <ContinuousScanner
         visible={scanning}

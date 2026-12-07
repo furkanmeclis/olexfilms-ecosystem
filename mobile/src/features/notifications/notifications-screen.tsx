@@ -1,16 +1,17 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Pressable, View } from 'react-native';
-import { intlLocale } from '@/core/digits';
+import { formatDigits, intlLocale } from '@/core/digits';
 import { useSession } from '@/core/auth/session';
 import { kindsOf, useResolvedSpace } from '@/core/spaces';
 import { PagedList, PAGE_SIZE, usePagedQuery } from '@/features/admin/kit';
-import { Segmented } from '@/features/warehouse/parts';
+import { type Tint, TintTile } from '@/features/shell/tint';
 import { cn } from '@/ui/cn';
 import { EmptyState } from '@/ui/empty-state';
 import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
 import { Text } from '@/ui/text';
 import { toast } from '@/ui/toast';
 
@@ -56,6 +57,13 @@ export function NotificationsScreen() {
   const readAll = useMutation({ mutationFn: inbox.readAll, onSuccess: refresh, onError });
 
   const hasUnread = list.items.some((n) => !n.read_at);
+  // The bell's count (same query, already cached) on the "Unread" chip.
+  const unreadCount = useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: inbox.unreadCount,
+    enabled: inbox.enabled,
+    staleTime: 30_000,
+  });
 
   const open = (n: AppNotification) => {
     if (!n.read_at) read.mutate(n.uuid);
@@ -89,10 +97,9 @@ export function NotificationsScreen() {
                   hitSlop={8}
                   disabled={readAll.isPending}
                   onPress={() => readAll.mutate()}
-                  className="active:opacity-60">
-                  <Text variant="callout" tone="primary" className="font-semibold">
-                    {t('mark_all')}
-                  </Text>
+                  className="min-h-9 flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3 active:opacity-60">
+                  <Icon name="check" tone="primary" size={15} weight="semibold" />
+                  <Text className="text-[13px] font-bold text-primary">{t('mark_all')}</Text>
                 </Pressable>
               )
             : undefined,
@@ -102,15 +109,8 @@ export function NotificationsScreen() {
         query={list}
         keyOf={(n) => n.uuid}
         header={
-          <View className="px-4 pb-2">
-            <Segmented
-              options={[
-                { value: 'all' as Filter, label: t('filter.all') },
-                { value: 'unread' as Filter, label: t('filter.unread') },
-              ]}
-              value={filter}
-              onChange={setFilter}
-            />
+          <View className="px-4 pb-1">
+            <FilterChips value={filter} onChange={setFilter} unread={unreadCount.data?.count ?? 0} />
           </View>
         }
         empty={{
@@ -124,36 +124,77 @@ export function NotificationsScreen() {
   );
 }
 
+/** Tile tint of each record kind's icon. */
+const ICON_TINT: Partial<Record<IconName, Tint>> = {
+  order: 'info',
+  service: 'highlight',
+  warranty: 'brand',
+  appointment: 'warning',
+  customer: 'primary',
+  customers: 'primary',
+};
+
+/** "All" / "Unread" chips; the unread one carries the count. */
+function FilterChips({ value, onChange, unread }: { value: Filter; onChange: (f: Filter) => void; unread: number }) {
+  const { t, i18n } = useTranslation('notifications');
+  return (
+    <View className="flex-row gap-2 pb-1.5 pt-1" accessibilityRole="tablist">
+      {(['all', 'unread'] as const).map((f) => {
+        const on = f === value;
+        return (
+          <Pressable
+            key={f}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(f)}
+            className={cn(
+              'min-h-9 flex-row items-center gap-1.5 rounded-full border px-3.5 active:opacity-70',
+              on ? 'border-primary bg-primary' : 'border-border bg-card',
+            )}>
+            <Text className={cn('text-[13px] leading-[18px]', on ? 'font-bold text-primary-foreground' : 'font-semibold')}>
+              {t(`filter.${f}`)}
+            </Text>
+            {f === 'unread' && unread > 0 ? (
+              <View className={cn('h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px]', on ? 'bg-primary-foreground' : 'bg-primary')}>
+                <Text className={cn('text-[11px] leading-[14px] font-extrabold tabular-nums', on ? 'text-primary' : 'text-primary-foreground')}>
+                  {formatDigits(unread, i18n.language)}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 function Row({ n, date, onPress }: { n: AppNotification; date: string; onPress: () => void }) {
   const unread = !n.read_at;
+  const icon = notificationIcon(n);
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       className={cn(
-        'mx-4 flex-row items-start gap-3 rounded-2xl border p-4 active:opacity-80',
-        unread ? 'border-primary/25 bg-primary/5' : 'border-border bg-card',
+        'mx-4 flex-row items-start gap-3 rounded-xl border p-3.5 active:opacity-80',
+        unread ? 'border-primary/30 bg-primary/10' : 'border-border bg-card',
       )}
       style={{ borderCurve: 'continuous' }}>
-      <View className={cn('size-10 items-center justify-center rounded-full', unread ? 'bg-primary/15' : 'bg-muted')}>
-        <Icon name={notificationIcon(n)} tone={unread ? 'primary' : 'muted-foreground'} size={18} />
-      </View>
-      <View className="flex-1 gap-1">
+      <TintTile icon={icon} tint={ICON_TINT[icon] ?? 'primary'} size={44} iconSize={20} radius={14} className={ICON_TINT[icon] ? undefined : 'bg-muted'} />
+      <View className="min-w-0 flex-1 gap-1">
         <View className="flex-row items-start gap-2">
-          <Text variant="headline" numberOfLines={2} className={cn('flex-1', !unread && 'font-medium')}>
+          <Text numberOfLines={2} className={cn('flex-1 text-[15px] leading-[20px]', unread ? 'font-bold' : 'font-medium')}>
             {n.title}
           </Text>
-          {unread ? <View className="mt-1.5 size-2 rounded-full bg-primary" /> : null}
+          <Text className="pt-0.5 text-[11px] leading-[14px] text-muted-foreground">{date}</Text>
         </View>
         {n.body ? (
-          <Text variant="callout" tone="muted" numberOfLines={3}>
+          <Text className="text-[13px] leading-[18px] text-muted-foreground" numberOfLines={3}>
             {n.body}
           </Text>
         ) : null}
-        <Text variant="footnote" tone="muted">
-          {date}
-        </Text>
       </View>
+      {unread ? <View className="absolute start-2.5 top-2.5 size-2.5 rounded-full border-2 border-card bg-primary" /> : null}
     </Pressable>
   );
 }

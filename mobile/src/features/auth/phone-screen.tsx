@@ -2,17 +2,18 @@ import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { isApiError } from '@/core/api/errors';
 import { identify } from '@/core/auth/api';
 import { formatDigits } from '@/core/digits';
 import { errorMessage } from '@/core/i18n';
+import { TintTile } from '@/features/shell/tint';
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 
-import { AuthStep } from './auth-layout';
+import { AccountPill, AuthStep } from './auth-layout';
 import { CodeInput } from './code-input';
 import { usePendingLogin } from './pending-login';
 import { formatPhone } from './phone-country';
@@ -96,31 +97,20 @@ export function PhoneScreen() {
 
   return (
     <>
-      <AuthStep title={t('phone_code_title')} subtitle={t('phone_code_subtitle')}>
-        <View className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3" style={{ borderCurve: 'continuous' }}>
-          <View className="size-11 items-center justify-center rounded-full bg-primary/10">
-            <Icon name="message" tone="primary" size={20} />
-          </View>
-          <View className="flex-1 gap-0.5">
-            <Text variant="footnote" tone="muted">
-              {t('phone_code_sent_to')}
-            </Text>
-            {/* Phone numbers never mirror in RTL. */}
-            <Text variant="headline" className="tabular-nums" style={{ writingDirection: 'ltr', textAlign: 'left' }}>
-              {formatPhone(phone)}
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('phone_change_a11y')}
-            hitSlop={8}
-            onPress={() => router.back()}
-            className="rounded-full px-3 py-2 active:opacity-60">
-            <Text variant="callout" tone="primary" className="font-semibold">
-              {t('change')}
-            </Text>
-          </Pressable>
-        </View>
+      <AuthStep title={t('phone_code_title')} subtitle={t('phone_code_subtitle')} icon="message">
+        <AccountPill
+          leading={
+            <View className="ps-1.5">
+              <Icon name="phone" tone="primary" size={18} />
+            </View>
+          }
+          label={t('phone_code_sent_to')}
+          value={formatPhone(phone)}
+          ltr
+          changeLabel={t('change')}
+          changeA11y={t('phone_change_a11y')}
+          onChange={() => router.back()}
+        />
 
         <View className="gap-4">
           <CodeInput
@@ -162,19 +152,20 @@ export function PhoneScreen() {
           </View>
         </View>
 
-        <View className="items-center gap-1">
-          <Text variant="footnote" tone="muted">
-            {t('phone_no_code')}
-          </Text>
-          {wait > 0 ? (
-            <View className="min-h-11 flex-row items-center gap-1.5">
-              <Icon name="clock" tone="muted-foreground" size={14} />
-              <Text variant="callout" tone="muted" className="tabular-nums">
+        <View className="flex-row items-center gap-3 rounded-lg border border-border bg-card p-3.5">
+          <TintTile icon="clock" tint={wait > 0 ? 'warning' : 'primary'} size={40} iconSize={18} radius={20} />
+          <View className="min-w-0 flex-1 gap-0.5">
+            <Text variant="footnote" className="font-semibold">
+              {t('phone_no_code')}
+            </Text>
+            {wait > 0 ? (
+              <Text variant="footnote" tone="muted" className="tabular-nums">
                 {t('phone_resend_wait', { time: clock(wait, i18n.language) })}
               </Text>
-            </View>
-          ) : (
-            <Button variant="ghost" title={t('phone_resend')} loading={resending} onPress={() => void resend()} />
+            ) : null}
+          </View>
+          {wait > 0 ? null : (
+            <Button variant="secondary" title={t('phone_resend')} loading={resending} onPress={() => void resend()} />
           )}
         </View>
       </AuthStep>

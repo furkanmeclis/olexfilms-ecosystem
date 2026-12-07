@@ -35,6 +35,9 @@ export const transferKeys = {
 export function transferTone(s: TransferStatus): StatusTone {
   if (s === 'received') return 'done';
   if (s === 'rejected' || s === 'cancelled') return 'problem';
+  // Mobile redesign: approved is being worked on (blue), shipped is on its way (violet).
+  if (s === 'approved') return 'info';
+  if (s === 'shipped') return 'ready';
   return 'progress';
 }
 

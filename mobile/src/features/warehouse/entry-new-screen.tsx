@@ -15,10 +15,9 @@ import { Text } from '@/ui/text';
 import { entryApi, wk } from './api';
 import { useCurrentWarehouse } from './context';
 import { alertError, replace } from './format';
-import { Chips } from './parts';
+import { Notice, OptionTile, Tile, WarehouseCard } from './jobs-kit';
 import { isIsoDate } from './receiving';
 import { DeliveryFields, type DeliveryValue } from './receiving-ui';
-import { WarehouseField } from './warehouse-picker';
 
 /**
  * Opens a stock entry: printed labels (with_existing) or, at the center, new
@@ -70,44 +69,42 @@ export function EntryNewScreen() {
       <Screen>
         {center ? (
           <>
-            <Chips
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: 'with_existing', label: t('entry_mode.with_existing') },
-                { value: 'generate_new', label: t('entry_mode.generate_new') },
-              ]}
-            />
-            <View className="flex-row items-start gap-2">
-              {/* Decorative; top-aligned with the first line when the hint wraps. */}
-              <View className="pt-[3px]" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <Icon name="barcode" tone="muted-foreground" size={16} />
-              </View>
-              <Text variant="callout" tone="muted" className="flex-1">
-                {t('entries.mode_hint_center')}
-              </Text>
+            <View className="flex-row gap-2.5" accessibilityRole="radiogroup">
+              <OptionTile
+                icon="barcode"
+                label={t('entry_mode.with_existing')}
+                selected={mode === 'with_existing'}
+                onPress={() => setMode('with_existing')}
+              />
+              <OptionTile
+                icon="add"
+                label={t('entry_mode.generate_new')}
+                selected={mode === 'generate_new'}
+                onPress={() => setMode('generate_new')}
+              />
             </View>
+            <Notice icon="barcode">{t('entries.mode_hint_center')}</Notice>
           </>
         ) : (
-          <View className="flex-row items-start gap-2">
-            {/* Decorative; top-aligned with the first line when the hint wraps. */}
-            <View className="pt-[3px]" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Icon name="scan" tone="muted-foreground" size={16} />
-            </View>
-            <Text variant="callout" tone="muted" className="flex-1">
-              {t('entries.mode_hint_distributor')}
-            </Text>
-          </View>
+          <Notice icon="scan">{t('entries.mode_hint_distributor')}</Notice>
         )}
-        <WarehouseField
+        <WarehouseCard
           label={t('fields.warehouse')}
           value={whId}
+          placeholder={t('entries.pick_warehouse')}
           onChange={(w) => setWh(w.uuid)}
           error={tried && !whId ? t('validation.warehouse') : undefined}
         />
-        <Text variant="headline">{t('arrival.title')}</Text>
-        <DeliveryFields value={delivery} onChange={setDelivery} tried={tried} />
-        <Input label={t('fields.note')} placeholder={t('placeholder_note')} value={note} onChangeText={setNote} multiline maxLength={500} className="min-h-20 py-3" />
+        <View className="gap-3 rounded-[18px] border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
+          <View className="flex-row items-center gap-2.5">
+            <Tile icon="truck" hue="highlight" size="xs" />
+            <Text variant="headline" className="flex-1 text-[16px] font-bold" accessibilityRole="header">
+              {t('arrival.title')}
+            </Text>
+          </View>
+          <DeliveryFields value={delivery} onChange={setDelivery} tried={tried} />
+        </View>
+        <Input label={t('fields.note')} placeholder={t('placeholder_note')} value={note} onChangeText={setNote} multiline maxLength={500} className="min-h-20 rounded-[14px] py-3" />
         <Button size="lg" icon={<Icon name="packageIn" tone="primary-foreground" size={18} />} title={t('entries.create')} loading={busy} onPress={() => void submit()} />
       </Screen>
     </>

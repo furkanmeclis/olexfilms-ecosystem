@@ -31,6 +31,7 @@
   "transition_confirm_body": "Изменение сохраняется в истории услуги.",
   "action_failed": "Не удалось сохранить",
   "created_at": "Открыта {{date}}",
+  "opened_at": "Открыта",
   "completed_at": "завершена {{date}}",
   "cancel_reason": "Причина отмены: {{reason}}",
   "warranty_reapply": "Повторное нанесение по гарантийной заявке",

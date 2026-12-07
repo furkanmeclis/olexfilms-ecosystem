@@ -5,20 +5,15 @@ import { View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { useSession } from '@/core/auth/session';
-import {
-  CardRow,
-  Chips,
-  PagedList,
-  PAGE_SIZE,
-  useChildHref,
-  useDebounced,
-  useFormat,
-  usePagedQuery,
-} from '@/features/admin/kit';
+import { IconTile, Segmented, Tag, Tags } from '@/features/admin/center-ui';
+import { Chips, PagedList, PAGE_SIZE, useChildHref, useDebounced, useFormat, usePagedQuery } from '@/features/admin/kit';
 import { Button } from '@/ui/button';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
+import { Text } from '@/ui/text';
 
-import { isOverdue, priorityTone, statusQuery, statusTone, type StatusFilter, type TaskPriority, type TaskStatus } from './lib';
+import { isOverdue, statusQuery, statusTone, type StatusFilter, type TaskPriority, type TaskStatus } from './lib';
+import { PRIORITY_TONE, taskLook } from './look';
 
 type Scope = 'all' | 'mine';
 const STATUS_FILTERS: StatusFilter[] = ['active', 'done', 'cancelled', 'all'];
@@ -70,10 +65,11 @@ export function TasksScreen() {
           <View className="gap-1 pb-1">
             {canWrite ? (
               <View className="px-4 pt-2">
-                <Button title={t('new')} onPress={() => router.push(href('new'))} />
+                <Button title={t('new')} icon="add" className="rounded-xl" onPress={() => router.push(href('new'))} />
               </View>
             ) : null}
-            <Chips
+            <Segmented
+              className="mx-4 mt-2"
               options={(['all', 'mine'] as Scope[]).map((k) => ({ key: k, label: t(`scope.${k}`) }))}
               value={scope}
               onChange={setScope}
@@ -88,27 +84,42 @@ export function TasksScreen() {
         empty={{ icon: 'task', title: query ? t('no_results') : t('empty') }}
         renderItem={({ item }) => {
           const overdue = isOverdue(item);
+          const look = taskLook(item.status as TaskStatus, overdue);
           return (
-            <CardRow
-              title={item.title}
-              subtitle={item.subject_organization.name}
-              meta={[
-                t(`priority.${item.priority as TaskPriority}`),
-                item.assignee?.name ?? t('unassigned'),
-                item.due_at ? `${overdue ? `${t('overdue')} · ` : ''}${f.date(item.due_at)}` : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-              trailing={
-                <View className="items-end gap-1">
-                  <StatusPill label={t(`status.${item.status as TaskStatus}`)} tone={overdue ? 'problem' : statusTone(item.status)} />
-                  {item.priority === 'urgent' || item.priority === 'high' ? (
-                    <StatusPill label={t(`priority.${item.priority}`)} tone={priorityTone(item.priority)} />
-                  ) : null}
+            <View className="mx-4">
+              <RecordCard onPress={() => router.push(href(item.uuid))} accessibilityLabel={item.title}>
+                <View className="flex-row items-center gap-3">
+                  <IconTile icon={look.icon} tone={look.tone} />
+                  <View className="min-w-0 flex-1 gap-1">
+                    <Text variant="callout" className="font-semibold" numberOfLines={2}>
+                      {item.title}
+                    </Text>
+                    <View className="flex-row flex-wrap gap-1">
+                      <StatusPill
+                        label={t(`status.${item.status as TaskStatus}`)}
+                        tone={overdue ? 'problem' : look.tone === 'info' ? 'info' : statusTone(item.status)}
+                      />
+                      <Tag
+                        icon="alert"
+                        label={t(`priority.${item.priority as TaskPriority}`)}
+                        tone={PRIORITY_TONE[item.priority as TaskPriority]}
+                      />
+                    </View>
+                  </View>
                 </View>
-              }
-              onPress={() => router.push(href(item.uuid))}
-            />
+                <Tags>
+                  <Tag icon="building" label={item.subject_organization.name} />
+                  <Tag icon="customer" label={item.assignee?.name ?? t('unassigned')} />
+                  {item.due_at ? (
+                    <Tag
+                      icon="calendar"
+                      label={`${overdue ? `${t('overdue')} · ` : ''}${f.date(item.due_at)}`}
+                      tone={overdue ? 'problem' : undefined}
+                    />
+                  ) : null}
+                </Tags>
+              </RecordCard>
+            </View>
           );
         }}
       />

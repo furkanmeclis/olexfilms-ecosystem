@@ -31,6 +31,7 @@
   "transition_confirm_body": "यह बदलाव सर्विस इतिहास में दर्ज होता है।",
   "action_failed": "सहेजा नहीं जा सका",
   "created_at": "{{date}} को खोली गई",
+  "opened_at": "खोली गई",
   "completed_at": "{{date}} को पूर्ण",
   "cancel_reason": "रद्द करने का कारण: {{reason}}",
   "warranty_reapply": "वारंटी दावे से पुनः इंस्टॉलेशन",

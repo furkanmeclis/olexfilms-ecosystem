@@ -2,21 +2,26 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { formatDateTime } from '@/features/services/lib';
-import { Chips, DetailSkeleton, ErrorState, InfoRow, Section } from '@/features/services/ui';
+import { DetailSkeleton, ErrorState } from '@/features/services/ui';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
-import { StatusPill } from '@/ui/status-pill';
+import { cn } from '@/ui/cn';
+import type { IconName } from '@/ui/icons';
+import { RecordCard } from '@/ui/record-card';
+import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
 
+import { FinBox, FinChip, FinChips, FinHead, FinLabel, FinRow, FinSection, FinSectionHead, ToneTile } from './finance-ui';
 import { accountingKey, useAccountingAccess, useCategoryLabels } from './hooks';
 import {
   canResolveDispute,
+  disputeIcon,
   DISPUTE_TEXT_MAX,
   disputeTone,
   ENTRY_SOURCE_TYPES,
@@ -28,6 +33,12 @@ import {
   resolveInput,
   validateResolve,
 } from './lib';
+
+const RESOLUTION_LOOK: Record<Resolution, { icon: IconName; tone: StatusTone }> = {
+  reversal: { icon: 'undo', tone: 'info' },
+  revision: { icon: 'edit', tone: 'done' },
+  reject: { icon: 'error', tone: 'problem' },
+};
 
 /**
  * One dispute: the disputed row, the reason and, once resolved, the outcome.
@@ -84,7 +95,7 @@ export function DisputeDetailScreen() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-4 px-4 pb-12 pt-2"
+        contentContainerClassName="gap-3 px-4 pb-12 pt-2"
         refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         {!d ? (
           q.isPending ? (
@@ -94,60 +105,94 @@ export function DisputeDetailScreen() {
           )
         ) : (
           <>
-            <View className="gap-2 rounded-lg border border-border bg-card p-4">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text variant="title" numberOfLines={2} className="flex-1">
-                  {d.organization.name}
-                </Text>
-                <StatusPill label={t(`disputes.status.${d.status}`)} tone={disputeTone(d.status)} />
-              </View>
-              <Text variant="footnote" tone="muted">
-                {[t('disputes.to', { name: d.counterparty_organization.name }), formatDateTime(d.created_at, i18n.language)].join(' · ')}
-              </Text>
+            <RecordCard>
+              <FinHead
+                large
+                icon={disputeIcon(d.status)}
+                tone={disputeTone(d.status)}
+                title={d.organization.name}
+                pill={<StatusPill label={t(`disputes.status.${d.status}`)} tone={disputeTone(d.status)} />}
+              />
+              <FinChips>
+                <FinChip icon="building" label={t('disputes.to', { name: d.counterparty_organization.name })} />
+                <FinChip icon="calendar" label={formatDateTime(d.created_at, i18n.language)} />
+              </FinChips>
+            </RecordCard>
+
+            <View className="gap-2">
+              <FinSectionHead icon="accounting" title={t('disputes.entry_title')} />
+              <FinBox>
+                <View className="flex-row items-end justify-between gap-3 pb-2 pt-3.5">
+                  <View className="min-w-0 flex-1 gap-0.5">
+                    <FinLabel>{t('fields.amount')}</FinLabel>
+                    <Text className="text-[26px] leading-[32px] font-bold tabular-nums" numberOfLines={1} adjustsFontSizeToFit>
+                      {formatMoney(d.entry.orig_amount, d.entry.orig_currency, i18n.language)}
+                    </Text>
+                  </View>
+                  {source ? <FinChip label={source} /> : null}
+                </View>
+                <FinRow label={t('fields.date')} value={formatDateTime(d.entry.created_at, i18n.language)} />
+                <FinRow label={t('fields.direction')} value={t(`directions.${d.entry.direction}`)} />
+                <FinRow label={t('fields.category')} value={categories.get(d.entry.category) ?? d.entry.category} last />
+              </FinBox>
             </View>
 
-            <Section title={t('disputes.entry_title')}>
-              <InfoRow label={t('fields.date')} value={formatDateTime(d.entry.created_at, i18n.language)} />
-              <InfoRow label={t('fields.direction')} value={t(`directions.${d.entry.direction}`)} />
-              <InfoRow label={t('fields.category')} value={categories.get(d.entry.category) ?? d.entry.category} />
-              <InfoRow label={t('fields.source')} value={source} />
-              <InfoRow label={t('fields.amount')} value={formatMoney(d.entry.orig_amount, d.entry.orig_currency, i18n.language)} last />
-            </Section>
-
-            <Section title={t('disputes.fields.reason')}>
-              <Text variant="callout" selectable className="px-4 py-3">
-                {d.reason}
-              </Text>
-            </Section>
+            <View className="gap-2">
+              <FinSectionHead icon="message" title={t('disputes.fields.reason')} />
+              <FinBox className="py-3.5">
+                <Text variant="callout" selectable className="leading-[22px]">
+                  {d.reason}
+                </Text>
+              </FinBox>
+            </View>
 
             {d.status !== 'open' ? (
-              <Section title={t('disputes.resolution_title')}>
-                <InfoRow label={t('fields.status')} value={t(`disputes.status.${d.status}`)} />
-                <InfoRow
+              <FinSection icon="check" title={t('disputes.resolution_title')}>
+                <FinRow label={t('fields.status')} value={t(`disputes.status.${d.status}`)} />
+                <FinRow
                   label={t('disputes.fields.corrected_amount')}
                   value={d.corrected_amount ? formatMoney(d.corrected_amount, d.entry.orig_currency, i18n.language) : null}
                 />
-                <InfoRow label={t('disputes.fields.resolution_note')} value={d.resolution_note} />
-                <InfoRow
+                <FinRow label={t('disputes.fields.resolution_note')} value={d.resolution_note} />
+                <FinRow
                   label={t('disputes.fields.resolved_at')}
                   value={d.resolved_at ? formatDateTime(d.resolved_at, i18n.language) : '—'}
                   last
                 />
-              </Section>
+              </FinSection>
             ) : resolvable ? (
-              <Section title={t('disputes.resolve.title')}>
-                <View className="gap-4 p-4">
-                  <Chips<Resolution>
-                    value={form.resolution}
-                    onChange={(r) => {
-                      set('resolution', r);
-                      setErrors({});
-                    }}
-                    options={RESOLUTIONS.map((r) => ({ value: r, label: t(`disputes.resolve.${r}`) }))}
-                  />
-                  <Text variant="footnote" tone="muted">
-                    {t(`disputes.resolve.${form.resolution}_hint`)}
-                  </Text>
+              <View className="gap-2">
+                <FinSectionHead icon="edit" title={t('disputes.resolve.title')} />
+                <FinBox className="gap-3 py-3.5">
+                  <View accessibilityRole="radiogroup" className="gap-2">
+                    {RESOLUTIONS.map((r) => {
+                      const on = form.resolution === r;
+                      return (
+                        <Pressable
+                          key={r}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: on }}
+                          onPress={() => {
+                            set('resolution', r);
+                            setErrors({});
+                          }}
+                          className={cn(
+                            'flex-row items-start gap-3 rounded-[14px] border p-3 active:opacity-80',
+                            on ? 'border-primary bg-accent' : 'border-border bg-muted',
+                          )}>
+                          <ToneTile icon={RESOLUTION_LOOK[r].icon} tone={RESOLUTION_LOOK[r].tone} size="sm" />
+                          <View className="min-w-0 flex-1 gap-0.5">
+                            <Text variant="footnote" className="text-[14px] font-bold">
+                              {t(`disputes.resolve.${r}`)}
+                            </Text>
+                            <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                              {t(`disputes.resolve.${r}_hint`)}
+                            </Text>
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                   {form.resolution === 'revision' ? (
                     <Input
                       label={t('disputes.resolve.corrected_amount', { currency: d.entry.orig_currency })}
@@ -171,11 +216,12 @@ export function DisputeDetailScreen() {
                   <Button
                     title={t(`disputes.resolve.submit_${form.resolution}`)}
                     variant={form.resolution === 'reject' ? 'destructive' : 'primary'}
+                    icon={RESOLUTION_LOOK[form.resolution].icon}
                     loading={resolve.isPending}
                     onPress={submit}
                   />
-                </View>
-              </Section>
+                </FinBox>
+              </View>
             ) : (
               <Text variant="footnote" tone="muted" className="px-1">
                 {t('disputes.waiting')}

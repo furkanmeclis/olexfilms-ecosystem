@@ -11,28 +11,32 @@ import { isApiError } from '@/core/api/errors';
 import { errorMessage, i18n } from '@/core/i18n';
 import { useSession } from '@/core/auth/session';
 import { useCan } from '@/core/spaces';
+import { toLatinDigits } from '@/core/digits';
+import { ErrorState, ListSkeleton, PagedList, useChildHref, useDebounced, useFormat } from '@/features/admin/kit';
 import {
-  CardRow,
-  Chips,
-  ErrorState,
-  InfoRow,
-  ListSkeleton,
-  PagedList,
-  useChildHref,
-  useDebounced,
-  useFormat,
-} from '@/features/admin/kit';
-import { RefRow } from '@/features/entity/ref-row';
+  Badge,
+  Card,
+  Chip,
+  DotTimeline,
+  IconTile,
+  NoteBox,
+  SectionTitle,
+  Segmented,
+  TintButton,
+  toneHue,
+} from '@/features/dealer-sales/trade-ui';
+import { RefText } from '@/features/entity/ref-row';
 import { PickerField, PickerSheet } from '@/features/picker-sheet';
 import { newestFirst } from '@/features/orders/order-summary';
 import { ContinuousScanner, type ScanOutcome } from '@/features/warehouse/continuous-scanner';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
 import { Input } from '@/ui/input';
-import { List, ListRow, SectionHeader } from '@/ui/list';
+import { List, ListRow } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { StatusPill } from '@/ui/status-pill';
-import { StepTimeline } from '@/ui/step-timeline';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
@@ -85,6 +89,15 @@ function alertError(e: unknown) {
 
 function counterparty(tr: Transfer) {
   return tr.role === 'sender' ? tr.receiver : tr.sender;
+}
+
+/** Icon of a transfer's status tile. */
+function statusIcon(s: TransferStatus): IconName {
+  if (s === 'approved') return 'package';
+  if (s === 'shipped') return 'truck';
+  if (s === 'received') return 'packageCheck';
+  if (s === 'rejected' || s === 'cancelled') return 'blocked';
+  return 'clock';
 }
 
 /** Sheet for a rejection or cancellation with an optional reason (iOS and Android alike). */
@@ -188,22 +201,44 @@ export function TransfersScreen() {
         query={list}
         keyOf={(tr) => tr.uuid}
         header={
-          <Chips
+          <Segmented
+            className="mx-4 my-2"
             options={(['open', 'done', 'closed', 'all'] as TransferFilter[]).map((k) => ({ key: k, label: t(`filter.${k}`) }))}
             value={filter}
             onChange={setFilter}
           />
         }
         empty={{ icon: 'transfer', title: query ? t('no_results') : t('empty_title'), body: query ? undefined : t('empty_body') }}
-        renderItem={({ item }) => (
-          <CardRow
-            title={item.transfer_no}
-            subtitle={t(item.role === 'sender' ? 'to' : 'from', { name: counterparty(item).name })}
-            meta={`${t(`kind.${item.kind}`)} · ${t('items', { count: item.item_count })} · ${f.date(item.created_at)}`}
-            trailing={<StatusPill label={t(`status.${item.status}`)} tone={transferTone(item.status)} />}
-            onPress={() => router.push(href(item.uuid))}
-          />
-        )}
+        renderItem={({ item }) => {
+          const tone = transferTone(item.status);
+          return (
+            <Card onPress={() => router.push(href(item.uuid))} className="mx-4">
+              <View className="flex-row items-center gap-3">
+                <IconTile icon={statusIcon(item.status)} hue={toneHue(tone)} />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text variant="callout" className="text-[16px] font-bold tabular-nums" numberOfLines={1}>
+                    {item.transfer_no}
+                  </Text>
+                  <StatusPill label={t(`status.${item.status}`)} tone={tone} />
+                </View>
+                <Icon name="forward" tone="muted-foreground" size={16} />
+              </View>
+              <View className="flex-row items-center gap-2.5 rounded-[14px] bg-muted px-3 py-2.5">
+                <View className="size-7 items-center justify-center rounded-[9px] bg-accent">
+                  <Icon name={item.role === 'sender' ? 'send' : 'packageIn'} tone="primary" size={15} />
+                </View>
+                <Text variant="callout" className="flex-1 font-semibold" numberOfLines={1}>
+                  {t(item.role === 'sender' ? 'to' : 'from', { name: counterparty(item).name })}
+                </Text>
+              </View>
+              <View className="flex-row flex-wrap gap-1.5">
+                <Chip icon={item.kind === 'return' ? 'undo' : 'transfer'} label={t(`kind.${item.kind}`)} />
+                <Chip icon="barcode" label={t('items', { count: item.item_count })} />
+                <Chip icon="calendar" label={f.date(item.created_at)} />
+              </View>
+            </Card>
+          );
+        }}
       />
     </>
   );
@@ -248,98 +283,152 @@ export function TransferDetailScreen() {
   return (
     <>
       <Stack.Screen options={{ title: tr?.transfer_no ?? '', headerLargeTitle: false }} />
-      <Screen refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
+      <Screen className="gap-3.5" refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         {q.isPending ? (
           <ListSkeleton rows={4} inset={false} />
         ) : !tr ? (
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : (
           <>
-            <View className="flex-row items-center justify-between gap-3">
-              <Text variant="title" selectable>
-                {tr.transfer_no}
-              </Text>
-              <StatusPill label={t(`status.${tr.status}`)} tone={transferTone(tr.status)} />
-            </View>
-
-            {actions.length ? (
-              <View className="gap-2">
-                {actions.map((s) => (
-                  <Button
-                    key={s}
-                    title={t(`action.${s}`)}
-                    variant={NEEDS_REASON.includes(s) ? 'outline' : 'primary'}
-                    loading={busy === s}
-                    disabled={!!busy}
-                    onPress={() => ask(s)}
-                  />
-                ))}
-              </View>
-            ) : null}
-
-            <List>
-              <InfoRow label={t('kind_label')} value={t(`kind.${tr.kind}`)} />
-              <RefRow kind="organization" label={t('sender')} value={tr.sender} />
-              <RefRow kind="organization" label={t('receiver')} value={tr.receiver} />
-              {/* TEC-1085: the order the return refers to and a return the parent opened in the giver's name. */}
-              {tr.order ? <InfoRow label={t('return.order')} value={tr.order.order_no} /> : null}
-              {tr.opened_by_parent ? (
-                <InfoRow label={t('return.opened_by')} value={t('return.opened_by_parent', { parent: tr.parent.name })} />
-              ) : null}
-              <InfoRow label={t('created')} value={f.dateTime(tr.created_at)} />
-              {tr.shipped_at ? <InfoRow label={t('shipped_at')} value={f.dateTime(tr.shipped_at)} /> : null}
-              {tr.received_at ? <InfoRow label={t('received_at')} value={f.dateTime(tr.received_at)} /> : null}
-              {/* TEC-1051: no amount for a warehouse role without pricing permissions. */}
-              {prices ? <InfoRow label={t('total')} value={hasAmount(tr.total) ? f.money(tr.total, tr.currency) : '–'} last /> : null}
-            </List>
-
-            {tr.note || tr.decision_note || tr.cancel_reason ? (
-              <View className="gap-1.5 rounded-lg border border-border bg-card px-4 py-3">
-                {tr.note ? <Text variant="callout">{tr.note}</Text> : null}
-                {tr.decision_note ? (
-                  <Text variant="callout" tone="muted">
-                    {tr.decision_note}
+            <Card className="gap-3.5 p-4">
+              <View className="flex-row items-center gap-3">
+                <IconTile icon={statusIcon(tr.status)} hue={toneHue(transferTone(tr.status))} size="lg" />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text variant="title" className="font-bold tabular-nums" selectable numberOfLines={1}>
+                    {tr.transfer_no}
                   </Text>
-                ) : null}
-                {tr.cancel_reason ? (
-                  <Text variant="callout" tone="danger">
-                    {tr.cancel_reason}
-                  </Text>
+                  <StatusPill label={t(`status.${tr.status}`)} tone={transferTone(tr.status)} />
+                </View>
+                {/* TEC-1051: no amount for a warehouse role without pricing permissions. */}
+                {prices ? (
+                  <View className="items-end gap-0.5">
+                    <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]">
+                      {t('total')}
+                    </Text>
+                    <Text variant="headline" tone="primary" className="font-bold tabular-nums">
+                      {hasAmount(tr.total) ? f.money(tr.total, tr.currency) : '–'}
+                    </Text>
+                  </View>
                 ) : null}
               </View>
+              <View className="flex-row items-center gap-1.5 rounded-[14px] bg-muted p-3">
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]">
+                    {t('sender')}
+                  </Text>
+                  <RefText kind="organization" value={tr.sender} variant="callout" numberOfLines={2} />
+                </View>
+                <View className="size-7 items-center justify-center rounded-full bg-accent">
+                  <Icon name="forward" tone="primary" size={15} />
+                </View>
+                <View className="min-w-0 flex-1 items-end gap-0.5">
+                  <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]">
+                    {t('receiver')}
+                  </Text>
+                  <RefText kind="organization" value={tr.receiver} variant="callout" numberOfLines={2} />
+                </View>
+              </View>
+              <View className="flex-row flex-wrap gap-1.5">
+                <Chip icon={tr.kind === 'return' ? 'undo' : 'transfer'} label={`${t('kind_label')}: ${t(`kind.${tr.kind}`)}`} />
+                {/* TEC-1085: the order the return refers to and a return the parent opened in the giver's name. */}
+                {tr.order ? <Chip icon="order" label={`${t('return.order')}: ${tr.order.order_no}`} /> : null}
+                {tr.opened_by_parent ? (
+                  <Chip icon="building" label={t('return.opened_by_parent', { parent: tr.parent.name })} />
+                ) : null}
+                <Chip icon="calendar" label={`${t('created')} ${f.dateTime(tr.created_at)}`} />
+                {tr.shipped_at ? <Chip icon="truck" label={`${t('shipped_at')} ${f.dateTime(tr.shipped_at)}`} /> : null}
+                {tr.received_at ? <Chip icon="packageCheck" label={`${t('received_at')} ${f.dateTime(tr.received_at)}`} /> : null}
+              </View>
+            </Card>
+
+            {tr.note ? (
+              <NoteBox icon="report">
+                <Text variant="callout">{tr.note}</Text>
+              </NoteBox>
+            ) : null}
+            {tr.decision_note ? (
+              <NoteBox icon="info">
+                <Text variant="callout" tone="muted">
+                  {tr.decision_note}
+                </Text>
+              </NoteBox>
+            ) : null}
+            {tr.cancel_reason ? (
+              <NoteBox icon="alert">
+                <Text variant="callout" tone="danger">
+                  {tr.cancel_reason}
+                </Text>
+              </NoteBox>
             ) : null}
 
-            <SectionHeader title={t('items', { count: tr.items?.length ?? tr.item_count })} />
+            <SectionTitle title={t('items', { count: tr.items?.length ?? tr.item_count })} />
             {tr.items?.length ? (
-              <List>
-                {tr.items.map((it, i, arr) => (
-                  <ListRow
-                    key={it.uuid}
-                    icon="barcode"
-                    title={it.product.name}
-                    subtitle={[
-                      it.barcode,
-                      it.meters ? `${f.number(it.meters, 2)} m` : it.quantity ? t('qty', { count: it.quantity }) : null,
-                      it.received ? t('item_received') : it.shipped ? t('item_shipped') : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                    last={i === arr.length - 1}
-                  />
+              <View className="gap-2">
+                {tr.items.map((it) => (
+                  <View key={it.uuid} className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3">
+                    <View className="size-10 items-center justify-center rounded-xl bg-muted">
+                      <Icon name="barcode" tone="primary" size={20} />
+                    </View>
+                    <View className="min-w-0 flex-1 gap-0.5">
+                      <Text variant="callout" className="font-semibold" numberOfLines={2}>
+                        {it.product.name}
+                      </Text>
+                      <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]" numberOfLines={1}>
+                        {[
+                          it.barcode,
+                          it.meters ? `${f.number(it.meters, 2)} m` : it.quantity ? t('qty', { count: it.quantity }) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                    </View>
+                    {it.received ? (
+                      <Badge label={t('item_received')} hue="success" />
+                    ) : it.shipped ? (
+                      <Badge label={t('item_shipped')} hue="highlight" />
+                    ) : null}
+                  </View>
                 ))}
-              </List>
+              </View>
             ) : null}
 
             {/* TEC-1220 (revize 5.4.1): who took each step of the transfer. */}
-            <StepTimeline
+            <DotTimeline
               title={t('timeline')}
               steps={newestFirst(tr.timeline).map((s, i) => ({
                 key: `${s.action}-${s.at}-${i}`,
-                user: s.user?.name ?? t('orders:timeline.system'),
                 label: t(`status.${s.action}`),
-                when: f.dateTime(s.at),
+                meta: `${s.user?.name ?? t('orders:timeline.system')} · ${f.dateTime(s.at)}`,
+                hue: toneHue(transferTone(s.action)),
               }))}
             />
+
+            {actions.length ? (
+              <View className="gap-2">
+                {actions.map((s) =>
+                  NEEDS_REASON.includes(s) ? (
+                    <TintButton
+                      key={s}
+                      title={t(`action.${s}`)}
+                      icon="blocked"
+                      loading={busy === s}
+                      disabled={!!busy}
+                      onPress={() => ask(s)}
+                    />
+                  ) : (
+                    <Button
+                      key={s}
+                      title={t(`action.${s}`)}
+                      icon={s === 'received' ? 'packageCheck' : s === 'shipped' ? 'truck' : 'check'}
+                      size="lg"
+                      loading={busy === s}
+                      disabled={!!busy}
+                      onPress={() => ask(s)}
+                    />
+                  ),
+                )}
+              </View>
+            ) : null}
           </>
         )}
       </Screen>
@@ -463,12 +552,15 @@ export function TransferNewScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t(`new_${kind}`), headerLargeTitle: false }} />
-      <Screen keyboardShouldPersistTaps="handled">
-        <Text variant="callout" tone="muted">
-          {t(forChild ? 'return.hint_parent' : `new_${kind}_hint`)}
-        </Text>
+      <Screen className="gap-3.5" keyboardShouldPersistTaps="handled">
+        <Card className="flex-row items-start">
+          <IconTile icon={isReturn ? 'undo' : 'transfer'} className="size-10 rounded-xl" />
+          <Text variant="footnote" className="flex-1 text-[14px] leading-[20px] text-secondary-foreground">
+            {t(forChild ? 'return.hint_parent' : `new_${kind}_hint`)}
+          </Text>
+        </Card>
 
-        <SectionHeader title={t(showSource ? 'return.source' : isReturn ? 'parent' : 'target')} />
+        <SectionTitle title={t(showSource ? 'return.source' : isReturn ? 'parent' : 'target')} />
         {loadingTarget ? (
           <ListSkeleton rows={2} inset={false} />
         ) : targets.isError ? (
@@ -539,7 +631,7 @@ export function TransferNewScreen() {
 
         {orderPicker ? (
           <>
-            <SectionHeader title={t('return.order')} />
+            <SectionTitle title={t('return.order')} />
             <PickerField
               icon="order"
               // A preselected order (from the order page) shows its uuid until the list loads.
@@ -567,7 +659,7 @@ export function TransferNewScreen() {
             />
             {orderUuid !== '' ? (
               <>
-                <SectionHeader title={t('return.order_units')} />
+                <SectionTitle title={t('return.order_units')} />
                 {units.isPending ? (
                   <ListSkeleton rows={2} inset={false} />
                 ) : units.isError ? (
@@ -603,78 +695,97 @@ export function TransferNewScreen() {
           </>
         ) : null}
 
-        <SectionHeader title={t('units', { count: lines.length })} />
-        <Button title={t('scan_units')} icon="scan" variant="secondary" onPress={() => setScanning(true)} />
-        <Input
-          label={t('barcode')}
-          icon="barcode"
-          value={manual}
-          onChangeText={setManual}
-          placeholder={t('barcode_placeholder')}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          returnKeyType="done"
-          onSubmitEditing={() => {
-            add(manual);
-            setManual('');
-          }}
-        />
-        {lines.length ? (
-          <View className="gap-2">
-            {lines.map((l) => {
-              const qtyError = !lineQuantityValid(l);
-              return (
-                <View key={l.barcode} className="gap-1.5 rounded-lg border border-border bg-card px-3.5 py-2.5">
-                  <View className="flex-row items-center gap-3">
-                    <Icon name="barcode" tone="primary" size={18} />
-                    <View className="flex-1">
-                      <Text variant="callout" className="font-mono" numberOfLines={1}>
-                        {l.barcode}
-                      </Text>
-                      {l.label ? (
-                        <Text variant="footnote" tone="muted" numberOfLines={1}>
-                          {l.label}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {/* A picked serial piece or roll moves whole: no quantity. */}
-                    {l.fixed === false ? null : (
-                      <TextInput
-                        value={l.quantity}
-                        onChangeText={(v) => setLines((ls) => ls.map((x) => (x.barcode === l.barcode ? { ...x, quantity: v } : x)))}
-                        accessibilityLabel={t('quantity')}
-                        placeholder={l.fixed ? '1' : t('quantity_placeholder')}
-                        placeholderTextColorClassName="accent-muted-foreground"
-                        keyboardType="number-pad"
-                        className={`min-h-9 w-20 rounded-md border bg-background px-2 text-right text-[15px] text-foreground tabular-nums ${qtyError ? 'border-destructive' : 'border-border'}`}
-                      />
-                    )}
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t('remove')}
-                      hitSlop={8}
-                      onPress={() => removeLine(l.barcode)}
-                      className="size-8 items-center justify-center rounded-md active:bg-muted">
-                      <Icon name="close" tone="muted-foreground" size={16} />
-                    </Pressable>
+        <Card className="gap-2.5">
+          <Text variant="callout" accessibilityRole="header" className="font-bold">
+            {t('units', { count: lines.length })}
+          </Text>
+          <View className="flex-row gap-2">
+            <View className="min-h-12 min-w-0 flex-1 flex-row items-center gap-2 rounded-[14px] bg-muted px-3">
+              <Icon name="barcode" tone="muted-foreground" size={16} />
+              <TextInput
+                value={manual}
+                onChangeText={(v) => setManual(toLatinDigits(v))}
+                accessibilityLabel={t('barcode')}
+                placeholder={t('barcode_placeholder')}
+                placeholderTextColorClassName="accent-muted-foreground"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                returnKeyType="done"
+                onSubmitEditing={() => {
+                  add(manual);
+                  setManual('');
+                }}
+                className="min-h-12 flex-1 font-mono text-[15px] text-foreground"
+              />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('scan_units')}
+              onPress={() => setScanning(true)}
+              className="size-12 items-center justify-center rounded-[14px] bg-primary active:opacity-80">
+              <Icon name="scan" tone="primary-foreground" size={22} />
+            </Pressable>
+          </View>
+          {lines.map((l) => {
+            const qtyError = !lineQuantityValid(l);
+            return (
+              <View key={l.barcode} className="gap-1.5 rounded-[14px] bg-muted p-2.5">
+                <View className="flex-row items-center gap-2.5">
+                  <View className="size-9 items-center justify-center rounded-[10px] bg-accent">
+                    <Icon name="barcode" tone="primary" size={17} />
                   </View>
-                  {qtyError ? (
-                    <Text variant="footnote" tone="danger">
-                      {l.fixed ? t('return.quantity_max', { max: l.max ?? 1 }) : t('validation.quantity')}
+                  <View className="min-w-0 flex-1">
+                    <Text variant="callout" className="font-mono font-semibold" numberOfLines={1}>
+                      {l.barcode}
                     </Text>
-                  ) : null}
+                    {l.label ? (
+                      <Text variant="footnote" tone="muted" numberOfLines={1}>
+                        {l.label}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {/* A picked serial piece or roll moves whole: no quantity. */}
+                  {l.fixed === false ? null : (
+                    <TextInput
+                      value={l.quantity}
+                      onChangeText={(v) => setLines((ls) => ls.map((x) => (x.barcode === l.barcode ? { ...x, quantity: v } : x)))}
+                      accessibilityLabel={t('quantity')}
+                      placeholder={l.fixed ? '1' : t('quantity_placeholder')}
+                      placeholderTextColorClassName="accent-muted-foreground"
+                      keyboardType="number-pad"
+                      className={cn(
+                        'h-9 w-16 rounded-[10px] border bg-card px-2 text-center text-[15px] text-foreground tabular-nums',
+                        qtyError ? 'border-destructive' : 'border-border',
+                      )}
+                    />
+                  )}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('remove')}
+                    hitSlop={6}
+                    onPress={() => removeLine(l.barcode)}
+                    className="size-8 items-center justify-center rounded-full bg-destructive/10 active:opacity-70">
+                    <Icon name="close" tone="destructive" size={15} />
+                  </Pressable>
                 </View>
-              );
-            })}
-            <Text variant="footnote" tone="muted">
+                {qtyError ? (
+                  <Text variant="footnote" tone="danger">
+                    {l.fixed ? t('return.quantity_max', { max: l.max ?? 1 }) : t('validation.quantity')}
+                  </Text>
+                ) : null}
+              </View>
+            );
+          })}
+          {lines.length ? (
+            <Text variant="footnote" tone="muted" className="text-[12px] leading-[17px]">
               {t('quantity_hint')}
             </Text>
-          </View>
-        ) : touched ? (
-          <Text variant="footnote" tone="danger">
-            {t('validation.units')}
-          </Text>
-        ) : null}
+          ) : touched ? (
+            <Text variant="footnote" tone="danger">
+              {t('validation.units')}
+            </Text>
+          ) : null}
+        </Card>
 
         <Input
           label={t('note')}
@@ -684,8 +795,9 @@ export function TransferNewScreen() {
           placeholder={t('note_placeholder')}
           multiline
           maxLength={1000}
+          className="min-h-24 rounded-2xl py-3"
         />
-        <Button title={t(forChild ? 'return.submit_parent' : 'send')} size="lg" loading={busy} onPress={() => void submit()} />
+        <Button title={t(forChild ? 'return.submit_parent' : 'send')} icon="send" size="lg" loading={busy} onPress={() => void submit()} />
       </Screen>
       <ContinuousScanner visible={scanning} onClose={() => setScanning(false)} title={t('scan_units')} onCode={onScan} />
     </>

@@ -43,7 +43,7 @@ export function CountryPicker({
         onPress={() => setOpen(true)}
         className={
           bare
-            ? 'min-h-14 flex-row items-center gap-1.5 ps-4 pe-3 active:opacity-70'
+            ? 'ms-1.5 h-[42px] flex-row items-center gap-1.5 rounded-[11px] bg-muted px-2.5 active:opacity-70'
             : 'min-h-[52px] flex-row items-center gap-1.5 rounded-lg border border-border bg-background px-3 active:opacity-70'
         }>
         <Text className="text-[22px] leading-[26px]">{current.flag}</Text>

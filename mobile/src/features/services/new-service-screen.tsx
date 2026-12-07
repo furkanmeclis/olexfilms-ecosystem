@@ -10,7 +10,6 @@ import { useSession } from '@/core/auth/session';
 import { useModule } from '@/core/modules';
 import { activeMembership, isCenterWorkplace, useCan } from '@/core/spaces';
 import { readJSON, storage, writeJSON } from '@/core/storage';
-import { PlateBadge } from '@/features/customer-space/home-parts';
 import { EditVehicleSheet } from '@/features/customers/edit-sheets';
 import { type PickerOption, PickerSheet } from '@/features/picker-sheet';
 import { usePartLabel, VehiclePartPicker } from '@/features/vehicle-parts';
@@ -19,6 +18,7 @@ import { cn } from '@/ui/cn';
 import { confirmAction } from '@/ui/confirm';
 import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
+import { Plate } from '@/ui/plate';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import type { IconName } from '@/ui/icons';
@@ -27,6 +27,7 @@ import { toast } from '@/ui/toast';
 
 import { ServiceContractCard, useContractRequiredAlert } from './contract-card';
 import { customerSubtitle, customerTitle } from './customer-name';
+import { IconTile, Tag, type Tint } from './detail-parts';
 import { IntakePhotos, intakeKey } from './intake-photos';
 import { formatNumber, type Service, type ServiceStatus, serviceTone, useLinks, type Vehicle, vehicleLabel } from './lib';
 import { CustomerStep, type PickedCustomer, VehicleStep } from './pickers';
@@ -356,6 +357,9 @@ export function NewServiceScreen() {
                 <StepBlock icon="customer" title={t('customer')} done={!!customer}>
                   {customer ? (
                     <Chosen
+                      icon="customer"
+                      tint="info"
+                      label={t('customer')}
                       title={customerTitle(customer)}
                       subtitle={customerSubtitle(customer)}
                       onChange={() => {
@@ -371,6 +375,9 @@ export function NewServiceScreen() {
                   <StepBlock icon="vehicle" title={t('vehicle')} done={!!vehicle}>
                     {vehicle ? (
                       <Chosen
+                        icon="vehicle"
+                        tint="primary"
+                        label={t('vehicle')}
                         title={vehicleLabel(vehicle.car_brand?.name, vehicle.car_model?.name, vehicle.model_year) || (vehicle.plate ?? '')}
                         plate={vehicle.plate}
                         plateCountry={vehicle.plate_country}
@@ -416,6 +423,14 @@ export function NewServiceScreen() {
                 </Text>
               </View>
             ) : null}
+            {!s && vehicle ? (
+              <View className="flex-row gap-2.5 rounded-[14px] border border-border bg-card p-3" style={{ borderCurve: 'continuous' }}>
+                <Icon name="info" tone="muted-foreground" size={18} />
+                <Text variant="footnote" className="flex-1 text-secondary-foreground">
+                  {t('wizard.draft_hint')}
+                </Text>
+              </View>
+            ) : null}
             {s || vehicle ? (
               <StepActions
                 error={stepError}
@@ -423,11 +438,6 @@ export function NewServiceScreen() {
                 loading={create.isPending}
                 onNext={continueFromCustomer}
               />
-            ) : null}
-            {!s && vehicle ? (
-              <Text variant="footnote" tone="muted" className="text-center">
-                {t('wizard.draft_hint')}
-              </Text>
             ) : null}
           </View>
         ) : step === 'photos' && s ? (
@@ -511,6 +521,14 @@ export function NewServiceScreen() {
 
 // ---------------------------------------------------------------- progress
 
+const STEP_ICONS: Record<WizardStep, IconName> = {
+  customer: 'customer',
+  photos: 'camera',
+  parts: 'vehicle',
+  products: 'package',
+  summary: 'success',
+};
+
 function Progress({
   steps,
   current,
@@ -530,32 +548,46 @@ function Progress({
   const { t, i18n } = useTranslation('dealer');
   const at = steps.indexOf(current);
   return (
-    <View className="gap-2.5 rounded-2xl border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
-      <View className="flex-row items-baseline justify-between gap-3">
-        <Text variant="headline" numberOfLines={1} className="min-w-0 flex-1">
-          {t(`wizard.step.${current}`)}
-        </Text>
-        <Text variant="footnote" tone="muted" className="tabular-nums">
-          {t('wizard.step_of', { at: formatNumber(at + 1, i18n.language), total: formatNumber(steps.length, i18n.language) })}
-        </Text>
-      </View>
-      <View className="flex-row gap-1.5">
+    <View className="gap-3">
+      <View className="flex-row items-center">
         {steps.map((st, i) => {
           const blocker = stepBlocker(st, gate);
+          const last = i === steps.length - 1;
           return (
-            <Pressable
-              key={st}
-              accessibilityRole="tab"
-              accessibilityLabel={t(`wizard.step.${st}`)}
-              accessibilityState={{ selected: st === current, disabled: !!blocker || disabled }}
-              disabled={disabled}
-              hitSlop={{ top: 10, bottom: 10 }}
-              onPress={() => (blocker ? onBlocked(blocker) : onSelect(st))}
-              className="flex-1">
-              <View className={cn('h-1.5 rounded-full', i < at ? 'bg-primary' : i === at ? 'bg-primary/70' : 'bg-muted')} />
-            </Pressable>
+            <View key={st} className={cn('flex-row items-center', !last && 'flex-1')}>
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityLabel={t(`wizard.step.${st}`)}
+                accessibilityState={{ selected: st === current, disabled: !!blocker || disabled }}
+                disabled={disabled}
+                hitSlop={{ top: 8, bottom: 8 }}
+                onPress={() => (blocker ? onBlocked(blocker) : onSelect(st))}
+                className={cn(
+                  'size-[34px] items-center justify-center rounded-xl',
+                  i === at ? 'bg-primary' : i < at ? 'border border-primary/40 bg-accent' : 'border border-border bg-card',
+                )}
+                style={{ borderCurve: 'continuous' }}>
+                <Icon
+                  name={i < at ? 'check' : STEP_ICONS[st]}
+                  tone={i === at ? 'primary-foreground' : i < at ? 'primary' : 'muted-foreground'}
+                  size={16}
+                  weight={i <= at ? 'semibold' : 'regular'}
+                />
+              </Pressable>
+              {!last ? <View className={cn('mx-1 h-0.5 flex-1 rounded-full', i < at ? 'bg-primary' : 'bg-border')} /> : null}
+            </View>
           );
         })}
+      </View>
+      <View className="flex-row items-center justify-between gap-3">
+        <Text variant="title" numberOfLines={1} className="min-w-0 flex-1 font-extrabold">
+          {t(`wizard.step.${current}`)}
+        </Text>
+        <View className="rounded-full bg-accent px-2 py-0.5">
+          <Text variant="footnote" tone="primary" className="text-[12px] leading-[16px] font-bold tabular-nums">
+            {t('wizard.step_of', { at: formatNumber(at + 1, i18n.language), total: formatNumber(steps.length, i18n.language) })}
+          </Text>
+        </View>
       </View>
     </View>
   );
@@ -582,7 +614,18 @@ function StepActions({
       {error ? <ErrorLine text={error} /> : null}
       <View className="flex-row gap-2.5">
         {onBack ? (
-          <Button title={t('common:back')} variant="outline" size="lg" icon="back" onPress={onBack} disabled={loading} className="flex-1" />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common:back')}
+            onPress={onBack}
+            disabled={loading}
+            className={cn(
+              'min-h-[52px] w-[52px] items-center justify-center rounded-[14px] border border-border bg-card active:opacity-70',
+              loading && 'opacity-50',
+            )}
+            style={{ borderCurve: 'continuous' }}>
+            <Icon name="back" tone="foreground" size={20} />
+          </Pressable>
         ) : null}
         <Button
           title={nextTitle ?? t('wizard.continue')}
@@ -590,7 +633,7 @@ function StepActions({
           loading={loading}
           disabled={nextDisabled}
           onPress={onNext}
-          className="flex-[1.4]"
+          className="flex-1 rounded-[14px]"
         />
       </View>
     </View>
@@ -610,29 +653,36 @@ function ErrorLine({ text }: { text: string }) {
 
 // ---------------------------------------------------------------- step 1
 
+/** A step-1 question: its header while open; once answered the Chosen card carries the label. */
 function StepBlock({ icon, title, done, children }: { icon: IconName; title: string; done: boolean; children: React.ReactNode }) {
   return (
     <View className="gap-2">
-      <View className="flex-row items-center gap-2 px-1">
-        <View className={cn('size-6 items-center justify-center rounded-full', done ? 'bg-primary' : 'bg-primary/10')}>
-          <Icon name={done ? 'check' : icon} tone={done ? 'primary-foreground' : 'primary'} size={13} weight="semibold" />
+      {!done ? (
+        <View className="flex-row items-center gap-2 px-1">
+          <IconTile icon={icon} size="xs" />
+          <Text variant="callout" className="font-bold">
+            {title}
+          </Text>
         </View>
-        <Text variant="callout" className="font-semibold">
-          {title}
-        </Text>
-      </View>
+      ) : null}
       {children}
     </View>
   );
 }
 
 function Chosen({
+  icon,
+  tint,
+  label,
   title,
   subtitle,
   plate,
   plateCountry,
   onChange,
 }: {
+  icon: IconName;
+  tint: Tint;
+  label: string;
   title: string;
   subtitle?: string;
   plate?: string | null;
@@ -641,24 +691,28 @@ function Chosen({
 }) {
   const { t } = useTranslation('dealer');
   return (
-    <View className="flex-row items-center gap-3 rounded-2xl border border-border bg-card px-3.5 py-3" style={{ borderCurve: 'continuous' }}>
+    <View className="flex-row items-center gap-3 rounded-[20px] border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
+      <IconTile icon={icon} tint={tint} size="lg" />
       <View className="min-w-0 flex-1 gap-1">
-        <Text variant="body" className="font-semibold" numberOfLines={1}>
+        <Text variant="caption" tone="muted" numberOfLines={1}>
+          {label}
+        </Text>
+        <Text variant="callout" className="text-[16px] leading-[21px] font-bold" numberOfLines={2}>
           {title}
         </Text>
-        {plate ? (
-          <View className="flex-row">
-            <PlateBadge plate={plate} country={plateCountry} />
-          </View>
-        ) : null}
+        {plate ? <Plate plate={plate} country={plateCountry} size="sm" /> : null}
         {subtitle ? (
-          <Text variant="footnote" tone="muted" numberOfLines={1}>
+          <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
       </View>
-      <Pressable accessibilityRole="button" hitSlop={8} onPress={onChange}>
-        <Text variant="footnote" tone="primary" className="font-semibold">
+      <Pressable
+        accessibilityRole="button"
+        hitSlop={6}
+        onPress={onChange}
+        className="rounded-[10px] bg-muted px-3 py-[7px] active:opacity-70">
+        <Text variant="footnote" tone="primary" className="font-bold">
           {t('change')}
         </Text>
       </Pressable>
@@ -793,25 +847,27 @@ function ItemsCard({
         ) : null}
       </View>
       {items.length ? (
-        <Section>
-          {items.map((it, i) => (
-            <View key={it.uuid} className={cn('flex-row items-center gap-3 px-4 py-3', i < items.length - 1 && 'border-b border-border')}>
-              <View className="size-9 items-center justify-center rounded-full bg-secondary">
-                <Icon name="barcode" tone="primary" size={16} />
+        <View className="overflow-hidden rounded-[20px] border border-border bg-card py-1" style={{ borderCurve: 'continuous' }}>
+          {items.map((it) => (
+            <View key={it.uuid} className="flex-row items-center gap-3 px-3.5 py-2.5">
+              <View className="size-9 items-center justify-center rounded-[10px] bg-muted">
+                <Icon name="barcode" tone="secondary-foreground" size={17} />
               </View>
-              <View className="min-w-0 flex-1 gap-0.5">
-                <Text variant="body" numberOfLines={2}>
+              <View className="min-w-0 flex-1 gap-1">
+                <Text variant="callout" className="font-semibold" numberOfLines={2}>
                   {it.product.name}
                 </Text>
-                <Text variant="footnote" tone="muted" numberOfLines={2}>
+                <View className="flex-row flex-wrap gap-1">
                   {[
                     it.barcode,
                     it.kind === 'partial' && it.meters ? t('meters_value', { value: it.meters }) : null,
                     it.quantity ? t('quantity_value', { value: formatNumber(it.quantity, i18n.language) }) : null,
                   ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
+                    .filter((x): x is string => !!x)
+                    .map((x) => (
+                      <Tag key={x} label={x} />
+                    ))}
+                </View>
                 {/* TEC-1077: where the product goes, by name. */}
                 {it.applied_parts.length ? (
                   <View className="flex-row items-center gap-1">
@@ -826,15 +882,16 @@ function ItemsCard({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('item_remove')}
-                  hitSlop={8}
+                  hitSlop={6}
                   disabled={removing}
-                  onPress={() => onRemove(it.uuid, it.product.name)}>
-                  <Icon name="delete" tone="destructive" size={18} />
+                  onPress={() => onRemove(it.uuid, it.product.name)}
+                  className="size-8 items-center justify-center rounded-[10px] bg-destructive/10 active:opacity-70">
+                  <Icon name="delete" tone="destructive" size={15} />
                 </Pressable>
               ) : null}
             </View>
           ))}
-        </Section>
+        </View>
       ) : (
         <View className="items-center gap-2 rounded-2xl border border-dashed border-border bg-card px-4 py-6" style={{ borderCurve: 'continuous' }}>
           <Icon name="packageIn" tone="muted-foreground" />

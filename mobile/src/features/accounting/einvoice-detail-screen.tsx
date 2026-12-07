@@ -5,14 +5,17 @@ import { ScrollView, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { formatDate, formatDateTime } from '@/features/services/lib';
-import { DetailSkeleton, ErrorState, InfoRow, Section } from '@/features/services/ui';
+import { DetailSkeleton, ErrorState } from '@/features/services/ui';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
-import { StatusPill } from '@/ui/status-pill';
+import { RecordCard } from '@/ui/record-card';
+import { StatusPill, type StatusTone, toneStripe } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { useAccountingAccess } from './hooks';
-import { einvoiceTimeline, einvoiceTone, formatMoney, hasWebOnlyActions, validationTone } from './lib';
+import { FinBox, FinFigure, FinHead, FinNote, FinRow, FinSection, FinSectionHead } from './finance-ui';
+import { einvoiceIcon, einvoiceTimeline, einvoiceTone, formatMoney, hasWebOnlyActions, validationTone } from './lib';
 
 /**
  * One e-invoice, read only: summary, buyer, lines, VAT, validation messages
@@ -37,7 +40,7 @@ export function EinvoiceDetailScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-4 px-4 pb-12 pt-2"
+        contentContainerClassName="gap-3 px-4 pb-12 pt-2"
         refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         {!inv ? (
           q.isPending ? (
@@ -47,123 +50,137 @@ export function EinvoiceDetailScreen() {
           )
         ) : (
           <>
-            <View className="gap-2 rounded-lg border border-border bg-card p-4">
-              <Text variant="title" selectable className="font-mono">
-                {inv.number ?? t('einvoice.draft_number')}
-              </Text>
-              <Text variant="callout">{inv.buyer_organization?.name ?? inv.buyer.name}</Text>
-              <View className="flex-row flex-wrap gap-2">
+            <RecordCard className="p-[18px]">
+              <FinHead
+                icon={einvoiceIcon(inv.status)}
+                tone={einvoiceTone(inv.status)}
+                title={inv.buyer_organization?.name ?? inv.buyer.name}
+                pill={
+                  <Text variant="footnote" tone="muted" selectable className="font-mono text-[12px]" numberOfLines={1}>
+                    {inv.number ?? t('einvoice.draft_number')}
+                  </Text>
+                }
+              />
+              <View className="flex-row flex-wrap gap-1.5">
                 <StatusPill label={t(`einvoice.status.${inv.status}`)} tone={einvoiceTone(inv.status)} />
                 <StatusPill label={t(`einvoice.validation.${inv.validation_status}`)} tone={validationTone(inv.validation_status)} />
               </View>
-              <Text variant="title" className="tabular-nums">
-                {money(inv.payable)}
-              </Text>
-            </View>
-
-            {inv.error ? (
-              <View className="flex-row gap-2 rounded-lg bg-destructive/10 p-3">
-                <Icon name="alert" tone="destructive" size={18} />
-                <Text variant="footnote" tone="danger" selectable className="flex-1">
-                  {inv.error}
-                </Text>
+              <View className="flex-row gap-1.5">
+                <FinFigure small label={t('einvoice.tax_exclusive')} value={money(inv.tax_exclusive)} />
+                <FinFigure small label={t('einvoice.tax_total')} value={money(inv.tax_total)} />
+                <FinFigure small accent label={t('einvoice.payable')} value={money(inv.payable)} />
               </View>
-            ) : null}
+            </RecordCard>
 
-            {access.canManageEinvoices && hasWebOnlyActions(inv) ? (
-              <View className="flex-row gap-2 rounded-lg bg-secondary p-3">
-                <Icon name="info" tone="muted-foreground" size={18} />
-                <Text variant="footnote" tone="muted" className="flex-1">
-                  {t('einvoice.web_only')}
-                </Text>
-              </View>
-            ) : null}
+            {inv.error ? <FinNote tone="problem" icon="alert" text={inv.error} /> : null}
 
-            <Section title={t('einvoice.summary')}>
-              <InfoRow label={t('einvoice.ettn')} value={inv.uuid} mono />
-              <InfoRow label={t('einvoice.profile_label')} value={t(`einvoice.profile.${inv.profile}`)} />
-              <InfoRow label={t('einvoice.issue_date')} value={formatDate(inv.issue_date, i18n.language)} />
-              <InfoRow label={t('einvoice.source')} value={t(`einvoice.source_type.${inv.source_type}`)} />
-              <InfoRow label={t('einvoice.tax_exclusive')} value={money(inv.tax_exclusive)} />
-              <InfoRow label={t('einvoice.tax_total')} value={money(inv.tax_total)} />
-              <InfoRow label={t('einvoice.payable')} value={money(inv.payable)} last />
-            </Section>
+            {access.canManageEinvoices && hasWebOnlyActions(inv) ? <FinNote text={t('einvoice.web_only')} /> : null}
 
-            <Section title={t('einvoice.buyer')}>
-              <InfoRow label={t('einvoice.buyer_name')} value={inv.buyer.name} />
-              <InfoRow label="VKN" value={inv.buyer.vkn} mono />
-              <InfoRow label="TCKN" value={inv.buyer.tckn} mono />
-              <InfoRow label={t('einvoice.tax_office')} value={inv.buyer.tax_office} />
-              <InfoRow
+            <FinSection icon="report" title={t('einvoice.summary')}>
+              <FinRow label={t('einvoice.ettn')} value={inv.uuid} mono />
+              <FinRow label={t('einvoice.profile_label')} value={t(`einvoice.profile.${inv.profile}`)} />
+              <FinRow label={t('einvoice.issue_date')} value={formatDate(inv.issue_date, i18n.language)} />
+              <FinRow label={t('einvoice.source')} value={t(`einvoice.source_type.${inv.source_type}`)} last />
+            </FinSection>
+
+            <FinSection icon="building" title={t('einvoice.buyer')}>
+              <FinRow label={t('einvoice.buyer_name')} value={inv.buyer.name} />
+              <FinRow label="VKN" value={inv.buyer.vkn} mono />
+              <FinRow label="TCKN" value={inv.buyer.tckn} mono />
+              <FinRow label={t('einvoice.tax_office')} value={inv.buyer.tax_office} />
+              <FinRow
                 label={t('einvoice.address')}
                 value={[inv.buyer.street, inv.buyer.district, inv.buyer.city].filter(Boolean).join(', ')}
                 last
               />
-            </Section>
+            </FinSection>
 
-            {inv.lines.length > 0 ? (
-              <Section title={t('einvoice.lines')}>
-                {inv.lines.map((l, i) => (
-                  <View key={i} className={`gap-0.5 px-4 py-2.5 ${i < inv.lines.length - 1 ? 'border-b border-border' : ''}`}>
-                    <View className="flex-row items-start justify-between gap-3">
-                      <Text variant="callout" className="flex-1">
-                        {l.name}
-                      </Text>
-                      <Text variant="callout" className="tabular-nums">
+            {inv.lines.length > 0 || inv.tax_breakdown.length > 0 ? (
+              <View className="gap-2">
+                <FinSectionHead icon="package" title={t('einvoice.lines')} />
+                <FinBox className="gap-2 py-3.5">
+                  {inv.lines.map((l, i) => (
+                    <View key={i} className="flex-row items-center gap-3">
+                      <View className="size-9 items-center justify-center rounded-[10px] bg-accent">
+                        <Text className="text-[12px] font-bold text-primary tabular-nums" numberOfLines={1} adjustsFontSizeToFit>
+                          {l.quantity}
+                        </Text>
+                      </View>
+                      <View className="min-w-0 flex-1">
+                        <Text variant="footnote" className="text-[14px] font-semibold">
+                          {l.name}
+                        </Text>
+                        <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                          {t('einvoice.line_meta', { quantity: l.quantity, price: money(l.unit_price), vat: l.vat_rate })}
+                        </Text>
+                      </View>
+                      <Text variant="callout" className="font-bold tabular-nums">
                         {money(l.line_extension)}
                       </Text>
                     </View>
+                  ))}
+                  {inv.tax_breakdown.map((x, i) => (
+                    <View
+                      key={x.percent}
+                      className={cn('flex-row items-center gap-3', i === 0 && inv.lines.length > 0 && 'border-t border-border pt-2.5')}>
+                      <Text variant="footnote" tone="muted" className="flex-1">
+                        {`${t('einvoice.taxes')} · ${t('einvoice.vat_rate', { rate: x.percent })}`}
+                      </Text>
+                      <Text variant="footnote" className="font-bold tabular-nums">
+                        {money(x.tax_amount)}
+                      </Text>
+                    </View>
+                  ))}
+                </FinBox>
+              </View>
+            ) : null}
+
+            <View className="gap-2">
+              <FinSectionHead icon="shield" title={t('einvoice.validation_messages')} />
+              <FinBox className="gap-2 py-3.5">
+                {inv.validation_messages.length === 0 ? (
+                  <View className="flex-row items-center gap-2">
+                    <Icon name="success" tone="muted-foreground" size={16} />
                     <Text variant="footnote" tone="muted">
-                      {t('einvoice.line_meta', { quantity: l.quantity, price: money(l.unit_price), vat: l.vat_rate })}
+                      {t('einvoice.no_messages')}
                     </Text>
                   </View>
-                ))}
-              </Section>
-            ) : null}
+                ) : (
+                  inv.validation_messages.map((m, i) => (
+                    <View key={i} className="flex-row items-start gap-2">
+                      <Icon name="alert" tone="destructive" size={16} />
+                      <Text variant="footnote" selectable className="flex-1">
+                        {m}
+                      </Text>
+                    </View>
+                  ))
+                )}
+              </FinBox>
+            </View>
 
-            {inv.tax_breakdown.length > 0 ? (
-              <Section title={t('einvoice.taxes')}>
-                {inv.tax_breakdown.map((x, i) => (
-                  <InfoRow
-                    key={x.percent}
-                    label={t('einvoice.vat_rate', { rate: x.percent })}
-                    value={money(x.tax_amount)}
-                    last={i === inv.tax_breakdown.length - 1}
-                  />
-                ))}
-              </Section>
-            ) : null}
-
-            <Section title={t('einvoice.validation_messages')}>
-              {inv.validation_messages.length === 0 ? (
-                <Text variant="callout" tone="muted" className="px-4 py-3">
-                  {t('einvoice.no_messages')}
-                </Text>
-              ) : (
-                inv.validation_messages.map((m, i) => (
-                  <Text
-                    key={i}
-                    variant="footnote"
-                    selectable
-                    className={`px-4 py-2.5 ${i < inv.validation_messages.length - 1 ? 'border-b border-border' : ''}`}>
-                    {m}
-                  </Text>
-                ))
-              )}
-            </Section>
-
-            <Section title={t('einvoice.timeline_title')}>
-              {einvoiceTimeline(inv).map((s, i, all) => (
-                <View key={s.id} className={`gap-0.5 px-4 py-2.5 ${i < all.length - 1 ? 'border-b border-border' : ''}`}>
-                  <Text variant="callout">{t(`einvoice.timeline.${s.id}`)}</Text>
-                  <Text variant="footnote" tone="muted">
-                    {[s.id === 'archived' ? formatDate(s.at, i18n.language) : formatDateTime(s.at, i18n.language), s.note]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </Text>
-                </View>
-              ))}
-            </Section>
+            <View className="gap-2">
+              <FinSectionHead icon="clock" title={t('einvoice.timeline_title')} />
+              <FinBox className="gap-3 py-3.5">
+                {einvoiceTimeline(inv).map((st) => {
+                  const tone: StatusTone = st.id === 'archived' ? 'done' : st.id === 'failed' ? 'problem' : st.id === 'voided' ? 'progress' : 'neutral';
+                  return (
+                    <View key={st.id} className="flex-row items-center gap-3">
+                      <View className={cn('size-2.5 rounded-full', toneStripe(tone))} />
+                      <View className="min-w-0 flex-1">
+                        <Text variant="footnote" className="text-[14px] font-semibold">
+                          {t(`einvoice.timeline.${st.id}`)}
+                        </Text>
+                        <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                          {[st.id === 'archived' ? formatDate(st.at, i18n.language) : formatDateTime(st.at, i18n.language), st.note]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </FinBox>
+            </View>
           </>
         )}
       </ScrollView>

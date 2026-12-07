@@ -1,19 +1,22 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/ui/button';
 import { EmptyState } from '@/ui/empty-state';
+import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
 
-import { transferApi, wk } from './api';
+import { transferApi, type Warehouse, wk } from './api';
 import { useCurrentWarehouse } from './context';
 import { alertError, replace } from './format';
 import { ListSkeleton } from './parts';
-import { WarehouseField } from './warehouse-picker';
+import { type Hue, Tile } from './jobs-kit';
+import { WarehousePickerSheet } from './warehouse-picker';
 
 /** Opens a draft transfer between two warehouses of the organization. */
 export function TransferNewScreen() {
@@ -60,14 +63,36 @@ export function TransferNewScreen() {
             <Text variant="callout" tone="muted">
               {t('transfers.empty_description')}
             </Text>
-            <WarehouseField label={t('fields.from_warehouse')} value={fromId} onChange={(w) => setFrom(w.uuid)} />
-            <WarehouseField
-              label={t('fields.to_warehouse')}
-              value={toId}
-              exclude={fromId}
-              onChange={(w) => setTo(w.uuid)}
-              error={tried && same ? t('validation.same_warehouse') : undefined}
-            />
+            <View className="rounded-[20px] border border-border bg-card p-2" style={{ borderCurve: 'continuous' }}>
+              <RoutePick
+                label={t('fields.from_warehouse')}
+                hue="warning"
+                value={fromId}
+                placeholder={t('entries.pick_warehouse')}
+                onChange={(w) => setFrom(w.uuid)}
+              />
+              <View className="flex-row items-center gap-3 px-2.5" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <View className="w-11 items-center">
+                  <View className="size-7 items-center justify-center rounded-full bg-accent">
+                    <Icon name="chevronDown" tone="primary" size={16} />
+                  </View>
+                </View>
+                <View className="h-px flex-1 bg-border" />
+              </View>
+              <RoutePick
+                label={t('fields.to_warehouse')}
+                hue="success"
+                value={toId}
+                exclude={fromId}
+                placeholder={t('entries.pick_warehouse')}
+                onChange={(w) => setTo(w.uuid)}
+              />
+            </View>
+            {tried && same ? (
+              <Text variant="footnote" tone="danger" className="-mt-2">
+                {t('validation.same_warehouse')}
+              </Text>
+            ) : null}
             <Input
               label={t('fields.note')}
               placeholder={t('placeholder_note')}
@@ -75,13 +100,55 @@ export function TransferNewScreen() {
               onChangeText={setNote}
               multiline
               maxLength={500}
-              className="min-h-24 py-3"
+              className="min-h-24 rounded-[14px] py-3"
               error={tried && note.length > 500 ? t('validation.too_long', { max: 500 }) : undefined}
             />
-            <Button size="lg" title={t('transfers.create')} loading={busy} onPress={() => void submit()} />
+            <Button size="lg" icon="transfer" title={t('transfers.create')} loading={busy} onPress={() => void submit()} />
           </>
         )}
       </Screen>
+    </>
+  );
+}
+
+/** One end of the route: tile in the side's color, caption and the warehouse; opens the picker. */
+function RoutePick({
+  label,
+  hue,
+  value,
+  exclude,
+  placeholder,
+  onChange,
+}: {
+  label: string;
+  hue: Hue;
+  value?: string;
+  exclude?: string;
+  placeholder: string;
+  onChange: (w: Warehouse) => void;
+}) {
+  const { warehouses } = useCurrentWarehouse();
+  const [open, setOpen] = useState(false);
+  const current = warehouses.find((w) => w.uuid === value);
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={() => setOpen(true)}
+        className="flex-row items-center gap-3 rounded-[14px] p-2.5 active:bg-muted">
+        <Tile icon="warehouse" hue={hue} />
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="caption" tone="muted">
+            {label}
+          </Text>
+          <Text variant="body" className="font-semibold" tone={current ? 'default' : 'muted'} numberOfLines={1}>
+            {current?.name ?? placeholder}
+          </Text>
+        </View>
+        <Icon name="chevronDown" tone="muted-foreground" size={18} />
+      </Pressable>
+      <WarehousePickerSheet visible={open} onClose={() => setOpen(false)} value={value} exclude={exclude} title={label} onPick={onChange} />
     </>
   );
 }

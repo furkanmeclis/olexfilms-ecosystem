@@ -10,15 +10,17 @@ import { isApiError } from '@/core/api/errors';
 import { useCan } from '@/core/spaces';
 import { Button } from '@/ui/button';
 import { EmptyState } from '@/ui/empty-state';
-import { List, ListRow, SectionHeader } from '@/ui/list';
+import { Icon } from '@/ui/icon';
 import { Screen } from '@/ui/screen';
 import { Skeleton } from '@/ui/skeleton';
+import type { IconName } from '@/ui/icons';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { useClaimLinks } from '@/features/warranty-claims/hooks';
 import { toast } from '@/ui/toast';
 
+import { IconTile, SectionTitle, SoftButton, Tag, TileRow, type Tone } from './center-ui';
 import { ErrorState, useChildHref, useFormat } from './kit';
 
 const LIMIT = 20;
@@ -33,11 +35,15 @@ function useDecision(onDone: () => void) {
 
 function Section({
   title,
+  icon,
+  tone,
   query,
   children,
   count,
 }: {
   title: string;
+  icon: IconName;
+  tone: Tone;
   query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown; data?: unknown };
   count?: number;
   children: React.ReactNode;
@@ -46,7 +52,7 @@ function Section({
   if (query.isError && isApiError(query.error) && (query.error.status === 403 || query.error.status === 404)) return null;
   return (
     <View>
-      <SectionHeader title={count ? `${title} · ${count}` : title} />
+      <SectionTitle icon={icon} tone={tone} title={title} count={count || undefined} />
       {query.isPending ? (
         <Skeleton className="h-16 rounded-lg" />
       ) : query.isError && !query.data ? (
@@ -61,9 +67,64 @@ function Section({
 function Nothing() {
   const { t } = useTranslation('admin');
   return (
-    <Text variant="callout" tone="muted" className="px-4 py-2">
+    <Text variant="callout" tone="muted" className="px-1 py-2">
       {t('approvals.none')}
     </Text>
+  );
+}
+
+/** Request card with its note and the approve / reject pair. */
+function DecisionCard({
+  tile,
+  title,
+  sub,
+  note,
+  busy,
+  onApprove,
+  onReject,
+  children,
+}: {
+  tile: React.ReactNode;
+  title: string;
+  sub: string;
+  note?: string | null;
+  busy: boolean;
+  onApprove: () => void;
+  onReject: () => void;
+  children?: React.ReactNode;
+}) {
+  const { t } = useTranslation('admin');
+  return (
+    <View className="gap-2.5 rounded-xl border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
+      <View className="flex-row items-center gap-3">
+        {tile}
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="headline" className="font-semibold" selectable>
+            {title}
+          </Text>
+          <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+            {sub}
+          </Text>
+        </View>
+      </View>
+      {children}
+      {note ? (
+        <View className="rounded-xl bg-muted px-3 py-2.5">
+          <Text variant="callout">{note}</Text>
+        </View>
+      ) : null}
+      <View className="flex-row gap-2">
+        <Button className="flex-1 rounded-xl" icon="check" title={t('approvals.approve')} disabled={busy} onPress={onApprove} />
+        <SoftButton
+          className="flex-1"
+          tone="problem"
+          icon="close"
+          title={t('approvals.reject')}
+          disabled={busy}
+          onPress={onReject}
+        />
+      </View>
+    </View>
   );
 }
 
@@ -81,23 +142,26 @@ function OrderApprovals() {
   // TEC-1051: no totals for a warehouse role without pricing permissions.
   const prices = usePricesVisible();
   return (
-    <Section title={t('approvals.orders')} query={q} count={q.data?.total}>
+    <Section title={t('approvals.orders')} icon="order" tone="progress" query={q} count={q.data?.total}>
       {items.length ? (
-        <List>
-          {items.map((o, i) => (
-            <ListRow
+        <View className="gap-2.5">
+          {items.map((o) => (
+            <TileRow
               key={o.uuid}
-              title={`${o.order_no} · ${o.buyer.name}`}
-              subtitle={
-                prices && hasAmount(o.total)
-                  ? `${f.money(o.total, o.currency)} · ${f.date(o.submitted_at ?? o.created_at)}`
-                  : f.date(o.submitted_at ?? o.created_at)
+              tile={<IconTile icon="order" tone="progress" />}
+              title={o.buyer.name}
+              sub={`${o.order_no} · ${f.date(o.submitted_at ?? o.created_at)}`}
+              trailing={
+                prices && hasAmount(o.total) ? (
+                  <Text variant="callout" tone="primary" className="font-bold tabular-nums">
+                    {f.money(o.total, o.currency)}
+                  </Text>
+                ) : undefined
               }
               onPress={() => router.push(href(`orders/${o.uuid}`))}
-              last={i === items.length - 1}
             />
           ))}
-        </List>
+        </View>
       ) : (
         <Nothing />
       )}
@@ -112,8 +176,7 @@ function ModuleApprovals() {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['approvals', 'modules'],
-    queryFn: () =>
-      unwrap(api.GET('/v1/tenant/modules/requests', { params: { query: { status: ['pending'], limit: LIMIT } } })),
+    queryFn: () => unwrap(api.GET('/v1/tenant/modules/requests', { params: { query: { status: ['pending'], limit: LIMIT } } })),
   });
   const decide = useDecision(() => void qc.invalidateQueries({ queryKey: ['approvals', 'modules'] }));
   const items = q.data?.items ?? [];
@@ -134,25 +197,23 @@ function ModuleApprovals() {
     ]);
 
   return (
-    <Section title={t('approvals.modules')} query={q} count={q.data?.total}>
+    <Section title={t('approvals.modules')} icon="spaces" tone="info" query={q} count={q.data?.total}>
       {items.length ? (
         <View className="gap-2.5">
           {items.map((r) => (
-            <View key={r.uuid} className="gap-2 rounded-lg border border-border bg-card px-4 py-3">
-              <Text variant="headline">{r.organization_name}</Text>
-              <Text variant="footnote" tone="muted">
-                {t('approvals.module_line', {
-                  module: t(`modules:names.${r.module_key}`, { defaultValue: r.module_key }),
-                  name: r.requested_by_name || '–',
-                })}{' '}
-                · {f.date(r.created_at)}
-              </Text>
-              {r.note ? <Text variant="callout">{r.note}</Text> : null}
-              <View className="flex-row gap-2">
-                <Button className="flex-1" title={t('approvals.approve')} disabled={decide.isPending} onPress={() => ask(r.uuid, r.organization_name, true)} />
-                <Button className="flex-1" variant="outline" title={t('approvals.reject')} disabled={decide.isPending} onPress={() => ask(r.uuid, r.organization_name, false)} />
-              </View>
-            </View>
+            <DecisionCard
+              key={r.uuid}
+              tile={<IconTile icon="spaces" tone="info" />}
+              title={r.organization_name}
+              sub={`${t('approvals.module_line', {
+                module: t(`modules:names.${r.module_key}`, { defaultValue: r.module_key }),
+                name: r.requested_by_name || '–',
+              })} · ${f.date(r.created_at)}`}
+              note={r.note}
+              busy={decide.isPending}
+              onApprove={() => ask(r.uuid, r.organization_name, true)}
+              onReject={() => ask(r.uuid, r.organization_name, false)}
+            />
           ))}
         </View>
       ) : (
@@ -169,8 +230,7 @@ function ReclassApprovals() {
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['approvals', 'reclassifications'],
-    queryFn: () =>
-      unwrap(api.GET('/v1/stock/reclassifications', { params: { query: { status: ['pending'], limit: LIMIT } } })),
+    queryFn: () => unwrap(api.GET('/v1/stock/reclassifications', { params: { query: { status: ['pending'], limit: LIMIT } } })),
   });
   const decide = useDecision(() => void qc.invalidateQueries({ queryKey: ['approvals', 'reclassifications'] }));
   const items = q.data?.items ?? [];
@@ -191,26 +251,25 @@ function ReclassApprovals() {
     ]);
 
   return (
-    <Section title={t('approvals.reclassifications')} query={q} count={q.data?.total}>
+    <Section title={t('approvals.reclassifications')} icon="transfer" tone="ready" query={q} count={q.data?.total}>
       {items.length ? (
         <View className="gap-2.5">
           {items.map((r) => (
-            <View key={r.uuid} className="gap-2 rounded-lg border border-border bg-card px-4 py-3">
-              <Text variant="headline" selectable>
-                {r.unit.barcode}
-              </Text>
-              <Text variant="callout">
-                {r.from_product.name} → {r.to_product.name}
-              </Text>
-              <Text variant="footnote" tone="muted">
-                {r.organization.name} · {r.requested_by?.name ?? '–'} · {f.date(r.created_at)}
-              </Text>
-              {r.reason ? <Text variant="callout">{r.reason}</Text> : null}
-              <View className="flex-row gap-2">
-                <Button className="flex-1" title={t('approvals.approve')} disabled={decide.isPending} onPress={() => ask(r.uuid, r.unit.barcode, true)} />
-                <Button className="flex-1" variant="outline" title={t('approvals.reject')} disabled={decide.isPending} onPress={() => ask(r.uuid, r.unit.barcode, false)} />
+            <DecisionCard
+              key={r.uuid}
+              tile={<IconTile icon="barcode" tone="ready" />}
+              title={r.unit.barcode}
+              sub={`${r.organization.name} · ${r.requested_by?.name ?? '–'} · ${f.date(r.created_at)}`}
+              note={r.reason}
+              busy={decide.isPending}
+              onApprove={() => ask(r.uuid, r.unit.barcode, true)}
+              onReject={() => ask(r.uuid, r.unit.barcode, false)}>
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Tag label={r.from_product.name} />
+                <Icon name="forward" tone="muted-foreground" size={14} />
+                <Tag label={r.to_product.name} tone="ready" />
               </View>
-            </View>
+            </DecisionCard>
           ))}
         </View>
       ) : (
@@ -231,19 +290,19 @@ function ClaimApprovals() {
   });
   const items = q.data?.items ?? [];
   return (
-    <Section title={t('approvals.claims')} query={q} count={q.data?.total}>
+    <Section title={t('approvals.claims')} icon="warrantyClaim" tone="problem" query={q} count={q.data?.total}>
       {items.length ? (
-        <List>
-          {items.map((c, i) => (
-            <ListRow
+        <View className="gap-2.5">
+          {items.map((c) => (
+            <TileRow
               key={c.uuid}
+              tile={<IconTile icon="warrantyClaim" tone="problem" />}
               title={t('claims:claim_no', { no: c.claim_no })}
-              subtitle={[c.organization_name, c.product_name, f.date(c.created_at)].filter(Boolean).join(' · ')}
+              sub={[c.organization_name, c.product_name, f.date(c.created_at)].filter(Boolean).join(' · ')}
               onPress={() => router.push(links.detail(c.uuid))}
-              last={i === items.length - 1}
             />
           ))}
-        </List>
+        </View>
       ) : (
         <Nothing />
       )}
@@ -269,9 +328,7 @@ export function ApprovalsScreen() {
     <>
       <Stack.Screen options={{ title: t('approvals.title') }} />
       <Screen
-        refreshControl={
-          <PullRefresh busy={false} onRefresh={() => void qc.invalidateQueries({ queryKey: ['approvals'] })} />
-        }>
+        refreshControl={<PullRefresh busy={false} onRefresh={() => void qc.invalidateQueries({ queryKey: ['approvals'] })} />}>
         {any ? (
           <>
             {orders ? <OrderApprovals /> : null}

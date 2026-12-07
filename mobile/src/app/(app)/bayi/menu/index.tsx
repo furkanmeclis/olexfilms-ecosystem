@@ -1,5 +1,5 @@
-import { MenuScreen } from '@/features/menu/menu-screen';
+import { DealerMenuScreen } from '@/features/menu/dealer-menu-screen';
 
 export default function Menu() {
-  return <MenuScreen space="bayi" />;
+  return <DealerMenuScreen />;
 }

@@ -14,7 +14,7 @@ import { Button } from '@/ui/button';
 import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
-import { StatusPill } from '@/ui/status-pill';
+import { StatusPill, toneStripe } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
@@ -25,6 +25,7 @@ import {
   formatDateTime,
   formatNumber,
   fullName,
+  serviceTone,
   type Service,
   type ServiceStatus,
   useLinks,
@@ -35,10 +36,11 @@ import { WarrantyQrButton } from './qr-sheet';
 import { ServiceHero } from './service-hero';
 import { openWarranty, shareWarranty } from './share';
 import { Sheet } from './sheet';
-import { RefRow } from '@/features/entity/ref-row';
+import { useEntityHrefs } from '@/features/entity/use-entity-href';
 import { toast } from '@/ui/toast';
 
-import { DetailSkeleton, ErrorState, InfoRow, Section } from './ui';
+import { CardAction, DetailCard, DetailRow, IconTile, Tag } from './detail-parts';
+import { DetailSkeleton, ErrorState } from './ui';
 import { partsFromItems } from './wizard';
 
 export function useService(uuid: string, enabled = true) {
@@ -84,6 +86,7 @@ export function ServiceDetailScreen() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [openItem, setOpenItem] = useState<string | null>(null);
+  const hrefOf = useEntityHrefs();
 
   const transition = useMutation({
     mutationFn: ({ status, note }: { status: ServiceStatus; note?: string }) =>
@@ -130,6 +133,7 @@ export function ServiceDetailScreen() {
   const canContinue = !!s && canWrite && s.status === 'draft' && s.items_editable;
   const transitions = s?.available_transitions ?? [];
   const forward = transitions.filter((to) => to !== 'cancelled');
+  const orgHref = s ? hrefOf('organization', s.organization.uuid) : null;
 
   const confirmTransition = (to: ServiceStatus) => {
     if (to === 'cancelled') {
@@ -170,56 +174,56 @@ export function ServiceDetailScreen() {
           )
         ) : (
           <>
-            <ServiceHero s={s}>
-              <View className="gap-1">
-                <View className="flex-row items-center gap-2">
-                  <Text variant="footnote" tone="muted">
-                    {t('service_no')}
-                  </Text>
-                  <Text variant="footnote" selectable className="font-mono font-semibold" style={{ writingDirection: 'ltr' }}>
-                    {s.service_no}
-                  </Text>
+            <ServiceHero
+              s={s}
+              facts={[
+                { label: t('service_no'), value: s.service_no, icon: 'code' },
+                { label: t('opened_at'), value: formatDateTime(s.created_at, i18n.language), icon: 'clock' },
+              ]}>
+              {s.completed_at || s.is_warranty_reapply || s.cancel_reason ? (
+                <View className="gap-1">
+                  {s.completed_at ? (
+                    <Text variant="footnote" tone="muted">
+                      {t('completed_at', { date: formatDate(s.completed_at, i18n.language) })}
+                    </Text>
+                  ) : null}
+                  {s.is_warranty_reapply ? (
+                    <Text variant="footnote" tone="primary">
+                      {t('warranty_reapply')}
+                    </Text>
+                  ) : null}
+                  {s.cancel_reason ? (
+                    <Text variant="footnote" tone="danger">
+                      {t('cancel_reason', { reason: s.cancel_reason })}
+                    </Text>
+                  ) : null}
                 </View>
-                <Text variant="footnote" tone="muted">
-                  {t('created_at', { date: formatDateTime(s.created_at, i18n.language) })}
-                  {s.completed_at ? ` · ${t('completed_at', { date: formatDate(s.completed_at, i18n.language) })}` : ''}
-                </Text>
-                {s.is_warranty_reapply ? (
-                  <Text variant="footnote" tone="primary">
-                    {t('warranty_reapply')}
-                  </Text>
-                ) : null}
-                {s.cancel_reason ? (
-                  <Text variant="footnote" tone="danger">
-                    {t('cancel_reason', { reason: s.cancel_reason })}
-                  </Text>
-                ) : null}
-              </View>
+              ) : null}
             </ServiceHero>
 
-            {canContinue || transitions.length > 0 ? (
-              <View className="gap-2">
-                <Text variant="caption" tone="muted" className="px-1">
-                  {t('next_steps')}
-                </Text>
+            {canContinue || forward.length > 0 ? (
+              <View className="gap-3 rounded-[20px] border border-primary/30 bg-primary/10 p-3.5" style={{ borderCurve: 'continuous' }}>
+                <View className="flex-row items-center gap-1.5">
+                  <Icon name="forward" tone="primary" size={14} weight="semibold" />
+                  <Text variant="caption" tone="primary" className="text-[12px] leading-[16px] font-bold">
+                    {t('next_steps')}
+                  </Text>
+                </View>
                 {canContinue ? (
                   <Pressable
                     accessibilityRole="button"
                     onPress={() => router.push(links.wizard(s.uuid))}
-                    className="flex-row items-center gap-3 rounded-2xl border border-primary/40 bg-card px-4 py-3.5 active:opacity-80"
-                    style={{ borderCurve: 'continuous' }}>
-                    <View className="size-9 items-center justify-center rounded-full bg-primary/10">
-                      <Icon name="edit" tone="primary" size={17} />
-                    </View>
-                    <View className="min-w-0 flex-1 gap-0.5">
-                      <Text variant="body" className="font-semibold">
+                    className="flex-row items-center gap-3 active:opacity-70">
+                    <IconTile icon="edit" size="md" />
+                    <View className="min-w-0 flex-1">
+                      <Text variant="callout" className="font-bold">
                         {t('wizard.resume')}
                       </Text>
-                      <Text variant="footnote" tone="muted" numberOfLines={2}>
+                      <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]" numberOfLines={2}>
                         {t('wizard.resume_hint')}
                       </Text>
                     </View>
-                    <Icon name="forward" tone="muted-foreground" size={16} />
+                    <Icon name="forward" tone="muted-foreground" size={18} />
                   </Pressable>
                 ) : null}
                 {forward.length > 0 ? (
@@ -228,7 +232,7 @@ export function ServiceDetailScreen() {
                       <Button
                         key={to}
                         title={t(`transition.${to}`)}
-                        variant={to === 'completed' ? 'primary' : 'secondary'}
+                        variant={to === 'completed' || forward.length === 1 ? 'primary' : 'secondary'}
                         size="lg"
                         loading={transition.isPending && transition.variables?.status === to}
                         disabled={transition.isPending || (to === 'completed' && noItems)}
@@ -239,7 +243,7 @@ export function ServiceDetailScreen() {
                   </View>
                 ) : null}
                 {noItems && transitions.includes('completed') ? (
-                  <Text variant="footnote" tone="muted" className="px-1">
+                  <Text variant="footnote" tone="muted">
                     {t('complete_needs_items')}
                   </Text>
                 ) : null}
@@ -248,100 +252,98 @@ export function ServiceDetailScreen() {
 
             <ServiceContractCard s={s} onChanged={onWrite} />
 
-            <Section title={t('customer')}>
-              <InfoRow
+            <DetailCard title={t('customer')} icon="customer">
+              <DetailRow
                 label={t('name')}
                 value={fullName(s.customer)}
                 onPress={s.customer.anonymized ? undefined : () => router.push(links.customer(s.customer.uuid))}
               />
-              <InfoRow
+              <DetailRow
                 label={t('phone')}
                 value={s.customer.phone}
                 onPress={s.customer.phone ? () => void Linking.openURL(`tel:${s.customer.phone}`) : undefined}
               />
-              <RefRow kind="organization" label={t('organization')} value={s.organization} last={!s.applied_by} />
-              <InfoRow label={t('applied_by')} value={s.applied_by} last />
-            </Section>
+              <DetailRow label={t('organization')} value={s.organization.name} onPress={orgHref ? () => router.push(orgHref) : undefined} />
+              <DetailRow label={t('applied_by')} value={s.applied_by} />
+            </DetailCard>
 
-            <Section title={t('vehicle')}>
-              <InfoRow label={t('plate')} value={s.plate} mono />
-              <InfoRow label={t('vehicle')} value={vehicleLabel(s.car_brand?.name, s.car_model?.name, s.model_year)} />
-              <InfoRow label={t('vin')} value={s.vin} mono />
-              <InfoRow label={t('km')} value={s.km !== null ? formatNumber(s.km, i18n.language) : null} />
-              <InfoRow label={t('package')} value={s.package} />
-              <InfoRow label={t('has_measurement')} value={s.has_measurement ? t('yes') : t('no')} last />
-            </Section>
+            <DetailCard title={t('vehicle')} icon="vehicle">
+              <DetailRow label={t('plate')} value={s.plate} mono />
+              <DetailRow label={t('vehicle')} value={vehicleLabel(s.car_brand?.name, s.car_model?.name, s.model_year)} />
+              <DetailRow label={t('vin')} value={s.vin} mono />
+              <DetailRow label={t('km')} value={s.km !== null ? formatNumber(s.km, i18n.language) : null} />
+              <DetailRow label={t('package')} value={s.package} />
+              <DetailRow label={t('has_measurement')} value={s.has_measurement ? t('yes') : t('no')} />
+            </DetailCard>
 
-            <Section
+            <DetailCard
               title={t('items')}
+              icon="package"
               right={
                 itemsEditable && s.items?.length ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    hitSlop={8}
-                    onPress={() => router.push(links.addItem(s.uuid))}
-                    className="flex-row items-center gap-1">
-                    <Icon name="add" tone="primary" size={14} weight="semibold" />
-                    <Text variant="footnote" tone="primary" className="font-semibold">
-                      {t('item_add')}
-                    </Text>
-                  </Pressable>
+                  <CardAction label={t('item_add')} onPress={() => router.push(links.addItem(s.uuid))} />
                 ) : undefined
               }>
               {s.items && s.items.length > 0 ? (
-                s.items.map((it, i) => (
-                  <View key={it.uuid} className={cn(i < (s.items?.length ?? 0) - 1 && 'border-b border-border')}>
-                    <View className="flex-row items-center gap-3 px-4 py-3">
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityState={{ expanded: openItem === it.uuid }}
-                        disabled={!it.applied_parts.length}
-                        onPress={() => setOpenItem((cur) => (cur === it.uuid ? null : it.uuid))}
-                        className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-70">
-                        <View className="size-9 items-center justify-center rounded-full bg-secondary">
-                          <Icon name="barcode" tone="primary" size={16} />
-                        </View>
-                        <View className="min-w-0 flex-1 gap-0.5">
-                          <Text variant="body" numberOfLines={2}>
-                            {it.product.name}
-                          </Text>
-                          <Text variant="footnote" tone="muted" numberOfLines={2}>
-                            {[
-                              it.barcode,
-                              it.kind === 'partial' && it.meters ? t('meters_value', { value: it.meters }) : null,
-                              it.quantity ? t('quantity_value', { value: formatNumber(it.quantity, i18n.language) }) : null,
-                              it.applied_parts.length ? t('parts_count', { count: it.applied_parts.length }) : null,
-                              // TEC-1221: the unit's credits left, or that the product was finished here.
-                              it.finished_product
-                                ? t('credits.finished')
-                                : it.credits
-                                  ? t('credits.left', { value: creditsText(it.credits) })
-                                  : null,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </Text>
-                        </View>
-                        {it.applied_parts.length ? (
-                          <Icon name={openItem === it.uuid ? 'chevronUp' : 'chevronDown'} tone="muted-foreground" size={16} />
-                        ) : null}
-                      </Pressable>
-                      {itemsEditable ? (
+                s.items.map((it) => {
+                  const tags = [
+                    it.barcode,
+                    it.kind === 'partial' && it.meters ? t('meters_value', { value: it.meters }) : null,
+                    it.quantity ? t('quantity_value', { value: formatNumber(it.quantity, i18n.language) }) : null,
+                    it.applied_parts.length ? t('parts_count', { count: it.applied_parts.length }) : null,
+                    // TEC-1221: the unit's credits left, or that the product was finished here.
+                    it.finished_product
+                      ? t('credits.finished')
+                      : it.credits
+                        ? t('credits.left', { value: creditsText(it.credits) })
+                        : null,
+                  ].filter((x): x is string => !!x);
+                  return (
+                    <View key={it.uuid}>
+                      <View className="flex-row items-center gap-3 px-3.5 py-2.5">
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={t('item_remove')}
-                          hitSlop={8}
-                          disabled={removeItem.isPending}
-                          onPress={() => confirmRemove(it.uuid, it.product.name)}>
-                          <Icon name="delete" tone="destructive" size={18} />
+                          accessibilityState={{ expanded: openItem === it.uuid }}
+                          disabled={!it.applied_parts.length}
+                          onPress={() => setOpenItem((cur) => (cur === it.uuid ? null : it.uuid))}
+                          className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-70">
+                          <View className="size-9 items-center justify-center rounded-[10px] bg-muted">
+                            <Icon name="barcode" tone="secondary-foreground" size={17} />
+                          </View>
+                          <View className="min-w-0 flex-1 gap-1">
+                            <Text variant="callout" className="font-semibold" numberOfLines={2}>
+                              {it.product.name}
+                            </Text>
+                            {tags.length ? (
+                              <View className="flex-row flex-wrap gap-1">
+                                {tags.map((x) => (
+                                  <Tag key={x} label={x} />
+                                ))}
+                              </View>
+                            ) : null}
+                          </View>
+                          {it.applied_parts.length ? (
+                            <Icon name={openItem === it.uuid ? 'chevronUp' : 'chevronDown'} tone="muted-foreground" size={16} />
+                          ) : null}
                         </Pressable>
+                        {itemsEditable ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('item_remove')}
+                            hitSlop={6}
+                            disabled={removeItem.isPending}
+                            onPress={() => confirmRemove(it.uuid, it.product.name)}
+                            className="size-8 items-center justify-center rounded-[10px] bg-destructive/10 active:opacity-70">
+                            <Icon name="delete" tone="destructive" size={15} />
+                          </Pressable>
+                        ) : null}
+                      </View>
+                      {openItem === it.uuid ? (
+                        <VehiclePartPicker value={it.applied_parts} readOnly framed={false} className="px-3 pb-3" />
                       ) : null}
                     </View>
-                    {openItem === it.uuid ? (
-                      <VehiclePartPicker value={it.applied_parts} readOnly framed={false} className="px-3 pb-3" />
-                    ) : null}
-                  </View>
-                ))
+                  );
+                })
               ) : (
                 <View className="items-center gap-2 px-4 py-5">
                   <Icon name="packageIn" tone="muted-foreground" />
@@ -353,27 +355,25 @@ export function ServiceDetailScreen() {
                   ) : null}
                 </View>
               )}
-            </Section>
+            </DetailCard>
 
             {appliedParts.length > 0 ? (
-              <Section title={t('applied_parts')}>
+              <DetailCard title={t('applied_parts')} icon="vehicle">
                 <VehiclePartPicker value={appliedParts} readOnly framed={false} className="p-3" />
-              </Section>
+              </DetailCard>
             ) : null}
 
             {s.warranties && s.warranties.length > 0 ? (
-              <Section title={t('warranties')}>
+              <DetailCard title={t('warranties')} icon="warranty">
                 {s.warranties.map((w, i) => (
-                  <View key={w.uuid} className={cn('gap-2.5 px-4 py-3', i < (s.warranties?.length ?? 0) - 1 && 'border-b border-border')}>
+                  <View key={w.uuid} className={cn('gap-2.5 px-3.5 py-3', i > 0 && 'border-t border-border')}>
                     <Pressable
                       accessibilityRole="button"
                       onPress={() => router.push(links.warranty(w.uuid))}
                       className="flex-row items-center gap-3 active:opacity-70">
-                      <View className="size-9 items-center justify-center rounded-full bg-primary/10">
-                        <Icon name="warranty" tone="primary" size={17} />
-                      </View>
+                      <IconTile icon="warranty" tint="success" size="md" />
                       <View className="min-w-0 flex-1 gap-0.5">
-                        <Text variant="body" numberOfLines={1}>
+                        <Text variant="callout" className="font-semibold" numberOfLines={1}>
                           {w.product_name}
                         </Text>
                         <Text variant="footnote" tone="muted">
@@ -404,7 +404,7 @@ export function ServiceDetailScreen() {
                     </View>
                   </View>
                 ))}
-              </Section>
+              </DetailCard>
             ) : null}
 
             <IntakePhotos
@@ -413,55 +413,57 @@ export function ServiceDetailScreen() {
             />
 
             {s.has_measurement && canMeasurements ? (
-              <Section title={tm('service_measurements')}>
+              <DetailCard title={tm('service_measurements')} icon="gauge">
                 <ServiceMeasurementMaps serviceUuid={s.uuid} />
-              </Section>
+              </DetailCard>
             ) : null}
 
             {s.notes ? (
-              <Section title={t('notes')}>
-                <Text variant="callout" selectable className="px-4 py-3">
+              <DetailCard title={t('notes')} icon="message">
+                <Text variant="callout" selectable className="px-3.5 py-2.5">
                   {s.notes}
                 </Text>
-              </Section>
+              </DetailCard>
             ) : null}
 
             {s.status_logs && s.status_logs.length > 0 ? (
-              <Section title={t('history')}>
-                {s.status_logs.map((l, i) => {
-                  const last = i === (s.status_logs?.length ?? 0) - 1;
-                  return (
-                    <View key={`${l.created_at}-${i}`} className="flex-row gap-3 px-4">
-                      <View className="items-center pt-4">
-                        <View className={cn('size-2.5 rounded-full', i === 0 ? 'bg-primary' : 'bg-muted-foreground/50')} />
-                        {!last ? <View className="mt-1 w-px flex-1 bg-border" /> : null}
-                      </View>
-                      <View className={cn('min-w-0 flex-1 gap-0.5 py-2.5', !last && 'border-b border-border')}>
-                        <Text variant="callout">
-                          {l.from_status ? `${t(`service_status.${l.from_status}`)} → ` : ''}
-                          {t(`service_status.${l.to_status}`)}
-                        </Text>
-                        <Text variant="footnote" tone="muted">
-                          {formatDateTime(l.created_at, i18n.language)}
-                          {l.by_other_organization ? ` · ${t('by_other_org')}` : ''}
-                          {l.note ? ` · ${l.note}` : ''}
-                        </Text>
-                      </View>
+              <View className="gap-3 rounded-[20px] border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
+                <Text variant="callout" className="font-bold">
+                  {t('history')}
+                </Text>
+                {s.status_logs.map((l, i) => (
+                  <View key={`${l.created_at}-${i}`} className="flex-row items-start gap-2.5">
+                    <View className={cn('mt-1 size-2.5 rounded-full', toneStripe(serviceTone(l.to_status)))} />
+                    <View className="min-w-0 flex-1">
+                      <Text variant="callout" className="text-[14px] leading-[19px] font-semibold">
+                        {l.from_status ? `${t(`service_status.${l.from_status}`)} → ` : ''}
+                        {t(`service_status.${l.to_status}`)}
+                      </Text>
+                      <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                        {formatDateTime(l.created_at, i18n.language)}
+                        {l.by_other_organization ? ` · ${t('by_other_org')}` : ''}
+                        {l.note ? ` · ${l.note}` : ''}
+                      </Text>
                     </View>
-                  );
-                })}
-              </Section>
+                  </View>
+                ))}
+              </View>
             ) : null}
 
             {transitions.includes('cancelled') ? (
-              <Button
-                title={t('transition.cancelled')}
-                variant="ghost"
-                icon={<Icon name="blocked" tone="destructive" size={16} />}
+              <Pressable
+                accessibilityRole="button"
                 disabled={transition.isPending}
                 onPress={() => confirmTransition('cancelled')}
-                className="self-center"
-              />
+                className={cn(
+                  'min-h-12 items-center justify-center rounded-[14px] border border-destructive/35 active:opacity-70',
+                  transition.isPending && 'opacity-50',
+                )}
+                style={{ borderCurve: 'continuous' }}>
+                <Text variant="callout" tone="danger" className="font-bold">
+                  {t('transition.cancelled')}
+                </Text>
+              </Pressable>
             ) : null}
           </>
         )}

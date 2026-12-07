@@ -31,6 +31,7 @@
   "transition_confirm_body": "Die Änderung wird im Verlauf des Service gespeichert.",
   "action_failed": "Speichern fehlgeschlagen",
   "created_at": "Eröffnet {{date}}",
+  "opened_at": "Eröffnet",
   "completed_at": "abgeschlossen {{date}}",
   "cancel_reason": "Stornogrund: {{reason}}",
   "warranty_reapply": "Neuanwendung aus einem Garantiefall",

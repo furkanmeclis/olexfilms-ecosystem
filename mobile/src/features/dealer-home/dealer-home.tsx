@@ -13,10 +13,12 @@ import { PeriodBar } from '@/features/analytics-kit/period-bar';
 import { DEFAULT_PERIOD, type PeriodState } from '@/features/analytics-kit/period';
 import { supportOf, useCatalogReport } from '@/features/reports/api';
 import { KpiSection, TrendSection } from '@/features/reports/sections';
-import { BrandMark, PlateBadge } from '@/features/customer-space/home-parts';
+import { BrandMark } from '@/features/customer-space/home-parts';
 import { formatDate, formatNumber, fullName, type Service, serviceTone, useLinks, vehicleLabel } from '@/features/services/lib';
 import { errorText } from '@/features/services/ui';
-import { HomeHeaderLeft, HomeHeaderRight } from '@/features/shell/header-actions';
+import { HomeHero } from '@/features/shell/home-hero';
+import { type Tint, TINT_BG, TINT_TEXT, TintTile } from '@/features/shell/tint';
+import { Plate } from '@/ui/plate';
 import { Button } from '@/ui/button';
 import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
@@ -26,7 +28,7 @@ import { Text } from '@/ui/text';
 import type { IconName } from '@/ui/icons';
 import { PullRefresh } from '@/ui/pull-refresh';
 
-import { BOARD_GROUPS, type BoardGroup, boardRows, fitTags, listFilterOf, statusParam, uniqueCategories } from './board';
+import { BOARD_GROUPS, type BoardGroup, type BoardGroupKey, boardRows, fitTags, listFilterOf, statusParam, uniqueCategories } from './board';
 
 function greetingKey(hour: number) {
   if (hour < 12) return 'home:greeting_morning';
@@ -35,6 +37,22 @@ function greetingKey(hour: number) {
 }
 
 type Action = { key: string; icon: IconName; href: Href; show: boolean };
+
+/** Tile tint of each shortcut. */
+const ACTION_TINT: Record<string, Tint> = {
+  customers: 'info',
+  services: 'brand',
+  accounting: 'success',
+  quick_sale: 'highlight',
+  orders: 'warning',
+};
+
+/** Look of each board group: tint and icon of its header and status pill. */
+const GROUP_LOOK: Record<BoardGroupKey, { tint: Tint; icon: IconName }> = {
+  next: { tint: 'warning', icon: 'clock' },
+  active: { tint: 'info', icon: 'tools' },
+  done: { tint: 'success', icon: 'success' },
+};
 
 /**
  * Dealer home: the jobs a dealer starts most, the last 30 days in numbers
@@ -96,41 +114,44 @@ export function DealerHome() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: t(greetingKey(new Date().getHours()), { name: me?.user.name ?? '' }),
-          headerLeft: () => <HomeHeaderLeft />,
-          headerRight: () => <HomeHeaderRight />,
-        }}
-      />
+      {/* The hero replaces the header; the title stays as the back label of the screens pushed here. */}
+      <Stack.Screen options={{ title: t(greetingKey(new Date().getHours()), { name: me?.user.name ?? '' }) }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-5 px-4 pb-12 pt-2"
+        contentContainerClassName="gap-[18px] px-4 pb-12"
         refreshControl={<PullRefresh busy={refreshing} onRefresh={refresh} />}>
-        {org ? (
-          <Text variant="footnote" tone="muted">
-            {org.name} · {t(`spaces:org_type.${org.type ?? 'dealer'}`)}
-          </Text>
-        ) : null}
+        <HomeHero icon="building" role={t(`spaces:org_type.${org?.type ?? 'dealer'}`)} />
 
         {actions.length > 0 ? (
           <View className="flex-row gap-2.5">
-            {actions.map((a) => (
-              <Pressable
-                key={a.key}
-                accessibilityRole="button"
-                onPress={() => router.push(a.href)}
-                className="min-h-[84px] flex-1 justify-between rounded-2xl border border-border bg-card p-3 active:opacity-80"
-                style={{ borderCurve: 'continuous' }}>
-                <View className="size-8 items-center justify-center rounded-full bg-secondary">
-                  <Icon name={a.icon} tone="primary" size={17} />
-                </View>
-                <Text variant="callout" className="font-semibold" numberOfLines={1}>
-                  {t(`home_action.${a.key}`)}
-                </Text>
-              </Pressable>
-            ))}
+            {actions.map((a, i) => {
+              const lead = i === 0 && a.key === 'new_service';
+              return (
+                <Pressable
+                  key={a.key}
+                  accessibilityRole="button"
+                  onPress={() => router.push(a.href)}
+                  className={cn(
+                    'min-h-[100px] justify-between gap-[18px] rounded-xl p-3.5 active:opacity-80',
+                    lead ? 'flex-[1.3] bg-primary' : 'flex-1 border border-border bg-card',
+                  )}
+                  style={{ borderCurve: 'continuous' }}>
+                  {lead ? (
+                    <View className="size-9 items-center justify-center rounded-md bg-primary-foreground/10">
+                      <Icon name={a.icon} tone="primary-foreground" size={20} weight="semibold" />
+                    </View>
+                  ) : (
+                    <TintTile icon={a.icon} tint={ACTION_TINT[a.key] ?? 'primary'} iconSize={19} />
+                  )}
+                  <Text
+                    className={cn(lead ? 'text-[15px] font-bold text-primary-foreground' : 'text-[14px] font-semibold')}
+                    numberOfLines={1}>
+                    {t(`home_action.${a.key}`)}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         ) : null}
 
@@ -158,8 +179,8 @@ function Board({ queries, canWrite }: { queries: BoardQuery[]; canWrite: boolean
   const empty = !loading && !failed && queries.every((q) => (q.data?.total ?? 0) === 0);
 
   return (
-    <View className="gap-4">
-      <Text variant="title" className="px-1">
+    <View className="gap-[18px]">
+      <Text variant="title" className="px-0.5 font-bold">
         {t('board_title')}
       </Text>
       {loading ? (
@@ -189,14 +210,14 @@ function Board({ queries, canWrite }: { queries: BoardQuery[]; canWrite: boolean
         </View>
       ) : (
         BOARD_GROUPS.map((g, i) => (
-          <BoardSection key={g.key} group={g} page={queries[i]?.data} prominent={g.key === 'next'} />
+          <BoardSection key={g.key} group={g} page={queries[i]?.data} />
         ))
       )}
     </View>
   );
 }
 
-function BoardSection({ group, page, prominent }: { group: BoardGroup; page?: Page; prominent: boolean }) {
+function BoardSection({ group, page }: { group: BoardGroup; page?: Page }) {
   const { t, i18n } = useTranslation('dealer');
   const links = useLinks();
   const rows = boardRows(page?.items ?? [], group);
@@ -204,24 +225,27 @@ function BoardSection({ group, page, prominent }: { group: BoardGroup; page?: Pa
   const filter = listFilterOf(group);
   // `status=all` resets a filter left over from an earlier "see all".
   const seeAll = `/bayi/services?status=${filter ?? 'all'}` as Href;
+  const look = GROUP_LOOK[group.key];
 
   return (
-    <View className="gap-2">
-      <View className="flex-row items-center gap-2 px-1">
-        <Text variant={prominent ? 'headline' : 'callout'} className={cn(!prominent && 'font-semibold')} numberOfLines={1}>
+    <View className="gap-2.5">
+      <View className="flex-row items-center gap-2 px-0.5">
+        <TintTile icon={look.icon} tint={look.tint} size={26} iconSize={14} radius={8} />
+        <Text className="min-w-0 shrink text-[16px] leading-[21px] font-bold" numberOfLines={1}>
           {t(`board_${group.key}`)}
         </Text>
-        <View className={cn('rounded-full px-2 py-0.5', prominent && total > 0 ? 'bg-primary/10' : 'bg-secondary')}>
-          <Text variant="footnote" tone={prominent && total > 0 ? 'primary' : 'muted'} className="font-semibold tabular-nums">
+        <View className={cn('rounded-full px-2 py-px', TINT_BG[look.tint])}>
+          <Text className={cn('text-[12px] leading-[16px] font-bold tabular-nums', TINT_TEXT[look.tint])}>
             {formatNumber(total, i18n.language)}
           </Text>
         </View>
         <View className="flex-1" />
         {total > 0 ? (
-          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push(seeAll)}>
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push(seeAll)} className="flex-row items-center gap-0.5">
             <Text variant="footnote" tone="primary" className="font-semibold">
               {t('see_all')}
             </Text>
+            <Icon name="forward" tone="primary" size={14} />
           </Pressable>
         ) : null}
       </View>
@@ -230,12 +254,10 @@ function BoardSection({ group, page, prominent }: { group: BoardGroup; page?: Pa
           {t(`board_empty_${group.key}`)}
         </Text>
       ) : (
-        rows.map((s, i) => (
+        rows.map((s) => (
           <BoardRow
             key={s.uuid}
             s={s}
-            first={prominent && i === 0}
-            showStatus={s.status === 'ready'}
             date={group.key === 'done' ? (s.completed_at ?? s.created_at) : s.created_at}
             onPress={() => router.push(links.service(s.uuid))}
           />
@@ -245,66 +267,55 @@ function BoardSection({ group, page, prominent }: { group: BoardGroup; page?: Pa
   );
 }
 
-/** Board row: brand logo, car and plate, product categories, customer and date. */
-function BoardRow({
-  s,
-  first,
-  showStatus,
-  date,
-  onPress,
-}: {
-  s: Service;
-  first: boolean;
-  showStatus: boolean;
-  date: string;
-  onPress: () => void;
-}) {
+/** Board row: brand logo, car and customer, status; then plate, product categories and date. */
+function BoardRow({ s, date, onPress }: { s: Service; date: string; onPress: () => void }) {
   const { t, i18n } = useTranslation('dealer');
   const car = vehicleLabel(s.car_brand?.name, s.car_model?.name, s.model_year) || s.service_no;
   const tags = fitTags(uniqueCategories(s));
-  const meta = [fullName(s.customer), formatDate(date, i18n.language)].filter(Boolean).join(' · ');
+  const customer = fullName(s.customer);
 
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      className={cn(
-        'flex-row items-center gap-3 rounded-2xl border bg-card px-3.5 py-3 active:opacity-80',
-        first ? 'border-primary/40' : 'border-border',
-      )}
+      className="gap-2.5 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
       style={{ borderCurve: 'continuous' }}>
-      <BrandMark uuid={s.car_brand?.uuid} name={s.car_brand?.name} size={40} />
-      <View className="min-w-0 flex-1 gap-1.5">
-        <View className="flex-row items-center gap-2">
-          <Text variant="headline" numberOfLines={1} className="min-w-0 flex-1">
+      <View className="flex-row items-center gap-2.5">
+        <BrandMark uuid={s.car_brand?.uuid} name={s.car_brand?.name} size={40} />
+        <View className="min-w-0 flex-1 gap-px">
+          <Text className="text-[16px] leading-[21px] font-bold" numberOfLines={1}>
             {car}
           </Text>
-          {showStatus ? <StatusPill label={t(`service_status.${s.status}`)} tone={serviceTone(s.status)} /> : null}
+          {customer ? (
+            <View className="flex-row items-center gap-1">
+              <Icon name="customer" tone="muted-foreground" size={12} />
+              <Text className="min-w-0 shrink text-[12px] leading-[16px] text-muted-foreground" numberOfLines={1}>
+                {customer}
+              </Text>
+            </View>
+          ) : null}
         </View>
-        {s.plate || tags.shown.length > 0 ? (
-          <View className="flex-row flex-wrap items-center gap-1">
-            {s.plate ? <PlateBadge plate={s.plate} country={s.plate_country} /> : null}
-            {tags.shown.map((name) => (
-              <View key={name} className="max-w-full rounded-full bg-secondary px-2 py-0.5">
-                <Text variant="footnote" className="text-[12px] leading-[16px]" numberOfLines={1}>
-                  {name}
-                </Text>
-              </View>
-            ))}
-            {tags.more > 0 ? (
-              <View className="rounded-full bg-secondary px-2 py-0.5">
-                <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px] tabular-nums">
-                  +{formatNumber(tags.more, i18n.language)}
-                </Text>
-              </View>
-            ) : null}
+        <StatusPill label={t(`service_status.${s.status}`)} tone={serviceTone(s.status)} />
+      </View>
+      <View className="flex-row flex-wrap items-center gap-1.5">
+        {s.plate ? <Plate plate={s.plate} country={s.plate_country} size="sm" /> : null}
+        {tags.shown.map((name) => (
+          <View key={name} className="max-w-full rounded-lg bg-muted px-2 py-1">
+            <Text className="text-[12px] leading-[16px]" numberOfLines={1}>
+              {name}
+            </Text>
+          </View>
+        ))}
+        {tags.more > 0 ? (
+          <View className="rounded-lg bg-muted px-2 py-1">
+            <Text className="text-[12px] leading-[16px] tabular-nums text-muted-foreground">+{formatNumber(tags.more, i18n.language)}</Text>
           </View>
         ) : null}
-        {meta ? (
-          <Text variant="footnote" tone="muted" numberOfLines={1}>
-            {meta}
-          </Text>
-        ) : null}
+        <View className="flex-1" />
+        <View className="flex-row items-center gap-1">
+          <Icon name="calendar" tone="muted-foreground" size={12} />
+          <Text className="text-[12px] leading-[16px] text-muted-foreground">{formatDate(date, i18n.language)}</Text>
+        </View>
       </View>
     </Pressable>
   );

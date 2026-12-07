@@ -31,6 +31,7 @@
   "transition_confirm_body": "Η αλλαγή καταγράφεται στο ιστορικό της υπηρεσίας.",
   "action_failed": "Η αποθήκευση απέτυχε",
   "created_at": "Άνοιξε {{date}}",
+  "opened_at": "Άνοιγμα",
   "completed_at": "ολοκληρώθηκε {{date}}",
   "cancel_reason": "Λόγος ακύρωσης: {{reason}}",
   "warranty_reapply": "Επανεφαρμογή από αίτημα εγγύησης",

@@ -8,7 +8,7 @@ import { SharingUnavailableError, shareFeedbackZip } from './export';
 import { useFeedback } from './store';
 
 /** "Create ZIP and share": off while there is nothing to share. Records stay after sharing. */
-export function ShareZipButton({ className }: { className?: string }) {
+export function ShareZipButton({ className, variant = 'outline' }: { className?: string; variant?: 'outline' | 'primary' }) {
   const { t } = useTranslation('feedback');
   const records = useFeedback((s) => s.records);
   const [busy, setBusy] = useState(false);
@@ -31,7 +31,7 @@ export function ShareZipButton({ className }: { className?: string }) {
     <Button
       title={t('share_zip')}
       icon="share"
-      variant="outline"
+      variant={variant}
       disabled={!records?.length}
       loading={busy}
       onPress={() => void share()}

@@ -31,6 +31,7 @@
   "transition_confirm_body": "Değişiklik hizmet geçmişine kaydedilir.",
   "action_failed": "Kaydedilemedi",
   "created_at": "Açılış {{date}}",
+  "opened_at": "Açılış",
   "completed_at": "tamamlanma {{date}}",
   "cancel_reason": "İptal nedeni: {{reason}}",
   "warranty_reapply": "Garanti talebinden yeniden uygulama",

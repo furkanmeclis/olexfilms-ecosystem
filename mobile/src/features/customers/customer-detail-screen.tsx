@@ -10,16 +10,27 @@ import { formatDate, formatDateTime, fullName, useLinks, type Vehicle, vehicleLa
 import { useModule } from '@/core/modules';
 import { RelatedList } from '@/features/entity/related-list';
 import { ServiceRow } from '@/features/services/services-list-screen';
-import { DetailSkeleton, ErrorState, InfoRow, ListSkeleton, Section } from '@/features/services/ui';
+import { DetailBox, DetailGrid, DetailRow, InitialsTile, SectionTitle, SoftButton, Tag } from '@/features/admin/center-ui';
+import { DetailSkeleton, ErrorState, ListSkeleton } from '@/features/services/ui';
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
+import { Plate } from '@/ui/plate';
+import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { EditCustomerSheet, EditVehicleSheet } from './edit-sheets';
 
+const CUSTOMER_TONE: Record<string, StatusTone> = {
+  active: 'done',
+  pending: 'progress',
+  disabled: 'neutral',
+  anonymized: 'neutral',
+};
+
 /**
  * Contact, vehicles and recent services of one customer. Vehicles and services
+
  * are separate list calls (the customer detail does not embed them).
  */
 export function CustomerDetailScreen() {
@@ -44,8 +55,7 @@ export function CustomerDetailScreen() {
   });
   const services = useQuery({
     queryKey: ['services', 'list', { customer: uuid }],
-    queryFn: () =>
-      unwrap(api.GET('/v1/services', { params: { query: { customer_uuid: uuid, limit: 10, offset: 0 } } })),
+    queryFn: () => unwrap(api.GET('/v1/services', { params: { query: { customer_uuid: uuid, limit: 10, offset: 0 } } })),
     enabled: canServices,
   });
 
@@ -90,82 +100,116 @@ export function CustomerDetailScreen() {
           )
         ) : (
           <>
-            <View className="gap-3 rounded-lg border border-border bg-card p-4">
-              <View className="gap-0.5">
-                <Text variant="title">{fullName(c)}</Text>
-                {c.company_name ? (
-                  <Text variant="callout" tone="muted">
-                    {c.company_name}
-                  </Text>
-                ) : null}
-                <Text variant="footnote" tone="muted">
-                  {t(`customer_type.${c.type}`)} · {t(`customer_status.${c.status}`)}
+            <View
+              className="items-center gap-2 rounded-2xl border border-border bg-card px-3.5 py-4"
+              style={{ borderCurve: 'continuous' }}>
+              <InitialsTile name={fullName(c)} size="lg" />
+              <Text variant="title" className="text-center font-extrabold" selectable>
+                {fullName(c)}
+              </Text>
+              {c.company_name ? (
+                <Text variant="callout" tone="muted" className="text-center">
+                  {c.company_name}
                 </Text>
+              ) : null}
+              <View className="flex-row flex-wrap justify-center gap-1.5">
+                <Tag icon={c.type === 'corporate' ? 'building' : 'customer'} label={t(`customer_type.${c.type}`)} />
+                <StatusPill label={t(`customer_status.${c.status}`)} tone={CUSTOMER_TONE[c.status] ?? 'neutral'} />
               </View>
               {c.phone || c.email ? (
-                <View className="flex-row gap-2">
+                <View className="mt-1.5 w-full flex-row gap-2">
                   {c.phone ? (
                     <Button
                       title={t('call')}
                       icon={<Icon name="phone" tone="primary-foreground" size={16} />}
                       onPress={() => void Linking.openURL(`tel:${c.phone}`)}
-                      className="grow"
+                      className="flex-1 rounded-xl"
                     />
                   ) : null}
                   {c.email ? (
-                    <Button
+                    <SoftButton
                       title={t('email')}
-                      variant="secondary"
-                      icon={<Icon name="mail" tone="primary" size={16} />}
+                      icon="mail"
+                      tone="primary"
                       onPress={() => void Linking.openURL(`mailto:${c.email}`)}
-                      className="grow"
+                      className="flex-1"
                     />
                   ) : null}
                 </View>
               ) : null}
             </View>
 
-            <Section title={t('contact')}>
-              <InfoRow
-                label={t('phone')}
-                value={c.phone}
-                onPress={c.phone ? () => void Linking.openURL(`tel:${c.phone}`) : undefined}
-              />
-              <InfoRow label={t('email')} value={c.email} />
-              <InfoRow label={t('tax_office')} value={c.tax_office} />
-              <InfoRow label={t('tax_no')} value={c.tax_no_last4 ? `•••• ${c.tax_no_last4}` : null} />
-              <InfoRow label={t('national_id')} value={c.national_id_last4 ? `•••• ${c.national_id_last4}` : null} />
-              <InfoRow label={t('first_service')} value={formatDate(c.first_service_at, i18n.language)} />
-              <InfoRow label={t('customer_since')} value={formatDate(c.linked_at ?? c.created_at, i18n.language)} last />
-            </Section>
+            <View>
+              <SectionTitle icon="phone" title={t('contact')} />
+              <DetailBox>
+                <DetailRow
+                  icon="phone"
+                  label={t('phone')}
+                  value={c.phone}
+                  valueTone={c.phone ? 'primary' : undefined}
+                  onPress={c.phone ? () => void Linking.openURL(`tel:${c.phone}`) : undefined}
+                />
+                <DetailRow icon="mail" label={t('email')} value={c.email} selectable />
+                <DetailGrid
+                  cells={[
+                    { label: t('tax_office'), value: c.tax_office },
+                    { label: t('tax_no'), value: c.tax_no_last4 ? `•••• ${c.tax_no_last4}` : null },
+                    { label: t('national_id'), value: c.national_id_last4 ? `•••• ${c.national_id_last4}` : null },
+                    { label: t('first_service'), value: formatDate(c.first_service_at, i18n.language) },
+                    { label: t('customer_since'), value: formatDate(c.linked_at ?? c.created_at, i18n.language) },
+                  ]}
+                />
+              </DetailBox>
+            </View>
 
             {canVehicles ? (
-              <Section title={t('vehicles')}>
+              <View>
+                <SectionTitle icon="vehicle" title={t('vehicles')} count={vehicles.data?.items.length} />
                 {vehicles.isPending ? (
                   <ListSkeleton rows={1} />
                 ) : (vehicles.data?.items.length ?? 0) > 0 ? (
-                  vehicles.data!.items.map((v, i, arr) => (
-                    <InfoRow
-                      key={v.uuid}
-                      label={v.plate || '—'}
-                      value={vehicleLabel(v.car_brand?.name, v.car_model?.name, v.model_year) || v.vin || '—'}
-                      last={i === arr.length - 1}
-                      onPress={canEditVehicle ? () => setVehicle(v) : undefined}
-                    />
-                  ))
+                  <DetailBox>
+                    {vehicles.data!.items.map((v, i, arr) => {
+                      const body = (
+                        <View
+                          className={`min-h-12 flex-row items-center gap-3 px-3.5 py-3 ${i < arr.length - 1 ? 'border-b border-border' : ''}`}>
+                          {v.plate ? (
+                            <Plate plate={v.plate} country={v.plate_country} size="sm" />
+                          ) : (
+                            <Text variant="callout" tone="muted">
+                              —
+                            </Text>
+                          )}
+                          <Text variant="callout" className="min-w-0 flex-1" numberOfLines={1}>
+                            {vehicleLabel(v.car_brand?.name, v.car_model?.name, v.model_year) || v.vin || '—'}
+                          </Text>
+                          {canEditVehicle ? <Icon name="forward" tone="muted-foreground" size={16} /> : null}
+                        </View>
+                      );
+                      return canEditVehicle ? (
+                        <Pressable
+                          key={v.uuid}
+                          accessibilityRole="button"
+                          onPress={() => setVehicle(v)}
+                          className="active:bg-muted">
+                          {body}
+                        </Pressable>
+                      ) : (
+                        <View key={v.uuid}>{body}</View>
+                      );
+                    })}
+                  </DetailBox>
                 ) : (
-                  <Text variant="callout" tone="muted" className="px-4 py-3">
+                  <Text variant="callout" tone="muted" className="px-1">
                     {t('vehicles_empty')}
                   </Text>
                 )}
-              </Section>
+              </View>
             ) : null}
 
             {canServices ? (
               <View className="gap-2">
-                <Text variant="caption" tone="muted" className="px-1">
-                  {t('services_title')}
-                </Text>
+                <SectionTitle icon="service" title={t('services_title')} count={services.data?.total} />
                 {services.isPending ? (
                   <ListSkeleton rows={2} />
                 ) : (services.data?.items.length ?? 0) > 0 ? (
@@ -209,7 +253,9 @@ function CustomerRelated({ customerUuid }: { customerUuid: string }) {
         enabled={canWarranties}
         queryKey={['warranties', 'list', { customer: customerUuid }]}
         fetch={async (limit) => {
-          const r = await unwrap(api.GET('/v1/warranties', { params: { query: { customer_uuid: customerUuid, limit, offset: 0 } } }));
+          const r = await unwrap(
+            api.GET('/v1/warranties', { params: { query: { customer_uuid: customerUuid, limit, offset: 0 } } }),
+          );
           return {
             total: r.total,
             items: r.items.map((x) => ({
@@ -226,13 +272,17 @@ function CustomerRelated({ customerUuid }: { customerUuid: string }) {
         enabled={canAppointments}
         queryKey={['appointments', 'list', { customer: customerUuid }]}
         fetch={async (limit) => {
-          const r = await unwrap(api.GET('/v1/appointments', { params: { query: { customer_uuid: customerUuid, limit, offset: 0 } } }));
+          const r = await unwrap(
+            api.GET('/v1/appointments', { params: { query: { customer_uuid: customerUuid, limit, offset: 0 } } }),
+          );
           return {
             total: r.total,
             items: r.items.map((x) => ({
               uuid: x.uuid,
               title: formatDateTime(x.starts_at, i18n.language),
-              subtitle: [x.vehicle_plate ?? x.vehicle_label, t(`appointments:status.${x.status}`, { defaultValue: x.status })].filter(Boolean).join(' · '),
+              subtitle: [x.vehicle_plate ?? x.vehicle_label, t(`appointments:status.${x.status}`, { defaultValue: x.status })]
+                .filter(Boolean)
+                .join(' · '),
             })),
           };
         }}
@@ -243,7 +293,9 @@ function CustomerRelated({ customerUuid }: { customerUuid: string }) {
         enabled={canMeasurements}
         queryKey={['measurements', 'list', { customer: customerUuid }]}
         fetch={async (limit) => {
-          const r = await unwrap(api.GET('/v1/measurements', { params: { query: { customer_uuid: customerUuid, limit, offset: 0 } } }));
+          const r = await unwrap(
+            api.GET('/v1/measurements', { params: { query: { customer_uuid: customerUuid, limit, offset: 0 } } }),
+          );
           return {
             total: r.total,
             items: r.items.map((x) => ({

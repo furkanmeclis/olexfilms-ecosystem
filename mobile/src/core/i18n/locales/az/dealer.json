@@ -31,6 +31,7 @@
   "transition_confirm_body": "Dəyişiklik xidmət tarixçəsinə yazılır.",
   "action_failed": "Yadda saxlamaq olmadı",
   "created_at": "Açılıb: {{date}}",
+  "opened_at": "Açılma tarixi",
   "completed_at": "tamamlanıb: {{date}}",
   "cancel_reason": "Ləğv səbəbi: {{reason}}",
   "warranty_reapply": "Zəmanət müraciətindən təkrar tətbiq",

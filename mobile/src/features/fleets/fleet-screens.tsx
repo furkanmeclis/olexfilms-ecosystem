@@ -7,17 +7,33 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { api, unwrap } from '@/core/api/client';
 import { useCan } from '@/core/spaces';
 import { useChildHref, useFormat } from '@/features/admin/kit';
-import { FleetList, FleetReportRow, FleetRow, FleetVehicleRow } from '@/features/customer-space/fleet-screens';
-import { fleetLinkTone } from '@/features/customer-space/fleet-lib';
-import { PAGE_SIZE, useDebounced } from '@/features/services/lib';
+import {
+  DangerButton,
+  FinBox,
+  FinChip,
+  FinChips,
+  FinLabel,
+  FinNote,
+  FinRow,
+  FinSection,
+  FinSectionHead,
+  ToneTile,
+  toneText,
+  useToneColor,
+} from '@/features/accounting/finance-ui';
+import { FleetList } from '@/features/customer-space/fleet-screens';
+import { fleetLinkTone, reportPeriod } from '@/features/customer-space/fleet-lib';
+import { PAGE_SIZE, useDebounced, vehicleLabel } from '@/features/services/lib';
 import { Sheet } from '@/features/services/sheet';
-import { Chips, DetailSkeleton, ErrorState, InfoRow, SearchField, Section } from '@/features/services/ui';
-import { StatTile } from '@/features/customer-space/parts';
+import { Chips, DetailSkeleton, ErrorState, SearchField } from '@/features/services/ui';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
 import { Input } from '@/ui/input';
-import { List, ListRow } from '@/ui/list';
-import { StatusPill } from '@/ui/status-pill';
+import { Plate } from '@/ui/plate';
+import { RecordCard } from '@/ui/record-card';
+import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
@@ -54,11 +70,48 @@ function useSpaceLinks() {
   };
 }
 
-function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
+/** Tile in the brand's accent (fleet, dealer). */
+function AccentTile({ icon, small }: { icon: IconName; small?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={10} onPress={onPress}>
-      <Icon name="add" tone="primary" />
-    </Pressable>
+    <View className={cn('items-center justify-center bg-accent', small ? 'size-9 rounded-[10px]' : 'size-11 rounded-[14px]')}>
+      <Icon name={icon} tone="primary" size={small ? 18 : 22} />
+    </View>
+  );
+}
+
+/** Figure of the fleet card (two per row). */
+function Stat({ label, value, className }: { label: string; value: string; className?: string }) {
+  return (
+    <View className="min-w-[45%] flex-1 gap-0.5 rounded-[14px] bg-muted px-3 py-2.5">
+      <FinLabel>{label}</FinLabel>
+      <Text className={cn('text-[22px] leading-[28px] font-bold tabular-nums', className)} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+/** Initials of a person for the avatar. */
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toLocaleUpperCase();
+}
+
+/** Small figure of the statement totals. */
+function StatementFigure({ icon, label, value }: { icon: IconName; label: string; value: string }) {
+  return (
+    <View className="min-w-0 flex-1 gap-1 rounded-xl bg-muted p-2.5">
+      <Icon name={icon} tone="muted-foreground" size={15} />
+      <FinLabel className="text-[10px]">{label}</FinLabel>
+      <Text className="text-[13px] leading-[18px] font-bold tabular-nums" numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
+    </View>
   );
 }
 
@@ -107,19 +160,41 @@ export function FleetsListScreen() {
       }
       empty={{ icon: 'truck', title: query || filter !== 'all' ? t('empty_filtered') : t('empty'), body: t('empty_body') }}
       renderItem={(f) => (
-        <FleetRow
-          title={f.name}
-          subtitle={f.legal_name !== f.name ? f.legal_name : undefined}
-          meta={[
-            t('vehicle_count', { count: f.vehicle_count }),
-            f.link.dealer_name,
-            f.last_service_at ? t('last_service', { date: fmt.date(f.last_service_at) }) : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          pill={<StatusPill label={tc(`fleet_link_status.${f.link.status}`)} tone={fleetLinkTone(f.link.status)} />}
-          onPress={() => router.push(child(f.fleetUuid))}
-        />
+        <RecordCard onPress={() => router.push(child(f.fleetUuid))}>
+          <View className="flex-row items-center gap-3">
+            <AccentTile icon="truck" />
+            <View className="min-w-0 flex-1 gap-0.5">
+              <Text variant="headline" numberOfLines={1}>
+                {f.name}
+              </Text>
+              {f.legal_name !== f.name ? (
+                <Text variant="footnote" tone="muted" numberOfLines={1}>
+                  {f.legal_name}
+                </Text>
+              ) : null}
+            </View>
+            <View className="self-start">
+              <StatusPill label={tc(`fleet_link_status.${f.link.status}`)} tone={fleetLinkTone(f.link.status)} />
+            </View>
+          </View>
+          <View className="flex-row items-center gap-2.5 rounded-xl bg-muted px-3 py-2.5">
+            <Text className="text-[22px] leading-[26px] font-bold tabular-nums">{fmt.number(f.vehicle_count)}</Text>
+            <Text variant="footnote" tone="muted" className="flex-1" numberOfLines={1}>
+              {tc('fleet_vehicles')}
+            </Text>
+            <View className="shrink flex-row items-center gap-1">
+              <Icon name="clock" tone="muted-foreground" size={13} />
+              <Text variant="footnote" tone="muted" numberOfLines={1}>
+                {f.last_service_at ? t('last_service', { date: fmt.date(f.last_service_at) }) : '—'}
+              </Text>
+            </View>
+          </View>
+          {f.link.dealer_name ? (
+            <FinChips>
+              <FinChip icon="building" label={f.link.dealer_name} />
+            </FinChips>
+          ) : null}
+        </RecordCard>
       )}
     />
   );
@@ -150,11 +225,11 @@ export function FleetCardScreen() {
     },
   });
 
-  const entries: { key: string; icon: 'truck' | 'customers' | 'accounting' | 'report'; title: string }[] = [
-    { key: 'vehicles', icon: 'truck', title: t('vehicles') },
-    { key: 'users', icon: 'customers', title: t('users') },
-    { key: 'statement', icon: 'accounting', title: t('statement') },
-    { key: 'reports', icon: 'report', title: t('reports') },
+  const entries: { key: string; icon: IconName; tone: StatusTone; title: string }[] = [
+    { key: 'vehicles', icon: 'truck', tone: 'info', title: t('vehicles') },
+    { key: 'users', icon: 'customers', tone: 'ready', title: t('users') },
+    { key: 'statement', icon: 'accounting', tone: 'done', title: t('statement') },
+    { key: 'reports', icon: 'chart', tone: 'progress', title: t('reports') },
   ];
 
   return (
@@ -163,7 +238,7 @@ export function FleetCardScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-4 px-4 pb-12 pt-2"
+        contentContainerClassName="gap-3 px-4 pb-12 pt-2"
         refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         {!fleet ? (
           q.isPending ? (
@@ -173,78 +248,125 @@ export function FleetCardScreen() {
           )
         ) : (
           <>
-            <View className="flex-row flex-wrap gap-2.5">
-              <StatTile icon="truck" label={tc('fleet_vehicles')} value={fmt.number(fleet.vehicle_count)} />
-              <StatTile icon="warranty" label={tc('active_warranties')} value={fmt.number(fleet.active_warranty_count)} />
-              <StatTile icon="service" label={t('service_total')} value={fmt.number(fleet.service_count)} />
-              {fleet.cari ? (
-                <StatTile icon="accounting" label={t('balance')} value={fmt.money(fleet.cari.balance, fleet.cari.currency)} />
-              ) : null}
+            <RecordCard className="p-[18px]">
+              <View className="flex-row items-center gap-3">
+                <View className="size-[52px] items-center justify-center rounded-2xl bg-accent">
+                  <Icon name="truck" tone="primary" size={26} />
+                </View>
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text variant="title" className="font-bold" numberOfLines={2}>
+                    {fleet.name}
+                  </Text>
+                  {fleet.profile.legal_name && fleet.profile.legal_name !== fleet.name ? (
+                    <Text variant="footnote" tone="muted" numberOfLines={2}>
+                      {fleet.profile.legal_name}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+              <View className="flex-row flex-wrap gap-2">
+                <Stat label={tc('fleet_vehicles')} value={fmt.number(fleet.vehicle_count)} />
+                <Stat label={tc('active_warranties')} value={fmt.number(fleet.active_warranty_count)} className={toneText('done')} />
+                <Stat label={t('service_total')} value={fmt.number(fleet.service_count)} />
+                {fleet.cari ? (
+                  <Stat label={t('balance')} value={fmt.money(fleet.cari.balance, fleet.cari.currency)} className="text-[18px] text-primary" />
+                ) : null}
+              </View>
+            </RecordCard>
+
+            <View className="flex-row gap-2">
+              {entries.map((e) => (
+                <Pressable
+                  key={e.key}
+                  accessibilityRole="button"
+                  onPress={() => router.push(child(e.key))}
+                  className="min-w-0 flex-1 items-center gap-2 rounded-2xl border border-border bg-card px-1 py-3 active:opacity-80">
+                  <ToneTile icon={e.icon} tone={e.tone} size="md" />
+                  <Text variant="footnote" className="text-center text-[12px] leading-[15px] font-semibold" numberOfLines={2}>
+                    {e.title}
+                  </Text>
+                </Pressable>
+              ))}
             </View>
 
-            <List>
-              {entries.map((e, i) => (
-                <ListRow
-                  key={e.key}
-                  icon={e.icon}
-                  title={e.title}
-                  onPress={() => router.push(child(e.key))}
-                  last={i === entries.length - 1 && !primary.data}
-                />
-              ))}
-              {primary.data ? (
-                <ListRow
-                  icon="customer"
-                  title={t('customer_card')}
-                  subtitle={t('customer_card_body')}
-                  onPress={() => router.push(links.customer(primary.data!.user_uuid))}
-                  last
-                />
-              ) : null}
-            </List>
-
-            <Section title={t('profile')}>
-              <InfoRow label={t('legal_name')} value={fleet.profile.legal_name} />
-              <InfoRow label={t('tax_number')} value={fleet.profile.tax_number} mono />
-              <InfoRow label={t('tax_office')} value={fleet.profile.tax_office} />
-              <InfoRow label={t('contact_name')} value={fleet.profile.contact_name} />
-              <InfoRow label={t('contact_phone')} value={fleet.profile.contact_phone} />
-              <InfoRow label={t('billing_email')} value={fleet.profile.billing_email} />
-              <InfoRow label={t('report_frequency')} value={t(`report_frequency_value.${fleet.profile.report_frequency}`)} last />
-            </Section>
-
-            {fleet.links.length > 0 ? (
-              <Section title={t('links')}>
-                {fleet.links.map((l, i) => (
-                  <ListRow
-                    key={l.uuid}
-                    title={l.dealer_name}
-                    subtitle={fmt.date(l.started_at ?? l.created_at)}
-                    trailing={<StatusPill label={tc(`fleet_link_status.${l.status}`)} tone={fleetLinkTone(l.status)} />}
-                    last={i === fleet.links.length - 1}
-                  />
-                ))}
-              </Section>
+            {primary.data ? (
+              <RecordCard onPress={() => router.push(links.customer(primary.data!.user_uuid))}>
+                <View className="flex-row items-center gap-3">
+                  <ToneTile icon="customer" tone="progress" size="md" />
+                  <View className="min-w-0 flex-1 gap-0.5">
+                    <Text variant="callout" className="font-semibold" numberOfLines={1}>
+                      {t('customer_card')}
+                    </Text>
+                    <Text variant="footnote" tone="muted" numberOfLines={2}>
+                      {t('customer_card_body')}
+                    </Text>
+                  </View>
+                  <Icon name="forward" tone="muted-foreground" size={16} />
+                </View>
+              </RecordCard>
             ) : null}
 
-            <Section title={t('recent_services')}>
-              {fleet.recent_services.length === 0 ? (
-                <Text variant="callout" tone="muted" className="px-4 py-3">
-                  {t('recent_services_empty')}
-                </Text>
-              ) : (
-                fleet.recent_services.map((s, i) => (
-                  <ListRow
-                    key={s.uuid}
-                    icon="service"
-                    title={[s.plate, s.service_no].filter(Boolean).join(' · ')}
-                    subtitle={[s.organization_name, fmt.date(s.completed_at ?? s.created_at)].join(' · ')}
-                    onPress={() => router.push(links.service(s.uuid))}
-                    last={i === fleet.recent_services.length - 1}
-                  />
-                ))
-              )}
-            </Section>
+            <FinSection icon="building" title={t('profile')}>
+              <FinRow label={t('legal_name')} value={fleet.profile.legal_name} />
+              <FinRow label={t('tax_number')} value={fleet.profile.tax_number} mono />
+              <FinRow label={t('tax_office')} value={fleet.profile.tax_office} />
+              <FinRow icon="customer" label={t('contact_name')} value={fleet.profile.contact_name} />
+              <FinRow icon="phone" label={t('contact_phone')} value={fleet.profile.contact_phone} />
+              <FinRow icon="mail" label={t('billing_email')} value={fleet.profile.billing_email} />
+              <FinRow label={t('report_frequency')} value={t(`report_frequency_value.${fleet.profile.report_frequency}`)} last />
+            </FinSection>
+
+            {fleet.links.length > 0 ? (
+              <View className="gap-2">
+                <FinSectionHead icon="network" title={t('links')} />
+                <FinBox className="gap-3 py-3.5">
+                  {fleet.links.map((l) => (
+                    <View key={l.uuid} className="flex-row items-center gap-3">
+                      <AccentTile icon="building" small />
+                      <View className="min-w-0 flex-1">
+                        <Text variant="callout" className="font-bold" numberOfLines={1}>
+                          {l.dealer_name}
+                        </Text>
+                        <Text variant="footnote" tone="muted">
+                          {fmt.date(l.started_at ?? l.created_at)}
+                        </Text>
+                      </View>
+                      <StatusPill label={tc(`fleet_link_status.${l.status}`)} tone={fleetLinkTone(l.status)} />
+                    </View>
+                  ))}
+                </FinBox>
+              </View>
+            ) : null}
+
+            <View className="gap-2">
+              <FinSectionHead icon="service" title={t('recent_services')} />
+              <FinBox className="gap-2.5 py-3.5">
+                {fleet.recent_services.length === 0 ? (
+                  <Text variant="callout" tone="muted">
+                    {t('recent_services_empty')}
+                  </Text>
+                ) : (
+                  fleet.recent_services.map((sv) => (
+                    <Pressable
+                      key={sv.uuid}
+                      accessibilityRole="button"
+                      onPress={() => router.push(links.service(sv.uuid))}
+                      className="flex-row items-center gap-3 active:opacity-70">
+                      {sv.plate ? <Plate plate={sv.plate} size="sm" /> : <AccentTile icon="service" small />}
+                      <View className="min-w-0 flex-1">
+                        <Text variant="footnote" className="text-[12px] leading-[16px] text-secondary-foreground tabular-nums" numberOfLines={1}>
+                          {sv.service_no}
+                        </Text>
+                        <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
+                          {[sv.organization_name, fmt.date(sv.completed_at ?? sv.created_at)].join(' · ')}
+                        </Text>
+                      </View>
+                      <Icon name="forward" tone="muted-foreground" size={16} />
+                    </Pressable>
+                  ))
+                )}
+              </FinBox>
+            </View>
           </>
         )}
       </ScrollView>
@@ -256,6 +378,7 @@ export function FleetCardScreen() {
 export function FleetVehiclesScreen() {
   const uuid = useFleetUuid();
   const { t } = useTranslation('fleets');
+  const { t: tc } = useTranslation('customer');
   const fmt = useFormat();
   const qc = useQueryClient();
   const canManage = useCan('fleets.manage');
@@ -289,35 +412,55 @@ export function FleetVehiclesScreen() {
         )
       }
       header={
-        <View className="gap-2 pb-1">
+        <View className="gap-3 pb-1">
           <SearchField value={q} onChange={setQ} placeholder={t('vehicles_search')} />
-          {canManage ? (
-            <Text variant="footnote" tone="muted">
-              {t('vehicles_add_web')}
-            </Text>
-          ) : null}
+          {canManage ? <FinNote text={t('vehicles_add_web')} /> : null}
         </View>
       }
       empty={{ icon: 'truck', title: t('vehicles_empty') }}
-      renderItem={(v) => (
-        <FleetVehicleRow
-          vehicle={v}
-          meta={[v.vin, v.last_service_at ? t('last_service', { date: fmt.date(v.last_service_at) }) : null]
-            .filter(Boolean)
-            .join(' · ')}>
-          {canManage ? (
-            <View className="mt-1 flex-row">
-              <Button
-                title={t('vehicle_remove')}
-                variant="outline"
-                loading={remove.isPending && remove.variables === v.uuid}
-                disabled={remove.isPending}
-                onPress={() => confirmRemove(v)}
-              />
+      renderItem={(v) => {
+        const model = vehicleLabel(v.car_brand?.name, v.car_model?.name, v.model_year);
+        return (
+          <RecordCard>
+            <View className="flex-row items-center justify-between gap-2.5">
+              {v.plate ? (
+                <Plate plate={v.plate} country={v.plate_country} />
+              ) : (
+                <Text variant="headline" className="min-w-0 flex-1" numberOfLines={1}>
+                  {model || tc('vehicle')}
+                </Text>
+              )}
+              {canManage ? (
+                <DangerButton
+                  title={t('vehicle_remove')}
+                  icon="remove"
+                  className="min-h-9 rounded-xl px-3"
+                  loading={remove.isPending && remove.variables === v.uuid}
+                  disabled={remove.isPending}
+                  onPress={() => confirmRemove(v)}
+                />
+              ) : null}
             </View>
-          ) : null}
-        </FleetVehicleRow>
-      )}
+            {v.plate && model ? (
+              <View className="flex-row items-center gap-3">
+                <AccentTile icon="vehicle" small />
+                <Text variant="callout" className="min-w-0 flex-1 font-semibold" numberOfLines={1}>
+                  {model}
+                </Text>
+              </View>
+            ) : null}
+            {v.vin || v.last_service_at || v.active_warranty_count > 0 ? (
+              <FinChips>
+                {v.vin ? <FinChip mono label={v.vin} /> : null}
+                {v.last_service_at ? <FinChip icon="clock" label={t('last_service', { date: fmt.date(v.last_service_at) })} /> : null}
+                {v.active_warranty_count > 0 ? (
+                  <StatusPill label={tc('active_warranties_short', { count: v.active_warranty_count })} tone="done" />
+                ) : null}
+              </FinChips>
+            ) : null}
+          </RecordCard>
+        );
+      }}
     />
   );
 }
@@ -330,6 +473,7 @@ export function FleetUsersScreen() {
   const qc = useQueryClient();
   const canManage = useCan('fleets.manage');
   const [inviteOpen, setInviteOpen] = useState(false);
+  const warning = useToneColor('progress');
   const [form, setForm] = useState({ email: '', name: '', surname: '' });
   const errors = inviteErrors(form);
 
@@ -374,32 +518,63 @@ export function FleetUsersScreen() {
         fetchPage={(offset) =>
           unwrap(api.GET('/v1/fleets/{uuid}/users', { params: { path: { uuid }, query: { sort: 'created_at', limit: PAGE_SIZE, offset } } }))
         }
-        headerRight={canManage ? () => <AddButton label={t('invite')} onPress={() => setInviteOpen(true)} /> : undefined}
+        header={
+          canManage ? (
+            <View className="pb-1">
+              <Button title={t('invite')} icon="add" onPress={() => setInviteOpen(true)} className="min-h-12 rounded-[14px]" />
+            </View>
+          ) : undefined
+        }
         empty={{ icon: 'customers', title: t('users_empty'), body: t('users_empty_body') }}
-        renderItem={(u) => (
-          <FleetRow
-            title={[u.name, u.surname].filter(Boolean).join(' ')}
-            subtitle={u.email ?? undefined}
-            meta={[
-              u.is_primary ? t('user_primary') : null,
-              u.last_login_at ? t('last_login', { date: fmt.dateTime(u.last_login_at) }) : t('never_logged_in'),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            pill={<StatusPill label={t(`user_status.${u.status}`)} tone={fleetUserTone(u.status)} />}>
-            {canManage && u.status === 'active' && !u.is_primary ? (
-              <View className="mt-1 flex-row">
-                <Button
+        renderItem={(u) => {
+          const name = [u.name, u.surname].filter(Boolean).join(' ');
+          const active = u.status === 'active';
+          return (
+            <RecordCard>
+              <View className="flex-row items-center gap-3">
+                <View className={cn('size-11 items-center justify-center rounded-full', active ? 'bg-accent' : 'bg-muted')}>
+                  <Text className={cn('text-[15px] font-bold', active ? 'text-primary' : 'text-muted-foreground')}>{initials(name)}</Text>
+                </View>
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text variant="callout" className="font-semibold" numberOfLines={1}>
+                    {name}
+                  </Text>
+                  {u.email ? (
+                    <Text variant="footnote" tone="muted" numberOfLines={1}>
+                      {u.email}
+                    </Text>
+                  ) : null}
+                </View>
+                <View className="self-start">
+                  <StatusPill label={t(`user_status.${u.status}`)} tone={fleetUserTone(u.status)} />
+                </View>
+              </View>
+              <FinChips>
+                {u.is_primary ? (
+                  <View className="flex-row items-center gap-1.5 rounded-lg bg-warning/15 px-2 py-1">
+                    <Icon name="star" color={warning} size={13} />
+                    <Text variant="footnote" className="text-[12px] leading-[16px] text-warning">
+                      {t('user_primary')}
+                    </Text>
+                  </View>
+                ) : null}
+                <FinChip
+                  icon="clock"
+                  label={u.last_login_at ? t('last_login', { date: fmt.dateTime(u.last_login_at) }) : t('never_logged_in')}
+                />
+              </FinChips>
+              {canManage && active && !u.is_primary ? (
+                <DangerButton
                   title={t('user_disable')}
-                  variant="outline"
+                  icon="blocked"
                   loading={disable.isPending && disable.variables === u.uuid}
                   disabled={disable.isPending}
                   onPress={() => confirmDisable(u)}
                 />
-              </View>
-            ) : null}
-          </FleetRow>
-        )}
+              ) : null}
+            </RecordCard>
+          );
+        }}
       />
       {inviteOpen ? (
         <Sheet
@@ -446,6 +621,8 @@ export function FleetUsersScreen() {
 export function FleetReportsScreen() {
   const uuid = useFleetUuid();
   const { t } = useTranslation('fleets');
+  const { t: tc } = useTranslation('customer');
+  const fmt = useFormat();
   const qc = useQueryClient();
   const canManage = useCan('fleets.manage');
   const [open, setOpen] = useState(false);
@@ -473,15 +650,35 @@ export function FleetReportsScreen() {
         fetchPage={(offset) =>
           unwrap(api.GET('/v1/fleets/{uuid}/reports', { params: { path: { uuid }, query: { sort: '-period_start', limit: PAGE_SIZE, offset } } }))
         }
-        headerRight={canManage ? () => <AddButton label={t('report_request')} onPress={() => setOpen(true)} /> : undefined}
         header={
-          <Text variant="footnote" tone="muted" className="pb-1">
-            {t('reports_web')}
-          </Text>
+          <View className="gap-3 pb-1">
+            {canManage ? (
+              <Button title={t('report_request')} icon="add" onPress={() => setOpen(true)} className="min-h-12 rounded-[14px]" />
+            ) : null}
+            <FinNote text={t('reports_web')} />
+          </View>
         }
         empty={{ icon: 'report', title: t('reports_empty') }}
         renderItem={(r) => (
-          <FleetReportRow report={r} pill={<StatusPill label={t(`report_status.${r.status}`)} tone={fleetReportTone(r.status)} />} />
+          <RecordCard>
+            <View className="flex-row items-center gap-3">
+              <ToneTile icon={r.status === 'ready' ? 'report' : r.status === 'failed' ? 'error' : 'clock'} tone={fleetReportTone(r.status)} />
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text variant="callout" className="font-semibold" numberOfLines={1}>
+                  {tc(`fleet_report_kind.${r.period_kind}`)}
+                </Text>
+                <Text variant="footnote" className="text-[14px] text-secondary-foreground" numberOfLines={1}>
+                  {reportPeriod(r.period_start, r.period_end)}
+                </Text>
+              </View>
+              <View className="self-start">
+                <StatusPill label={t(`report_status.${r.status}`)} tone={fleetReportTone(r.status)} />
+              </View>
+            </View>
+            <FinChips>
+              <FinChip icon="calendar" label={tc('fleet_report_created', { date: fmt.date(r.created_at) })} />
+            </FinChips>
+          </RecordCard>
         )}
       />
       {open ? (
@@ -534,22 +731,32 @@ export function FleetStatementScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-4 px-4 pb-12 pt-2"
+        contentContainerClassName="gap-3 px-4 pb-12 pt-2"
         refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
-        <View className="flex-row items-center justify-between gap-3">
-          <Pressable accessibilityRole="button" accessibilityLabel={t('month_prev')} hitSlop={10} onPress={() => setMonth(shiftMonth(month, -1))}>
-            <Icon name="back" tone="primary" />
+        <View className="flex-row items-center justify-between gap-2 rounded-xl border border-border bg-card p-2.5">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('month_prev')}
+            hitSlop={6}
+            onPress={() => setMonth(shiftMonth(month, -1))}
+            className="size-10 items-center justify-center rounded-xl border border-border bg-muted active:opacity-70">
+            <Icon name="back" tone="primary" size={18} />
           </Pressable>
-          <Text variant="headline">{`${fmt.date(range.from)} – ${fmt.date(range.to)}`}</Text>
+          <View className="min-w-0 flex-1 flex-row items-center justify-center gap-2">
+            <Icon name="calendar" tone="muted-foreground" size={16} />
+            <Text variant="callout" className="shrink font-bold" numberOfLines={1} adjustsFontSizeToFit>
+              {`${fmt.date(range.from)} – ${fmt.date(range.to)}`}
+            </Text>
+          </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('month_next')}
             accessibilityState={{ disabled: month >= current }}
             disabled={month >= current}
-            hitSlop={10}
+            hitSlop={6}
             onPress={() => setMonth(shiftMonth(month, 1))}
-            className={month >= current ? 'opacity-30' : undefined}>
-            <Icon name="forward" tone="primary" />
+            className={cn('size-10 items-center justify-center rounded-xl border border-border bg-muted active:opacity-70', month >= current && 'opacity-30')}>
+            <Icon name="forward" tone="primary" size={18} />
           </Pressable>
         </View>
         {!s ? (
@@ -560,39 +767,63 @@ export function FleetStatementScreen() {
           )
         ) : (
           <>
-            <Section title={t('statement_totals')}>
-              <InfoRow label={t('opening_balance')} value={money(s.opening_balance)} />
-              <InfoRow label={t('service_income')} value={money(s.service_income_total)} />
-              <InfoRow label={t('collections')} value={money(s.collection_total)} />
-              <InfoRow label={t('closing_balance')} value={money(s.closing_balance)} />
-              <InfoRow label={t('service_total')} value={fmt.number(s.service_count)} last />
-            </Section>
-            <Section title={t('statement_lines')}>
-              {s.lines.length === 0 ? (
-                <Text variant="callout" tone="muted" className="px-4 py-3">
-                  {t('statement_empty')}
-                </Text>
-              ) : (
-                s.lines.map((l, i) => (
-                  <View key={l.uuid} className={`gap-0.5 px-4 py-2.5 ${i < s.lines.length - 1 ? 'border-b border-border' : ''}`}>
-                    <View className="flex-row items-center justify-between gap-3">
-                      <Text variant="callout" className="flex-1" numberOfLines={1}>
-                        {l.service ? [l.service.plate, l.service.service_no].filter(Boolean).join(' · ') : t(`line_kind.${l.kind}`)}
-                      </Text>
-                      <Text variant="callout" className="tabular-nums">
-                        {Number(l.debit) > 0 ? money(l.debit) : `− ${money(l.credit)}`}
-                      </Text>
-                    </View>
-                    <Text variant="footnote" tone="muted" numberOfLines={1}>
-                      {[fmt.date(l.date), l.description, t('balance_after', { amount: money(l.balance) })].filter(Boolean).join(' · ')}
-                    </Text>
-                  </View>
-                ))
-              )}
-            </Section>
-            <Text variant="footnote" tone="muted">
-              {t('statement_web')}
-            </Text>
+            <RecordCard>
+              <View className="flex-row items-end justify-between gap-3">
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <FinLabel>{t('closing_balance')}</FinLabel>
+                  <Text className="text-[28px] leading-[34px] font-bold tabular-nums text-primary" numberOfLines={1} adjustsFontSizeToFit>
+                    {money(s.closing_balance)}
+                  </Text>
+                </View>
+                <View className="items-end gap-0.5">
+                  <FinLabel>{t('opening_balance')}</FinLabel>
+                  <Text variant="callout" className="font-semibold tabular-nums">
+                    {money(s.opening_balance)}
+                  </Text>
+                </View>
+              </View>
+              <View className="flex-row gap-1.5">
+                <StatementFigure icon="tools" label={t('service_income')} value={money(s.service_income_total)} />
+                <StatementFigure icon="download" label={t('collections')} value={money(s.collection_total)} />
+                <StatementFigure icon="service" label={t('service_total')} value={fmt.number(s.service_count)} />
+              </View>
+            </RecordCard>
+            <View className="gap-2">
+              <FinSectionHead icon="report" title={t('statement_lines')} />
+              <FinBox className="gap-3.5 py-3.5">
+                {s.lines.length === 0 ? (
+                  <Text variant="callout" tone="muted">
+                    {t('statement_empty')}
+                  </Text>
+                ) : (
+                  s.lines.map((l) => {
+                    const debit = Number(l.debit) > 0;
+                    return (
+                      <View key={l.uuid} className="flex-row items-start gap-3">
+                        <ToneTile icon={debit ? 'tools' : 'download'} tone={debit ? 'ready' : 'info'} size="md" />
+                        <View className="min-w-0 flex-1 gap-0.5">
+                          <Text variant="footnote" className="text-[14px] font-semibold" numberOfLines={1}>
+                            {l.service ? [l.service.plate, l.service.service_no].filter(Boolean).join(' · ') : t(`line_kind.${l.kind}`)}
+                          </Text>
+                          <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]" numberOfLines={2}>
+                            {[fmt.date(l.date), l.description].filter(Boolean).join(' · ')}
+                          </Text>
+                        </View>
+                        <View className="items-end gap-0.5">
+                          <Text variant="footnote" className={cn('text-[14px] font-bold tabular-nums', !debit && toneText('info'))}>
+                            {debit ? money(l.debit) : `− ${money(l.credit)}`}
+                          </Text>
+                          <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px] tabular-nums">
+                            {t('balance_after', { amount: money(l.balance) })}
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })
+                )}
+              </FinBox>
+            </View>
+            <FinNote text={t('statement_web')} />
           </>
         )}
       </ScrollView>

@@ -31,6 +31,7 @@
   "transition_confirm_body": "El cambio queda registrado en el historial.",
   "action_failed": "No se pudo guardar",
   "created_at": "Abierto el {{date}}",
+  "opened_at": "Apertura",
   "completed_at": "completado el {{date}}",
   "cancel_reason": "Motivo de cancelación: {{reason}}",
   "warranty_reapply": "Reaplicación por reclamación de garantía",

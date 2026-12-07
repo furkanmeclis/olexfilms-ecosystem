@@ -1,17 +1,20 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { formatDate, PAGE_SIZE, useDebounced, usePagedList } from '@/features/services/lib';
 import { Chips, ListBody, ListFooter, SearchField } from '@/features/services/ui';
+import { Icon } from '@/ui/icon';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { accountingKey, useAccountingAccess, useAccountingLinks, useCategoryLabels } from './hooks';
-import { DISPUTE_STATUSES, type DisputeStatus, disputeTone, formatMoney } from './lib';
+import { FinChip, FinChips, FinHead, FinLabel } from './finance-ui';
+import { DISPUTE_STATUSES, disputeIcon, type DisputeStatus, disputeTone, formatMoney } from './lib';
 
 type Filter = 'all' | DisputeStatus;
 
@@ -55,7 +58,7 @@ export function DisputesListScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-2 px-4 pb-10"
+        contentContainerClassName="gap-2.5 px-4 pb-10"
         ListHeaderComponent={
           <View className="gap-3 pb-1 pt-2">
             <SearchField value={q} onChange={setQ} placeholder={t('disputes.search')} />
@@ -68,7 +71,7 @@ export function DisputesListScreen() {
               ]}
             />
             {list.total !== undefined && list.items.length > 0 ? (
-              <Text variant="footnote" tone="muted">
+              <Text variant="footnote" tone="muted" className="px-1">
                 {t('count_results', { count: list.total })}
               </Text>
             ) : null}
@@ -88,28 +91,30 @@ export function DisputesListScreen() {
           />
         }
         renderItem={({ item: d }) => (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(links.dispute(d.uuid))}
-            className="gap-1 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-            <View className="flex-row items-center justify-between gap-3">
-              <Text variant="headline" numberOfLines={1} className="flex-1">
-                {d.organization.name}
-              </Text>
-              <StatusPill label={t(`disputes.status.${d.status}`)} tone={disputeTone(d.status)} />
-            </View>
-            <View className="flex-row items-center justify-between gap-3">
-              <Text variant="callout" numberOfLines={1} className="flex-1">
-                {categories.get(d.entry.category) ?? d.entry.category}
-              </Text>
-              <Text variant="callout" className="font-semibold tabular-nums">
+          <RecordCard onPress={() => router.push(links.dispute(d.uuid))}>
+            <FinHead
+              icon={disputeIcon(d.status)}
+              tone={disputeTone(d.status)}
+              title={d.organization.name}
+              pill={<StatusPill label={t(`disputes.status.${d.status}`)} tone={disputeTone(d.status)} />}
+              trailing={<Icon name="forward" tone="muted-foreground" size={16} />}
+            />
+            <View className="flex-row items-end justify-between gap-3 rounded-xl bg-muted px-3 py-2.5">
+              <View className="min-w-0 flex-1 gap-0.5">
+                <FinLabel>{t('disputes.entry_title')}</FinLabel>
+                <Text variant="footnote" className="text-[14px] font-semibold" numberOfLines={1}>
+                  {categories.get(d.entry.category) ?? d.entry.category}
+                </Text>
+              </View>
+              <Text variant="headline" className="font-bold tabular-nums">
                 {formatMoney(d.entry.orig_amount, d.entry.orig_currency, i18n.language)}
               </Text>
             </View>
-            <Text variant="footnote" tone="muted" numberOfLines={1}>
-              {[t('disputes.to', { name: d.counterparty_organization.name }), formatDate(d.created_at, i18n.language)].join(' · ')}
-            </Text>
-          </Pressable>
+            <FinChips>
+              <FinChip icon="building" label={t('disputes.to', { name: d.counterparty_organization.name })} />
+              <FinChip icon="calendar" label={formatDate(d.created_at, i18n.language)} />
+            </FinChips>
+          </RecordCard>
         )}
         onEndReachedThreshold={0.5}
         onEndReached={() => {

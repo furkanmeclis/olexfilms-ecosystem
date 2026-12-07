@@ -8,16 +8,17 @@ import { useCan } from '@/core/spaces';
 import { transferMissing } from '@/features/orders/discrepancy-logic';
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
-import { SectionHeader } from '@/ui/list';
+import { cn } from '@/ui/cn';
 import { Screen } from '@/ui/screen';
-import { StatusPill } from '@/ui/status-pill';
+import { StatusPill, toneStripe } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { resolveScan, type Transfer, transferApi, useTransfer, wk } from './api';
 import { ContinuousScanner, type ScanOutcome } from './continuous-scanner';
 import { confirmAction, formatDate, formatNumber, transferTone, whError } from './format';
-import { Card, ErrorState, Field, IconButton, ListSkeleton } from './parts';
+import { CodeTag, FactChip, HeroCard, Hint, HueIcon, LineRow, SectionTitle, Tile, ToneButton } from './jobs-kit';
+import { ErrorState, IconButton, ListSkeleton } from './parts';
 import { QtyStepper } from './qty-stepper';
 import { locationPath } from './scan-result-card';
 import { useDocAction } from './use-action';
@@ -125,33 +126,77 @@ export function TransferScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: x.transfer_no, headerLargeTitle: false }} />
+      <Stack.Screen
+        options={{
+          title: x.transfer_no,
+          headerLargeTitle: false,
+          headerRight: () => <StatusPill tone={transferTone(x.status)} label={t(`transfer_status.${x.status}`)} />,
+        }}
+      />
       <Screen refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
-        <Card>
-          <View className="flex-row items-center gap-2 pb-1">
-            <Icon name="truck" tone="primary" size={18} />
-            <Text variant="headline" className="flex-1" numberOfLines={2}>
-              {x.from_warehouse.name} → {x.to_warehouse.name}
-            </Text>
-            <StatusPill tone={transferTone(x.status)} label={t(`transfer_status.${x.status}`)} />
+        <HeroCard className="gap-4">
+          <View className="flex-row items-center gap-2">
+            <View className="min-w-0 flex-1 items-center gap-1.5">
+              <Tile icon="warehouse" hue="warning" />
+              <Text variant="callout" className="text-center font-semibold" numberOfLines={2}>
+                {x.from_warehouse.name}
+              </Text>
+            </View>
+            <View
+              className={cn('h-[30px] w-11 items-center justify-center rounded-full', transit ? 'bg-highlight/15' : 'bg-muted')}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants">
+              <HueIcon name="truck" hue={transit ? 'highlight' : 'muted'} size={16} />
+            </View>
+            <View className="min-w-0 flex-1 items-center gap-1.5">
+              <Tile icon="warehouse" hue="success" />
+              <Text variant="callout" className="text-center font-semibold" numberOfLines={2}>
+                {x.to_warehouse.name}
+              </Text>
+            </View>
           </View>
-          <Field label={t('transfer.target_title')} value={x.to_location?.full_code ?? x.to_location?.code} mono />
-          <Field label={t('fields.note')} value={x.note} />
-          <Field label={t('m.created')} value={formatDate(x.created_at)} />
-          <Field label={t('m.shipped')} value={formatDate(x.shipped_at)} />
-          <Field label={t('m.completed')} value={formatDate(x.completed_at)} />
-          <Field label={t('m.cancelled')} value={formatDate(x.cancelled_at)} />
-        </Card>
+          <View className="flex-row gap-1">
+            {[
+              { label: t('m.created'), at: x.created_at },
+              { label: t('m.shipped'), at: x.shipped_at },
+              { label: t('m.completed'), at: x.completed_at },
+            ].map((step) => (
+              <View key={step.label} className="min-w-0 flex-1 gap-1.5">
+                <View className={cn('h-1 rounded-full', step.at ? toneStripe(transferTone(x.status)) : 'bg-border')} />
+                <Text variant="footnote" tone="muted" className="text-[11px] leading-[14px]" numberOfLines={1}>
+                  {step.label}
+                </Text>
+                <Text variant="footnote" className={cn('text-[12px] leading-[16px] font-semibold', !step.at && 'text-muted-foreground')} numberOfLines={1}>
+                  {step.at ? formatDate(step.at) : '—'}
+                </Text>
+              </View>
+            ))}
+          </View>
+          {x.to_location || x.note || x.cancelled_at ? (
+            <View className="flex-row flex-wrap gap-1.5">
+              {x.to_location ? (
+                <FactChip
+                  icon="location"
+                  hue="brand"
+                  label={`${t('transfer.target_title')}: ${x.to_location.full_code ?? x.to_location.code}`}
+                />
+              ) : null}
+              {x.cancelled_at ? <FactChip icon="blocked" hue="destructive" label={`${t('m.cancelled')} ${formatDate(x.cancelled_at)}`} /> : null}
+              {x.note ? <FactChip icon="message" label={x.note} /> : null}
+            </View>
+          ) : null}
+        </HeroCard>
 
         {write && (draft || transit) ? (
-          <View className="gap-2">
+          <View className="gap-3">
             {draft ? (
               <>
                 <Button size="lg" title={t('m.scan_units')} icon={<Icon name="scan" tone="primary-foreground" />} onPress={() => setScanning('add')} />
                 <View className="flex-row gap-2">
-                  <Button
+                  <ToneButton
                     className="flex-1"
-                    variant="secondary"
+                    tone="primary"
+                    icon="truck"
                     title={t('transfer.ship')}
                     loading={busy === 'ship'}
                     disabled={lines.length === 0}
@@ -166,11 +211,7 @@ export function TransferScreen() {
                   />
                   <CancelButton busy={busy === 'cancel'} onCancel={() => void run('cancel', () => transferApi.cancel(uuid))} />
                 </View>
-                {lines.length === 0 ? (
-                  <Text variant="footnote" tone="muted">
-                    {t('transfer.ship_blocked')}
-                  </Text>
-                ) : null}
+                {lines.length === 0 ? <Hint>{t('transfer.ship_blocked')}</Hint> : null}
               </>
             ) : (
               <>
@@ -180,10 +221,17 @@ export function TransferScreen() {
                   icon={<Icon name="location" tone="primary-foreground" />}
                   onPress={() => setScanning('receive')}
                 />
+                {unplaced.length ? (
+                  <Hint>
+                    {receiveBlocked ? `${t('transfer.complete_blocked')} ` : ''}
+                    {t('transfer.target_hint', { warehouse: x.to_warehouse.name, count: unplaced.length })}
+                  </Hint>
+                ) : null}
                 <View className="flex-row gap-2">
-                  <Button
+                  <ToneButton
                     className="flex-1"
-                    variant="secondary"
+                    tone="primary"
+                    icon="packageCheck"
                     title={t('transfer.complete')}
                     loading={busy === 'complete'}
                     // The backend refuses to complete while a line has no target location.
@@ -210,12 +258,6 @@ export function TransferScreen() {
                   />
                   <CancelButton busy={busy === 'cancel'} onCancel={() => void run('cancel', () => transferApi.cancel(uuid))} />
                 </View>
-                {unplaced.length ? (
-                  <Text variant="footnote" tone="muted">
-                    {receiveBlocked ? `${t('transfer.complete_blocked')} ` : ''}
-                    {t('transfer.target_hint', { warehouse: x.to_warehouse.name, count: unplaced.length })}
-                  </Text>
-                ) : null}
               </>
             )}
           </View>
@@ -223,55 +265,54 @@ export function TransferScreen() {
 
         <TransferDiscrepancies transfer={x} writable={write} busy={busy} run={run} />
 
-        <SectionHeader title={`${t('entry.lines')} (${lines.length})`} />
+        <SectionTitle title={t('entry.lines')} count={lines.length} />
         {lines.length === 0 ? (
-          <Text variant="callout" tone="muted" className="px-4">
+          <Text variant="callout" tone="muted">
             {t('entry.no_lines')}
           </Text>
         ) : (
           <View className="gap-2">
-            {lines.map((l) => (
-              <View key={l.uuid} className="flex-row items-center gap-2 rounded-lg border border-border bg-card py-2.5 pe-1 ps-4">
-                <View className="flex-1 gap-0.5">
-                  <Text variant="callout" className="font-semibold" numberOfLines={1}>
-                    {l.product.name}
-                  </Text>
-                  <Text variant="footnote" tone="muted" numberOfLines={1}>
-                    <Text variant="footnote" tone="muted" className="font-mono">
-                      {l.barcode}
-                    </Text>
-                    {l.unit_kind === 'fixed' && l.quantity ? ` × ${formatNumber(l.quantity)}` : ''}
-                  </Text>
-                  <Text variant="footnote" tone="muted" numberOfLines={1}>
-                    {l.source_location?.full_code ?? l.source_location?.code ?? '—'} →{' '}
-                    {l.target_location?.full_code ?? l.target_location?.code ?? t('entry.unplaced')}
-                  </Text>
-                </View>
-                {write && transit ? (
-                  <Button
-                    variant={missing.has(l.uuid) ? 'destructive' : 'outline'}
-                    title={missing.has(l.uuid) ? t('discrepancy.kind.missing') : t('discrepancy.mark_missing')}
-                    onPress={() => toggleMissing(l.uuid)}
-                  />
-                ) : null}
-                {write && draft ? (
-                  <IconButton
-                    icon="delete"
-                    tone="destructive"
-                    label={t('entry.remove_line', { barcode: l.barcode })}
-                    busy={busy === `del:${l.uuid}`}
-                    onPress={() =>
-                      confirmAction({
-                        title: t('entry.remove_line_confirm', { barcode: l.barcode }),
-                        action: t('m.remove'),
-                        destructive: true,
-                        onConfirm: () => void run(`del:${l.uuid}`, () => transferApi.deleteLine(uuid, l.uuid)),
-                      })
-                    }
-                  />
-                ) : null}
-              </View>
-            ))}
+            {lines.map((l) => {
+              const to = l.target_location?.full_code ?? l.target_location?.code;
+              return (
+                <LineRow
+                  key={l.uuid}
+                  icon={to ? 'location' : 'clock'}
+                  hue={missing.has(l.uuid) ? 'destructive' : to ? 'success' : 'warning'}
+                  title={l.product.name}
+                  subtitle={`${l.barcode}${l.unit_kind === 'fixed' && l.quantity ? ` × ${formatNumber(l.quantity)}` : ''}`}
+                  trailing={
+                    write && transit ? (
+                      <Button
+                        variant={missing.has(l.uuid) ? 'destructive' : 'outline'}
+                        title={missing.has(l.uuid) ? t('discrepancy.kind.missing') : t('discrepancy.mark_missing')}
+                        onPress={() => toggleMissing(l.uuid)}
+                      />
+                    ) : write && draft ? (
+                      <IconButton
+                        icon="delete"
+                        tone="destructive"
+                        label={t('entry.remove_line', { barcode: l.barcode })}
+                        busy={busy === `del:${l.uuid}`}
+                        onPress={() =>
+                          confirmAction({
+                            title: t('entry.remove_line_confirm', { barcode: l.barcode }),
+                            action: t('m.remove'),
+                            destructive: true,
+                            onConfirm: () => void run(`del:${l.uuid}`, () => transferApi.deleteLine(uuid, l.uuid)),
+                          })
+                        }
+                      />
+                    ) : null
+                  }>
+                  <View className="flex-row flex-wrap items-center gap-1.5">
+                    <CodeTag label={l.source_location?.full_code ?? l.source_location?.code ?? '—'} />
+                    <Icon name="forward" tone="muted-foreground" size={12} />
+                    <CodeTag label={to ?? t('entry.unplaced')} hue={to ? 'success' : 'warning'} />
+                  </View>
+                </LineRow>
+              );
+            })}
           </View>
         )}
       </Screen>
@@ -347,10 +388,10 @@ function TransferDiscrepancies({
   if (!rows.length) return null;
   return (
     <>
-      <SectionHeader title={t('discrepancy.card_count', { n: transfer.open_discrepancies })} />
+      <SectionTitle title={t('discrepancy.card_count', { n: transfer.open_discrepancies })} />
       <View className="gap-2">
         {rows.map((d) => (
-          <View key={d.uuid} className="gap-1.5 rounded-lg border border-border bg-card p-3">
+          <View key={d.uuid} className="gap-2 rounded-[18px] border border-border bg-card p-3.5" style={{ borderCurve: 'continuous' }}>
             <View className="flex-row items-center justify-between gap-2">
               <Text variant="callout" className="flex-1 font-mono" numberOfLines={1}>
                 {d.barcode}
@@ -389,9 +430,9 @@ function TransferDiscrepancies({
 function CancelButton({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
   const { t } = useTranslation('warehouse');
   return (
-    <Button
+    <ToneButton
       className="flex-1"
-      variant="outline"
+      tone="destructive"
       title={t('transfer.cancel')}
       loading={busy}
       onPress={() =>

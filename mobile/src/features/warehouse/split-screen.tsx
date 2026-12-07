@@ -1,15 +1,15 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import type { components } from '@/core/api/schema';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
 import { Screen } from '@/ui/screen';
-import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 
 import { resolveScan } from './api';
@@ -17,7 +17,7 @@ import { ContinuousScanner, type ScanOutcome } from './continuous-scanner';
 import { whError } from './format';
 import { useLabelPrint } from './label-print';
 import { parseMeters } from './split-meters';
-import { Card, Field } from './parts';
+import { IconTile, MetaChip, Panel, TintIcon } from './manage-ui';
 import { uuidv4 } from './uuid';
 
 type Split = components['schemas']['StockSplit'];
@@ -80,23 +80,49 @@ export function SplitScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('split.title'), headerLargeTitle: false }} />
-      <Screen>
-        <Button size="lg" title={roll ? t('split.scan_other') : t('split.scan_roll')} icon={<Icon name="scan" tone="primary-foreground" />} onPress={() => setScanning(true)} />
+      <Screen keyboardShouldPersistTaps="handled">
         {roll ? (
-          <Card>
-            <Text variant="headline" numberOfLines={2}>
-              {roll.product}
-            </Text>
-            <Field label={t('split.roll')} value={roll.barcode} mono />
-            <Field label={t('split.remaining')} value={`${roll.remaining} m`} />
-          </Card>
+          <Panel>
+            <View className="flex-row items-center gap-3">
+              <IconTile icon="measure" size="xl" />
+              <View className="flex-1 gap-1">
+                <Text variant="headline" className="font-bold" numberOfLines={2}>
+                  {roll.product}
+                </Text>
+                <MetaChip label={roll.barcode} mono className="px-[7px] py-px" />
+              </View>
+            </View>
+            <View className="flex-row items-end justify-between gap-3 rounded-[14px] bg-muted px-3.5 py-3">
+              <Text variant="caption" tone="muted" className="text-[12px] font-bold leading-[16px]">
+                {t('split.remaining')}
+              </Text>
+              <Text variant="title" className="text-[28px] font-extrabold leading-[30px] tabular-nums">
+                {roll.remaining}
+                <Text variant="callout" tone="muted" className="font-semibold">
+                  {' m'}
+                </Text>
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setScanning(true)}
+              className="min-h-11 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-muted px-4 active:opacity-70">
+              <Icon name="scan" tone="primary" size={17} />
+              <Text variant="footnote" className="text-[14px] font-semibold">
+                {t('split.scan_other')}
+              </Text>
+            </Pressable>
+          </Panel>
         ) : (
-          <Text variant="callout" tone="muted" className="px-4">
-            {t('split.intro')}
-          </Text>
+          <>
+            <Text variant="callout" tone="muted">
+              {t('split.intro')}
+            </Text>
+            <Button size="lg" title={t('split.scan_roll')} icon="scan" onPress={() => setScanning(true)} />
+          </>
         )}
         {roll ? (
-          <View className="gap-2">
+          <Panel className="gap-2.5">
             <Input
               label={t('split.meters')}
               value={meters}
@@ -104,32 +130,50 @@ export function SplitScreen() {
               keyboardType="decimal-pad"
               placeholder="0.00"
               error={error ?? undefined}
+              className="min-h-[60px] rounded-[14px] border-[1.5px] bg-background text-[26px] font-bold tabular-nums"
+              trailing={
+                <View className="justify-center px-1">
+                  <Text variant="headline" tone="muted">
+                    m
+                  </Text>
+                </View>
+              }
             />
-            <Button size="lg" title={t('split.cut')} loading={busy} disabled={!meters.trim()} onPress={() => void cut()} />
-          </View>
+            <Button size="lg" icon="check" title={t('split.cut')} loading={busy} disabled={!meters.trim()} onPress={() => void cut()} />
+          </Panel>
         ) : null}
         {result ? (
-          <Card>
-            <View className="flex-row items-center gap-2 pb-1">
-              <Icon name="check" tone="primary" size={18} />
-              <Text variant="headline" className="flex-1">
+          <Panel className="border-success/35 gap-3">
+            <View className="flex-row items-center gap-2.5">
+              <View className="size-8 items-center justify-center rounded-full bg-success/15">
+                <TintIcon name="check" tint="success" size={16} />
+              </View>
+              <Text variant="headline" className="flex-1 text-[18px] font-bold">
                 {t('split.done', { meters: result.meters })}
               </Text>
             </View>
-            <Field label={t('split.new_unit')} value={result.new_unit.barcode} mono />
-            <Field label={t('split.new_meters')} value={`${result.new_unit.remaining_meters} m`} />
-            <Field label={t('split.left_on_roll')} value={`${result.source.remaining_meters} m`} />
-            {result.source.remnant ? <StatusPill tone="progress" label={t('split.remnant')} /> : null}
+            <ResultCell label={t('split.new_unit')} value={result.new_unit.barcode} mono />
+            <View className="flex-row gap-2">
+              <ResultCell label={t('split.new_meters')} value={`${result.new_unit.remaining_meters} m`} accent />
+              <ResultCell label={t('split.left_on_roll')} value={`${result.source.remaining_meters} m`} />
+            </View>
             {result.source.remnant ? (
-              <Text variant="footnote" tone="muted">
-                {t('split.remnant_hint')}
-              </Text>
+              <View className="flex-row gap-2.5 rounded-[14px] bg-warning/10 p-3">
+                <TintIcon name="alert" tint="warning" size={16} />
+                <View className="flex-1 gap-[3px]">
+                  <Text variant="footnote" className="font-bold text-warning">
+                    {t('split.remnant')}
+                  </Text>
+                  <Text variant="footnote" className="text-[12px] leading-[17px] text-warning">
+                    {t('split.remnant_hint')}
+                  </Text>
+                </View>
+              </View>
             ) : null}
-            <Button
-              variant="secondary"
-              title={t('split.print')}
-              icon={<Icon name="share" tone="primary" />}
-              loading={labels.busy}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ busy: labels.busy }}
+              disabled={labels.busy}
               onPress={() =>
                 labels.open({
                   path: '/v1/stock/labels/units.pdf',
@@ -139,8 +183,16 @@ export function SplitScreen() {
                   barcodes: [],
                 })
               }
-            />
-          </Card>
+              className={cn(
+                'min-h-12 flex-row items-center justify-center gap-2 rounded-[14px] border border-border bg-muted px-4 active:opacity-70',
+                labels.busy && 'opacity-60',
+              )}>
+              {labels.busy ? <ActivityIndicator size="small" /> : <Icon name="share" tone="primary" size={17} />}
+              <Text variant="callout" className="font-bold">
+                {t('split.print')}
+              </Text>
+            </Pressable>
+          </Panel>
         ) : null}
       </Screen>
       <ContinuousScanner
@@ -153,5 +205,23 @@ export function SplitScreen() {
       />
       {labels.sheet}
     </>
+  );
+}
+
+function ResultCell({ label, value, mono, accent }: { label: string; value: string; mono?: boolean; accent?: boolean }) {
+  return (
+    <View className="flex-1 gap-1 rounded-[14px] bg-muted px-3.5 py-3">
+      <Text variant="caption" tone="muted" className="font-bold">
+        {label}
+      </Text>
+      <Text
+        variant="title"
+        selectable
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        className={cn('text-[20px] leading-[25px]', mono ? 'font-mono font-semibold' : 'font-extrabold tabular-nums', accent && 'text-primary')}>
+        {value}
+      </Text>
+    </View>
   );
 }

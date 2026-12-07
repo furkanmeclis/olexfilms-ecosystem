@@ -12,13 +12,15 @@ type FieldProps = TextInputProps & {
   error?: string;
   /** Control inside the box before the text (the country picker). */
   leading?: ReactNode;
+  /** A line between `leading` and the text (default); off for a plain icon. */
+  divider?: boolean;
   /** Control inside the box after the text (show / hide password). */
   trailing?: ReactNode;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
 /** One rounded box with an optional leading control; the border follows focus and errors. */
-export function AuthField({ label, error, leading, trailing, ref, style, onChangeText, ...props }: FieldProps) {
+export function AuthField({ label, error, leading, divider = true, trailing, ref, style, onChangeText, ...props }: FieldProps) {
   const [focused, setFocused] = useState(false);
   const family = fontFamily('sans');
   return (
@@ -33,7 +35,7 @@ export function AuthField({ label, error, leading, trailing, ref, style, onChang
         )}
         style={{ borderCurve: 'continuous' }}>
         {leading}
-        {leading ? <View className="h-6 w-px bg-border" /> : null}
+        {leading && divider ? <View className="h-6 w-px bg-border" /> : null}
         <TextInput
           ref={ref}
           accessibilityLabel={label}
