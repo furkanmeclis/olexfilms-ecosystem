@@ -233,6 +233,8 @@ export const Permission = {
   EinvoiceRead: "einvoice.read",
   EinvoiceManage: "einvoice.manage",
   EinvoiceSettings: "einvoice.settings",
+  /** Kredi tanımları: per part credit rules, tolerance, bulk credits. */
+  CreditRulesManage: "credit_rules.manage",
 } as const;
 
 export type PermissionSlug = (typeof Permission)[keyof typeof Permission];
@@ -668,5 +670,8 @@ export const permissions = {
     read: Permission.EinvoiceRead,
     manage: Permission.EinvoiceManage,
     settings: Permission.EinvoiceSettings,
+  },
+  creditRules: {
+    manage: Permission.CreditRulesManage,
   },
 } as const;

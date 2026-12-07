@@ -73,6 +73,8 @@ export const routes = {
         `/t/${slug}/settings/contract-templates/${uuid}`,
       partConsumptionExpectations: (slug: string) =>
         `/t/${slug}/settings/part-consumption-expectations`,
+      /** Kredi tanımları (per part credit rules of the products). */
+      creditRules: (slug: string) => `/t/${slug}/settings/credit-rules`,
     },
     /** TEC-147. Search hits link `/catalog/products/{uuid}` (TEC-145). */
     catalog: {
@@ -523,6 +525,10 @@ export const routes = {
     /** TEC-489: expected part consumption (efficiency add-on). */
     partConsumptionExpectations: {
       root: "/platform/settings/part-consumption-expectations",
+    },
+    /** Kredi tanımları (per part credit rules of the products). */
+    creditRules: {
+      root: "/platform/settings/credit-rules",
     },
     activity: {
       root: "/platform/settings/activity",

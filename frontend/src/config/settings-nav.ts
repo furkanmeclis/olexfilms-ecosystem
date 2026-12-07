@@ -232,6 +232,14 @@ export const platformSettingsNav = defineNav({
           permission: permissions.efficiency.expectationsManage,
         },
         {
+          // Kredi tanımları: usage credits per part of the products.
+          id: "credit-rules",
+          titleKey: "credit_rules.nav",
+          href: routes.platform.creditRules.root,
+          icon: Coins,
+          permission: permissions.creditRules.manage,
+        },
+        {
           // TEC-353: questions under the portal service review ratings.
           id: "review-questions",
           titleKey: "layout.nav_review_questions",
@@ -486,6 +494,15 @@ export function tenantSettingsNav(slug: string): NavCatalog {
             icon: Recycle,
             permission: permissions.efficiency.expectationsManage,
             feature: "efficiency",
+            orgTypes: ["center"],
+          },
+          {
+            id: "center-credit-rules",
+            titleKey: "credit_rules.nav",
+            href: routes.tenant.centerCatalogs.creditRules(slug),
+            icon: Coins,
+            permission: permissions.creditRules.manage,
+            feature: "services",
             orgTypes: ["center"],
           },
           {
