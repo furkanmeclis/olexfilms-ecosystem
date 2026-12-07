@@ -31,6 +31,8 @@ export function serviceTone(s: ServiceStatus): StatusTone {
   if (s === 'completed') return 'done';
   if (s === 'cancelled') return 'problem';
   if (s === 'draft') return 'neutral';
+  if (s === 'processing') return 'info';
+  if (s === 'ready') return 'ready';
   return 'progress';
 }
 

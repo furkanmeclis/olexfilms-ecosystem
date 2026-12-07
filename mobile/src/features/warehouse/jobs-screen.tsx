@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, View } from 'react-native';
 
 import { useCan } from '@/core/spaces';
-import { useActivityText, useAmountText } from '@/features/orders/order-timeline';
+import { OrderCard as SharedOrderCard } from '@/features/orders/order-card';
 import { Icon } from '@/ui/icon';
 import type { IconName } from '@/ui/icons';
 import { StatusPill } from '@/ui/status-pill';
@@ -272,28 +272,27 @@ export function EntryCard({ entry: x }: { entry: StockEntry }) {
  */
 export function OrderCard({ order: x }: { order: Order }) {
   const { t } = useTranslation('warehouse');
-  const amountText = useAmountText();
-  const activityText = useActivityText();
   const queueFacts = useQueueFacts();
   const other = x.role === 'buyer' ? x.seller : x.buyer;
   // TEC-1228: urgent / overdue first on the card, then the rest.
   const facts = queueFacts(x);
+  const chips: { icon: IconName; label: string }[] = [
+    ...facts.slice(1).map((label) => ({ icon: 'alert' as IconName, label })),
+    ...(x.delivery_method?.name ? [{ icon: 'truck' as IconName, label: x.delivery_method.name }] : []),
+    // TEC-1220 (revize 7.3): the staff member who placed the order, next to the latest step.
+    ...(x.created_by ? [{ icon: 'customer' as IconName, label: t('orders:card.created_by', { name: x.created_by.name }) }] : []),
+    ...(x.note ? [{ icon: 'message' as IconName, label: x.note }] : []),
+  ];
   return (
-    <DocCard
-      title={facts.length ? `${other.name} · ${facts[0]}` : other.name}
-      subtitle={[amountText(x), activityText(x.last_activity)].filter(Boolean).join(' · ') || t(`orders.role.${x.role}`)}
-      meta={[
-        ...facts.slice(1),
-        x.order_no,
-        // TEC-1220 (revize 7.3): the staff member who placed the order, next to the latest step.
-        x.created_by ? t('orders:card.created_by', { name: x.created_by.name }) : null,
-        formatDate(x.created_at),
-        x.delivery_method?.name,
-        x.note,
-      ]
-        .filter(Boolean)
-        .join(' · ')}
-      status={<StatusPill tone={orderTone(x.status)} label={t(`orders.status.${x.status}`)} />}
+    <SharedOrderCard
+      party={other.name}
+      flag={facts[0] ?? null}
+      orderNo={x.order_no}
+      createdAt={x.created_at}
+      status={{ tone: orderTone(x.status), label: t(`orders.status.${x.status}`) }}
+      amounts={x}
+      chips={chips}
+      activity={x.last_activity}
       onPress={() => go(`/depo/jobs/order/${x.uuid}`)}
     />
   );

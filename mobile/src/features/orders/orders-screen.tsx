@@ -13,7 +13,6 @@ import { hasAmount } from '@/core/price-visibility';
 import { usePricesVisible } from '@/core/use-prices-visible';
 import { isCenterWorkplace, kindsOf } from '@/core/spaces';
 import {
-  CardRow,
   Chips,
   ErrorState,
   InfoRow,
@@ -33,17 +32,19 @@ import { Button } from '@/ui/button';
 import { List, SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { StatusPill, type StatusTone } from '@/ui/status-pill';
+import type { IconName } from '@/ui/icons';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
 
 import { useCart } from './cart';
+import { OrderCard } from './order-card';
 import { MeasureBadge } from './line-fields';
 import { LinePlotter, OrderLinesEditor } from './order-edit';
 import { creatorOf, liveTryAmount, showsMeasure } from './order-summary';
-import { OrderTimeline, useActivityText, useAmountText } from './order-timeline';
+import { OrderTimeline, useAmountText } from './order-timeline';
 import { BackorderRows, DiscrepancySection, ReceiptCheckSheet } from './discrepancy';
-import { canStartSupplement, orderSubtitle, supplementParentOf } from './supplement';
+import { canStartSupplement, supplementParentOf } from './supplement';
 
 type ListOp = paths['/v1/orders']['get'];
 export type Order = ListOp['responses'][200]['content']['application/json']['data']['items'][number];
@@ -68,6 +69,8 @@ export function orderTone(s: OrderStatus): StatusTone {
   if (s === 'received' || s === 'delivered') return 'done';
   if (s === 'cancelled' || s === 'cancelling') return 'problem';
   if (s === 'draft') return 'neutral';
+  if (s === 'ready' || s === 'shipped') return 'ready';
+  if (s === 'approved' || s === 'preparing' || s === 'processing') return 'info';
   return 'progress';
 }
 
@@ -84,8 +87,6 @@ export function OrdersScreen() {
   // TEC-1055 (revize 5.1): a new order starts in the product list itself; the
   // header cart icon still opens the cart.
   const openNewOrder = () => router.push(CATALOG_PRODUCTS as never);
-  const amountText = useAmountText();
-  const activityText = useActivityText();
   // TEC-1025: the center prepares what it sells in the warehouse screens
   // (assign units, ready, ship, deliver); a seller row opens there when it can.
   const me = useSession((s) => s.me);
@@ -163,16 +164,20 @@ export function OrdersScreen() {
             prices && hasAmount(item.total)
               ? `${f.money(item.total, item.currency)}${tl && local ? ` (≈ ${f.money(tl, local)})` : ''}`
               : null;
+          const chips: { icon: IconName; label: string }[] = [
+            ...(item.is_supplement ? [{ icon: 'add' as IconName, label: t('orders:supplement.badge') }] : []),
+            ...(item.seller_warehouse ? [{ icon: 'warehouse' as IconName, label: item.seller_warehouse.name }] : []),
+          ];
           return (
-            <CardRow
-              title={party}
-              subtitle={orderSubtitle(item, {
-                supplement: t('orders:supplement.badge'),
-                warehouse: item.seller_warehouse ? t('orders:card.warehouse', { name: item.seller_warehouse.name }) : null,
-              })}
-              meta={[amountText(item), money, f.date(item.created_at)].filter(Boolean).join(' · ')}
-              detail={activityText(item.last_activity)}
-              trailing={<StatusPill label={item.status_label} tone={orderTone(item.status)} />}
+            <OrderCard
+              party={party}
+              orderNo={item.order_no}
+              createdAt={item.created_at}
+              status={{ label: item.status_label, tone: orderTone(item.status) }}
+              amounts={item}
+              money={money}
+              chips={chips}
+              activity={item.last_activity}
               onPress={() => router.push(openInWarehouse(item) ? (`/depo/jobs/order/${item.uuid}` as never) : href(item.uuid))}
             />
           );
