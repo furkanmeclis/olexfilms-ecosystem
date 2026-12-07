@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
   getService: vi.fn(),
   listStockUnits: vi.fn(),
   addItem: vi.fn(),
+  quoteCredits: vi.fn(),
   removeItem: vi.fn(),
   transition: vi.fn(),
   updateService: vi.fn(),
@@ -27,6 +28,10 @@ vi.mock("@/providers/locale-provider", () => ({
   useLocale: () => ({
     t: (key: string, params?: Record<string, string | number>) =>
       params ? `${key} ${JSON.stringify(params)}` : key,
+    format: {
+      number: (v: number, o?: Intl.NumberFormatOptions) =>
+        new Intl.NumberFormat("en", o).format(v),
+    },
   }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -87,6 +92,7 @@ beforeEach(() => {
   document.body.appendChild(container);
   root = createRoot(container);
   granted.set = new Set(["services.write", "catalog.read"]);
+  api.quoteCredits.mockResolvedValue(quote());
 });
 
 afterEach(() => {
@@ -194,6 +200,17 @@ const service = (over: Partial<Service> = {}): Service => ({
   available_transitions: ["pending", "completed"],
   is_warranty_reapply: false,
   items: [],
+  ...over,
+});
+
+const quote = (over: Record<string, unknown> = {}) => ({
+  credit_unit: true,
+  required: 1,
+  remaining: 3,
+  charged: 1,
+  level: "ok",
+  legacy: true,
+  parts: [],
   ...over,
 });
 
@@ -595,7 +612,7 @@ describe("Step 4: products and stock", () => {
     api.addItem.mockRejectedValue(
       new ApiError({
         status: 409,
-        code: "UNIT_CREDITS_EXHAUSTED",
+        code: "UNIT_CREDITS_INSUFFICIENT",
         message: "no credits",
       }),
     );
@@ -616,7 +633,7 @@ describe("Step 4: products and stock", () => {
     // The picker row shows the credits; a roll carries none.
     expect(
       $('[data-unit="P-001"] [data-testid="unit-row-credits"]')?.textContent,
-    ).toBe('services.stock.credits {"remaining":3,"total":5}');
+    ).toBe('services.stock.credits {"remaining":"3","total":"5"}');
     expect(
       $('[data-unit="R-001"] [data-testid="unit-row-credits"]'),
     ).toBeNull();
@@ -624,7 +641,7 @@ describe("Step 4: products and stock", () => {
     const row = $('[data-testid="service-item"]');
     expect(
       row?.querySelector('[data-testid="item-credits"]')?.textContent,
-    ).toBe('services.stock.credits {"remaining":0,"total":5}');
+    ).toBe('services.stock.credits {"remaining":"0","total":"5"}');
     expect(row?.textContent).toContain("services.stock.finished_product");
 
     await click($('[data-unit="P-001"] [data-testid="pick-unit"]'));
@@ -639,7 +656,7 @@ describe("Step 4: products and stock", () => {
       finish_product: true,
     });
     expect($('[data-testid="add-error"]')?.textContent).toBe(
-      "services.stock.errors.UNIT_CREDITS_EXHAUSTED",
+      "services.stock.errors.UNIT_CREDITS_INSUFFICIENT",
     );
   });
 
@@ -665,7 +682,7 @@ describe("Step 4: products and stock", () => {
     expect(row?.textContent).not.toContain("services.stock.remaining");
     expect(
       row?.querySelector('[data-testid="unit-row-credits"]')?.textContent,
-    ).toBe('services.stock.credits {"remaining":4,"total":5}');
+    ).toBe('services.stock.credits {"remaining":"4","total":"5"}');
 
     await click($('[data-unit="C-001"] [data-testid="pick-unit"]'));
     // No meters field and no whole-roll switch: the piece is used whole.
@@ -682,6 +699,110 @@ describe("Step 4: products and stock", () => {
     });
   });
 
+  it("quotes the credits of the picked parts and blocks a red level", async () => {
+    const pieceUnit: ServiceStockUnit = {
+      uuid: "u-piece",
+      barcode: "P-001",
+      unit_kind: "serial",
+      product: product("p-piece", "Body PPF", "piece", [
+        "body_kaput",
+        "body_tavan",
+      ]),
+      quantity_on_hand: 1,
+      initial_meters: null,
+      remaining_meters: null,
+      credits: { credits_total: 5, credits_remaining: 2 },
+    };
+    api.listStockUnits.mockResolvedValue({ items: [pieceUnit] });
+    api.quoteCredits.mockImplementation((body: { parts: string[] }) =>
+      Promise.resolve(
+        body.parts.length === 2
+          ? quote({
+              required: 3.5,
+              remaining: 2,
+              charged: 0,
+              level: "red",
+              legacy: false,
+              parts: [
+                { part_key: "body_kaput", credits: 1.25, source: "car_model" },
+                { part_key: "body_tavan", credits: 2.25, source: "default" },
+              ],
+            })
+          : quote({
+              required: 2.15,
+              remaining: 2,
+              charged: 2,
+              level: "yellow",
+              legacy: false,
+              parts: [
+                { part_key: "body_kaput", credits: 2.15, source: "body_type" },
+              ],
+            }),
+      ),
+    );
+    api.addItem.mockResolvedValue(service());
+    await renderStock(service(), ["body_kaput", "body_tavan"]);
+    await click($('[data-testid="pick-unit"]'));
+    expect(api.quoteCredits).toHaveBeenCalledWith({
+      unit_uuid: "u-piece",
+      service_uuid: "s1",
+      parts: ["body_kaput", "body_tavan"],
+    });
+    const summary = $('[data-testid="credit-quote"]');
+    expect(summary?.getAttribute("data-level")).toBe("red");
+    expect($('[data-testid="quote-required"]')?.textContent).toBe("3.5");
+    expect($('[data-testid="quote-remaining"]')?.textContent).toBe("2");
+    expect(summary?.textContent).toContain(
+      "services.stock.quote.source.car_model",
+    );
+    expect(
+      ($('[data-testid="add-unit-submit"]') as HTMLButtonElement).disabled,
+    ).toBe(true);
+    await submit($('[data-testid="add-unit-form"]'));
+    expect(api.addItem).not.toHaveBeenCalled();
+
+    // One part less: within the tolerance (yellow), the remaining 2 go.
+    await click($('[data-item-part="body_tavan"]'));
+    expect($('[data-testid="credit-quote"]')?.getAttribute("data-level")).toBe(
+      "yellow",
+    );
+    expect($('[data-testid="quote-charged"]')?.textContent).toBe("2");
+    expect(
+      ($('[data-testid="add-unit-submit"]') as HTMLButtonElement).disabled,
+    ).toBe(false);
+    await submit($('[data-testid="add-unit-form"]'));
+    // The client sends no credit amount; the server computes it.
+    expect(api.addItem).toHaveBeenCalledWith("s1", {
+      barcode: "P-001",
+      product_uuid: "p-piece",
+      kind: "full",
+      applied_parts: ["body_kaput"],
+    });
+  });
+
+  it("shows what an item took with its tolerance level", async () => {
+    api.listStockUnits.mockResolvedValue({ items: [] });
+    await renderStock(
+      service({
+        items: [
+          item({
+            uuid: "i3",
+            barcode: "P-003",
+            kind: "full",
+            meters: null,
+            credits: { credits_total: 5, credits_remaining: 0 },
+            credits_required: 2.15,
+            credits_charged: 2,
+            credit_level: "yellow",
+          }),
+        ],
+      }),
+    );
+    expect($('[data-testid="item-credits-charged"]')?.textContent).toBe(
+      'services.stock.quote.item_charged {"charged":"2","required":"2.15"}',
+    );
+  });
+
   it("offers no credits or finish option for a roll", async () => {
     api.listStockUnits.mockResolvedValue({ items: [rollUnit] });
     api.addItem.mockResolvedValue(service());
@@ -689,6 +810,8 @@ describe("Step 4: products and stock", () => {
     await click($('[data-testid="pick-unit"]'));
     expect($('[data-testid="unit-credits"]')).toBeNull();
     expect($('[data-testid="finish-product"]')).toBeNull();
+    // A roll is used by meters: no credit quote.
+    expect(api.quoteCredits).not.toHaveBeenCalled();
   });
 });
 
