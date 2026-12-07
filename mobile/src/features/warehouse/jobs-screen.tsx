@@ -7,7 +7,9 @@ import { useCan } from '@/core/spaces';
 import { OrderCard as SharedOrderCard } from '@/features/orders/order-card';
 import { Icon } from '@/ui/icon';
 import type { IconName } from '@/ui/icons';
-import { StatusPill } from '@/ui/status-pill';
+import { RecordCard } from '@/ui/record-card';
+import { StatusPill, type StatusTone } from '@/ui/status-pill';
+import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { type StockCount, type StockEntry, type Transfer, useCounts, useEntries, useTransfers } from './api';
@@ -16,7 +18,8 @@ import { useQueueFacts } from './order-extras';
 import { orderTone } from './order-screen';
 import { type Order, type OrderScope, useOrders } from './orders-api';
 import { useWarehouseScope } from './context';
-import { Chips, DocCard, ListStatus, Segmented } from './parts';
+import { FactChip, FilterChips, hueOf, PillTabs, Tile, TileTabs } from './jobs-kit';
+import { ListStatus } from './parts';
 import type { TransferDirection } from './scope';
 
 export type JobsTab = 'transfers' | 'counts' | 'entries' | 'orders';
@@ -68,8 +71,8 @@ export function JobsScreen() {
                   accessibilityLabel={t(tab === 'transfers' ? 'transfers.new' : tab === 'counts' ? 'counts.new' : 'entries.new')}
                   hitSlop={8}
                   onPress={() => go(newPath)}
-                  className="size-8 items-center justify-center">
-                  <Icon name="add" tone="primary" />
+                  className="size-9 items-center justify-center rounded-full bg-primary active:opacity-80">
+                  <Icon name="add" tone="primary-foreground" size={20} weight="semibold" />
                 </Pressable>
               )
             : undefined,
@@ -83,24 +86,24 @@ export function JobsScreen() {
         direction={direction}
         header={
           <View className="gap-3 pb-2">
-            <Segmented
+            <TileTabs
               value={tab}
               onChange={setTab}
               options={[
-                ...(orders ? [{ value: 'orders' as const, label: t('orders.nav') }] : []),
-                { value: 'transfers' as const, label: t('m.tab_transfers') },
-                { value: 'counts' as const, label: t('m.tab_counts') },
-                { value: 'entries' as const, label: t('m.tab_entries') },
+                ...(orders ? [{ value: 'orders' as const, label: t('orders.nav'), icon: 'package' as const }] : []),
+                { value: 'transfers' as const, label: t('m.tab_transfers'), icon: 'transfer' as const },
+                { value: 'counts' as const, label: t('m.tab_counts'), icon: 'warrantyClaim' as const },
+                { value: 'entries' as const, label: t('m.tab_entries'), icon: 'packageIn' as const },
               ]}
             />
-            <Chips
+            <FilterChips
               value={scope}
               onChange={setScope}
               options={
                 tab === 'orders'
                   ? [
-                      { value: 'open', label: t('m.to_prepare') },
-                      { value: 'done', label: t('m.to_receive') },
+                      { value: 'open', label: t('m.to_prepare'), icon: 'package' },
+                      { value: 'done', label: t('m.to_receive'), icon: 'success' },
                       { value: 'all', label: t('m.all') },
                     ]
                   : [
@@ -111,18 +114,18 @@ export function JobsScreen() {
               }
             />
             {tab === 'orders' && scope === 'open' ? (
-              <Chips
+              <PillTabs
                 value={mine ? 'mine' : 'all'}
                 onChange={(v) => setMine(v === 'mine')}
                 options={[
                   { value: 'all', label: t('queue.all_jobs') },
-                  { value: 'mine', label: t('queue.my_jobs') },
+                  { value: 'mine', label: t('queue.my_jobs'), icon: 'customer' },
                 ]}
               />
             ) : null}
             {tab === 'transfers' ? (
               // The API filters one side at a time: leaving this warehouse or arriving at it.
-              <Chips
+              <PillTabs
                 value={direction}
                 onChange={setDirection}
                 options={[
@@ -189,7 +192,7 @@ function JobsList({
       keyExtractor={(i) => i.uuid}
       contentInsetAdjustmentBehavior="automatic"
       className="flex-1 bg-background"
-      contentContainerClassName="gap-2 px-4 pb-10 pt-2"
+      contentContainerClassName="gap-3 px-4 pb-10 pt-2"
       refreshControl={<PullRefresh busy={q.isRefetching && !q.isFetchingNextPage} onRefresh={() => void q.refetch()} />}
       onEndReachedThreshold={0.5}
       onEndReached={() => q.hasNextPage && !q.isFetchingNextPage && void q.fetchNextPage()}
@@ -224,11 +227,16 @@ function JobsList({
 export function TransferCard({ transfer: x }: { transfer: Transfer }) {
   const { t } = useTranslation('warehouse');
   return (
-    <DocCard
-      title={x.transfer_no}
-      subtitle={`${x.from_warehouse.name} → ${x.to_warehouse.name}`}
-      meta={[t('m.lines_count', { count: x.line_count }), formatDate(x.created_at), x.note].filter(Boolean).join(' · ')}
-      status={<StatusPill tone={transferTone(x.status)} label={t(`transfer_status.${x.status}`)} />}
+    <JobCard
+      icon="transfer"
+      title={`${x.from_warehouse.name} → ${x.to_warehouse.name}`}
+      sub={`${x.transfer_no} · ${formatDate(x.created_at)}`}
+      tone={transferTone(x.status)}
+      status={t(`transfer_status.${x.status}`)}
+      chips={[
+        { icon: 'stock', label: t('m.lines_count', { count: x.line_count }) },
+        ...(x.note ? [{ icon: 'message' as IconName, label: x.note }] : []),
+      ]}
       onPress={() => go(`/depo/jobs/transfer/${x.uuid}`)}
     />
   );
@@ -241,11 +249,17 @@ export function CountCard({ count: x }: { count: StockCount }) {
       ? t('count_scope.warehouse')
       : (x.scope_room?.name ?? x.scope_location?.full_code ?? x.scope_product?.name ?? t(`count_scope.${x.scope_type}`));
   return (
-    <DocCard
+    <JobCard
+      icon="warrantyClaim"
       title={`${x.warehouse.name} · ${scope}`}
-      subtitle={`${t(`count_method.${x.method}`)} · ${t(`count_visibility.${x.visibility}`)}`}
-      meta={[formatDate(x.created_at), x.note].filter(Boolean).join(' · ')}
-      status={<StatusPill tone={countTone(x.status)} label={t(`count_status.${x.status}`)} />}
+      sub={formatDate(x.created_at)}
+      tone={countTone(x.status)}
+      status={t(`count_status.${x.status}`)}
+      chips={[
+        { icon: 'location', label: t(`count_method.${x.method}`) },
+        { icon: x.visibility === 'blind' ? 'hide' : 'show', label: t(`count_visibility.${x.visibility}`) },
+        ...(x.note ? [{ icon: 'message' as IconName, label: x.note }] : []),
+      ]}
       onPress={() => go(`/depo/jobs/count/${x.uuid}`)}
     />
   );
@@ -254,13 +268,63 @@ export function CountCard({ count: x }: { count: StockCount }) {
 export function EntryCard({ entry: x }: { entry: StockEntry }) {
   const { t } = useTranslation('warehouse');
   return (
-    <DocCard
+    <JobCard
+      icon="packageIn"
       title={x.warehouse?.name ?? t('entries.no_warehouse')}
-      subtitle={t(`entry_mode.${x.mode}`)}
-      meta={[t('m.lines_count', { count: x.line_count }), formatDate(x.created_at), x.note].filter(Boolean).join(' · ')}
-      status={<StatusPill tone={entryTone(x.status)} label={t(`entry_status.${x.status}`)} />}
+      sub={formatDate(x.created_at)}
+      tone={entryTone(x.status)}
+      status={t(`entry_status.${x.status}`)}
+      chips={[
+        { icon: 'barcode', label: t(`entry_mode.${x.mode}`) },
+        { icon: 'stock', label: t('m.lines_count', { count: x.line_count }) },
+        ...(x.note ? [{ icon: 'message' as IconName, label: x.note }] : []),
+      ]}
       onPress={() => go(`/depo/jobs/entry/${x.uuid}`)}
     />
+  );
+}
+
+/** Card of a transfer, count or entry: status stripe, tinted tile, title, status and small facts. */
+function JobCard({
+  icon,
+  title,
+  sub,
+  tone,
+  status,
+  chips,
+  onPress,
+}: {
+  icon: IconName;
+  title: string;
+  sub: string;
+  tone: StatusTone;
+  status: string;
+  chips: { icon: IconName; label: string }[];
+  onPress: () => void;
+}) {
+  return (
+    <RecordCard tone={tone} onPress={onPress}>
+      <View className="flex-row items-center gap-3">
+        <Tile icon={icon} hue={hueOf(tone)} />
+        <View className="min-w-0 flex-1 gap-1">
+          <Text variant="headline" className="font-bold" numberOfLines={1}>
+            {title}
+          </Text>
+          <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px] tabular-nums" numberOfLines={1}>
+            {sub}
+          </Text>
+        </View>
+        <StatusPill label={status} tone={tone} />
+      </View>
+      <View className="flex-row items-center gap-1.5">
+        <View className="min-w-0 flex-1 flex-row flex-wrap gap-1.5">
+          {chips.map((c) => (
+            <FactChip key={`${c.icon}:${c.label}`} icon={c.icon} label={c.label} />
+          ))}
+        </View>
+        <Icon name="forward" tone="muted-foreground" size={16} />
+      </View>
+    </RecordCard>
   );
 }
 

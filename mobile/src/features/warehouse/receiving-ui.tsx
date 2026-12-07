@@ -19,6 +19,7 @@ import { ToastHost } from '@/ui/toast';
 import { entryApi, type StockEntry, type StockEntryAttachment, useArrivalReport, useSuppliers, useUndoCheck, wk } from './api';
 import { ContinuousScanner, type ScanOutcome } from './continuous-scanner';
 import { alertError, confirmAction, formatDate, whError } from './format';
+import { FactBox, HeroCard, Tile } from './jobs-kit';
 import { Card, Chips, Field } from './parts';
 import { canSharePdf, sharePanelPdf } from './pdf-share';
 import { arrivalChecked, buildDecisions, type DamagedChoice, type ExtraChoice, isIsoDate, unknownExtras } from './receiving';
@@ -28,21 +29,30 @@ import { StepUpCard } from './step-up-card';
 export function DeliveryCard({ entry, editable, onSaved }: { entry: StockEntry; editable: boolean; onSaved: (x: StockEntry) => void }) {
   const { t } = useTranslation('warehouse');
   const [editing, setEditing] = useState(false);
+  const facts = [
+    { label: t('delivery.supplier'), value: entry.supplier?.name },
+    { label: t('delivery.container_no'), value: entry.container_no },
+    { label: t('delivery.waybill_no'), value: entry.waybill_no },
+    { label: t('delivery.arrival_date'), value: entry.arrival_date },
+  ].filter((f): f is { label: string; value: string } => !!f.value);
   return (
-    <Card>
-      <View className="flex-row items-center gap-2 pb-1">
-        <Icon name="truck" tone="primary" size={18} />
-        <Text variant="headline" className="flex-1">
+    <HeroCard className="gap-2.5">
+      <View className="flex-row items-center gap-2.5">
+        <Tile icon="truck" hue="highlight" size="xs" />
+        <Text variant="headline" className="flex-1 text-[16px] font-bold" accessibilityRole="header">
           {t('arrival.title')}
         </Text>
         {editable ? <Button variant="ghost" title={t('m.receiving.edit_delivery')} onPress={() => setEditing(true)} /> : null}
       </View>
-      <Field label={t('delivery.supplier')} value={entry.supplier?.name} />
-      <Field label={t('delivery.container_no')} value={entry.container_no} mono />
-      <Field label={t('delivery.waybill_no')} value={entry.waybill_no} mono />
-      <Field label={t('delivery.arrival_date')} value={entry.arrival_date} />
+      {facts.length ? (
+        <View className="flex-row flex-wrap gap-2">
+          {facts.map((f) => (
+            <FactBox key={f.label} label={f.label} value={f.value} />
+          ))}
+        </View>
+      ) : null}
       {editing ? <DeliverySheet entry={entry} onClose={() => setEditing(false)} onSaved={onSaved} /> : null}
-    </Card>
+    </HeroCard>
   );
 }
 

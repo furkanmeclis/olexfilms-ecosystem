@@ -6,7 +6,6 @@ import { View } from 'react-native';
 
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
-import { SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
 
@@ -14,7 +13,8 @@ import { moveUnits, resolveScan } from './api';
 import { useCurrentWarehouse } from './context';
 import { ContinuousScanner, type ScanOutcome } from './continuous-scanner';
 import { whError } from './format';
-import { Card, Segmented } from './parts';
+import { CodeTag, HueIcon } from './jobs-kit';
+import { Segmented } from './parts';
 import { QtyStepper } from './qty-stepper';
 import { createRetryKey } from './uuid';
 
@@ -82,30 +82,58 @@ export function MoveScreen() {
     <>
       <Stack.Screen options={{ title: t('move.title'), headerLargeTitle: false }} />
       <Screen>
-        <Text variant="callout" tone="muted">
-          {t('m.move_hint')}
-        </Text>
-        <Card>
-          <View className="flex-row items-center gap-2">
-            <Icon name="location" tone="primary" size={18} />
-            <Text variant="headline" className="flex-1">
-              {target ? t('m.target_bin', { location: target.code }) : t('order_place.no_target')}
-            </Text>
+        <View
+          className="items-center gap-2.5 rounded-[22px] border border-border bg-card px-4 py-[22px]"
+          style={{ borderCurve: 'continuous' }}>
+          <View className="size-14 items-center justify-center rounded-[18px] bg-brand/15">
+            <HueIcon name="location" hue="brand" size={26} />
           </View>
-        </Card>
+          <Text variant="caption" tone="muted">
+            {t('transfer.target')}
+          </Text>
+          {target ? (
+            <View className="rounded-xl border border-border bg-background px-4 py-1.5">
+              <Text variant="title" className="text-[24px] leading-[30px] font-bold tracking-widest" selectable>
+                {target.code}
+              </Text>
+            </View>
+          ) : (
+            <Text variant="headline" tone="muted">
+              {t('order_place.no_target')}
+            </Text>
+          )}
+          <Text variant="footnote" tone="muted" className="max-w-[300px] text-center">
+            {t('m.move_hint')}
+          </Text>
+        </View>
         <Button size="lg" title={t('m.scan_units')} icon={<Icon name="scan" tone="primary-foreground" />} onPress={() => setScanning(true)} />
         {moved.length ? (
           <>
-            <SectionHeader title={t('move.done', { count: moved.length, location: target?.code ?? '' })} />
+            <View className="flex-row items-center gap-2 rounded-xl bg-success/10 px-3 py-2.5" accessibilityRole="summary">
+              <HueIcon name="success" hue="success" size={16} />
+              <Text variant="footnote" className="flex-1 font-semibold text-success">
+                {t('move.done', { count: moved.length, location: target?.code ?? '' })}
+              </Text>
+            </View>
             <View className="gap-2">
               {moved.map((m, i) => (
-                <View key={`${m.barcode}-${i}`} className="gap-0.5 rounded-lg border border-border bg-card px-4 py-2.5">
-                  <Text variant="callout" className="font-semibold" numberOfLines={1}>
-                    {m.name || m.barcode}
-                  </Text>
-                  <Text variant="footnote" tone="muted" className="font-mono">
-                    {m.barcode} → {m.to}
-                  </Text>
+                <View
+                  key={`${m.barcode}-${i}`}
+                  className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3"
+                  style={{ borderCurve: 'continuous' }}>
+                  <View className="size-9 items-center justify-center rounded-[11px] bg-success/15">
+                    <HueIcon name="check" hue="success" size={18} />
+                  </View>
+                  <View className="min-w-0 flex-1 gap-1">
+                    <Text variant="callout" className="font-semibold" numberOfLines={1}>
+                      {m.name || m.barcode}
+                    </Text>
+                    <View className="flex-row flex-wrap items-center gap-1.5">
+                      <CodeTag label={m.barcode} />
+                      <Icon name="forward" tone="muted-foreground" size={12} />
+                      <CodeTag label={m.to} hue="brand" />
+                    </View>
+                  </View>
                 </View>
               ))}
             </View>

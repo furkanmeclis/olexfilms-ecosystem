@@ -52,10 +52,13 @@ export function formatNumber(n: number | string | null | undefined, digits = 0) 
 }
 
 export function transferTone(s: TransferStatus): StatusTone {
-  return s === 'completed' ? 'done' : s === 'cancelled' ? 'problem' : s === 'in_transit' ? 'progress' : 'neutral';
+  // On its way: the "ready" (violet) family of the redesign.
+  return s === 'completed' ? 'done' : s === 'cancelled' ? 'problem' : s === 'in_transit' ? 'ready' : 'neutral';
 }
 
 export function countTone(s: StockCountStatus): StatusTone {
+  // Counting is work in progress (blue); waiting for approval waits (amber).
+  if (s === 'in_progress') return 'info';
   return s === 'approved' ? 'done' : s === 'cancelled' ? 'problem' : s === 'draft' ? 'neutral' : 'progress';
 }
 

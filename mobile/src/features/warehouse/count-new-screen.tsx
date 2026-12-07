@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
 import { Input } from '@/ui/input';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
@@ -14,15 +15,24 @@ import { countApi, resolveScan, type StockCountInput, useRooms, wk } from './api
 import { useCurrentWarehouse } from './context';
 import { ContinuousScanner, type ScanOutcome } from './continuous-scanner';
 import { alertError, replace, whError } from './format';
+import { FilterChips, Hint, OptionTile, PillTabs, WarehouseCard } from './jobs-kit';
 import { Chips } from './parts';
-import { WarehouseField } from './warehouse-picker';
 
 type Method = StockCountInput['method'];
 type Visibility = StockCountInput['visibility'];
 type Scope = StockCountInput['scope_type'];
 
-const METHODS: Method[] = ['location_first', 'unit_first', 'product_qty', 'initial_placement'];
 const SCOPES: Scope[] = ['warehouse', 'room', 'location', 'product'];
+
+/** Method tiles in the design's order, each with its glyph. */
+const METHOD_TILES: { value: Method; icon: IconName }[] = [
+  { value: 'initial_placement', icon: 'packageIn' },
+  { value: 'location_first', icon: 'location' },
+  { value: 'product_qty', icon: 'code' },
+  { value: 'unit_first', icon: 'barcode' },
+];
+
+const SCOPE_ICONS: Record<Scope, IconName> = { warehouse: 'warehouse', room: 'spaces', location: 'location', product: 'package' };
 
 /** Opens a stock count; the location or product scope is picked by scanning its label. */
 export function CountNewScreen() {
@@ -110,9 +120,10 @@ export function CountNewScreen() {
     <>
       <Stack.Screen options={{ title: t('counts.new_title'), headerLargeTitle: false }} />
       <Screen>
-        <WarehouseField
+        <WarehouseCard
           label={t('fields.warehouse')}
           value={whId}
+          placeholder={t('entries.pick_warehouse')}
           onChange={(w) => {
             setWh(w.uuid);
             setRoom('');
@@ -121,55 +132,74 @@ export function CountNewScreen() {
         />
 
         {/* The defaults fit most counts: start right away, the options stay folded. */}
-        <Text variant="callout" tone="muted">
-          {t('counts.defaults_summary', {
+        <View
+          className="gap-2 rounded-2xl border border-info/25 bg-info/10 px-3.5 py-3"
+          accessible
+          accessibilityLabel={t('counts.defaults_summary', {
             scope: t(`count_scope.${effectiveScope}`),
             method: t(`count_method.${method}`),
             visibility: t(`count_visibility.${visibility}`),
-          })}
-        </Text>
+          })}>
+          <View className="flex-row flex-wrap gap-1.5">
+            {[t(`count_scope.${effectiveScope}`), t(`count_method.${method}`), t(`count_visibility.${visibility}`)].map((v) => (
+              <View key={v} className="rounded-md bg-card px-2 py-[3px]">
+                <Text variant="footnote" className="text-[12px] leading-[16px] font-semibold">
+                  {v}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: advanced }}
           onPress={() => setAdvanced((v) => !v)}
-          className="min-h-11 flex-row items-center gap-2 active:opacity-70">
-          <Icon name={advanced ? 'chevronDown' : 'forward'} tone="primary" size={16} />
-          <Text variant="callout" tone="primary" className="font-semibold">
-            {t('counts.advanced')}
-          </Text>
+          className="min-h-11 flex-row items-center justify-between rounded-[14px] border border-border bg-card px-3.5 active:opacity-80">
+          <View className="flex-row items-center gap-2">
+            <Icon name="settings" tone="primary" size={16} />
+            <Text variant="callout" className="font-bold">
+              {t('counts.advanced')}
+            </Text>
+          </View>
+          <Icon name={advanced ? 'chevronUp' : 'chevronDown'} tone="muted-foreground" size={16} />
         </Pressable>
 
         {advanced ? (
         <>
         <View className="gap-2">
-          <Text variant="footnote" tone="muted" className="font-medium">
+          <Text variant="footnote" tone="muted" className="font-bold">
             {t('fields.method')}
           </Text>
-          <Chips value={method} onChange={setMethod} options={METHODS.map((m) => ({ value: m, label: t(`count_method.${m}`) }))} />
-          <Text variant="footnote" tone="muted">
-            {t(`count_method_hint.${method}`)}
-          </Text>
+          <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
+            {METHOD_TILES.map((m) => (
+              <OptionTile key={m.value} icon={m.icon} label={t(`count_method.${m.value}`)} selected={method === m.value} onPress={() => setMethod(m.value)} />
+            ))}
+          </View>
+          <Hint>{t(`count_method_hint.${method}`)}</Hint>
         </View>
 
         <View className="gap-2">
-          <Text variant="footnote" tone="muted" className="font-medium">
+          <Text variant="footnote" tone="muted" className="font-bold">
             {t('fields.visibility')}
           </Text>
-          <Chips
+          <PillTabs
+            fill
             value={visibility}
             onChange={setVisibility}
-            options={(['blind', 'guided'] as const).map((v) => ({ value: v, label: t(`count_visibility.${v}`) }))}
+            options={(['blind', 'guided'] as const).map((v) => ({ value: v, label: t(`count_visibility.${v}`), icon: v === 'blind' ? 'hide' : 'show' }))}
           />
-          <Text variant="footnote" tone="muted">
-            {t(`count_visibility_hint.${visibility}`)}
-          </Text>
+          <Hint>{t(`count_visibility_hint.${visibility}`)}</Hint>
         </View>
 
         <View className="gap-2">
-          <Text variant="footnote" tone="muted" className="font-medium">
+          <Text variant="footnote" tone="muted" className="font-bold">
             {t('fields.scope')}
           </Text>
-          <Chips value={effectiveScope} onChange={setScope} options={scopes.map((s) => ({ value: s, label: t(`count_scope.${s}`) }))} />
+          <FilterChips
+            value={effectiveScope}
+            onChange={setScope}
+            options={scopes.map((s) => ({ value: s, label: t(`count_scope.${s}`), icon: SCOPE_ICONS[s] }))}
+          />
         </View>
 
         {effectiveScope === 'room' ? (
@@ -219,7 +249,7 @@ export function CountNewScreen() {
           </View>
         ) : null}
 
-        <Input label={t('fields.note')} placeholder={t('placeholder_note')} value={note} onChangeText={setNote} multiline maxLength={500} className="min-h-20 py-3" />
+        <Input label={t('fields.note')} placeholder={t('placeholder_note')} value={note} onChangeText={setNote} multiline maxLength={500} className="min-h-20 rounded-[14px] py-3" />
         </>
         ) : null}
         {tried && missing && !advanced ? (
@@ -227,7 +257,7 @@ export function CountNewScreen() {
             {missing}
           </Text>
         ) : null}
-        <Button size="lg" title={t('count.start')} loading={busy} onPress={() => void submit()} />
+        <Button size="lg" icon="check" title={t('count.start')} loading={busy} onPress={() => void submit()} />
       </Screen>
 
       <ContinuousScanner
