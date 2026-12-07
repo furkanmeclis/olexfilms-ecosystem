@@ -51494,7 +51494,7 @@ components:
           description: false for a unit without credits (roll, fixed barcode); then required/remaining/charged are 0 and level ok.
         required: { type: number, description: Credits the parts need (N) }
         remaining: { type: number, description: The unit's remaining credits (R) }
-        charged: { type: number, description: What the item would take (N, or R within the tolerance, 0 when red) }
+        charged: { type: number, description: "What the item would take (N, or R within the tolerance, 0 when red)" }
         level: { $ref: "#/components/schemas/CreditLevel" }
         legacy: { type: boolean, description: No rule applied; the legacy 1 credit per service }
         parts:

@@ -29931,7 +29931,7 @@ export interface components {
             required: number;
             /** @description The unit's remaining credits (R) */
             remaining: number;
-            /** @description What the item would take (N */
+            /** @description What the item would take (N, or R within the tolerance, 0 when red) */
             charged: number;
             level: components["schemas"]["CreditLevel"];
             /** @description No rule applied; the legacy 1 credit per service */
