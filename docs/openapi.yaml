@@ -63,6 +63,8 @@ tags:
     description: "Duyuru API: authoring, feed, read receipts and unread badge"
   - name: Fleets
     description: "Filo yönetimi: filo açma, bayi bağı, kullanıcılar, araçlar, içe aktarma, filo kartı ve ekstre (F5-02)"
+  - name: CreditRules
+    description: "Kredi tanımları: parça bazlı kullanım kredisi tanımları, marka toleransı, toplu varsayılan kredi ve hizmet kalemi kredi önizlemesi"
   - name: Efficiency
     description: "Verimlilik ve fire analizi: olgular, özet, karşılaştırma, rulolar ve beklentiler (F5-06)"
   - name: Showcase
@@ -26629,13 +26631,20 @@ paths:
         SERVICE_UNIT_IN_USE; a roll may be cut (partial, meters) for several
         services but a whole roll excludes other uses. applied_parts must be
         in the product category's available_parts. TEC-1221 (kredili kod): a
-        serial piece unit takes one usage credit per service (finish_product
-        takes all the rest) and may sit in several open services while it
-        has credits; with none left it is 409 UNIT_CREDITS_EXHAUSTED, twice
-        in the same service 409 SERVICE_UNIT_IN_USE. Removing the item or
+        serial piece unit takes the usage credits the selected parts need
+        (kredi tanımları: per part credit rules of the product, car_model >
+        body_type > car_brand > default; no rule = 1 credit) and
+        finish_product takes all the rest. The server computes the amount;
+        within the brand tolerance (yellow / orange) the item takes what is
+        left and the remaining credits drop to 0; beyond it the answer is
+        409 UNIT_CREDITS_INSUFFICIENT (details and data: required,
+        remaining, level). The item records credits_required,
+        credits_charged and credit_level. Twice in the same service is 409
+        SERVICE_UNIT_IN_USE. Removing the item or
         cancelling the service gives the credits back; completion consumes
         the unit only when its last credit is used and no other open
-        service holds it. TEC-1230: a partial cut shorter than the
+        service holds it. Every refund gives back exactly what the item
+        took. TEC-1230: a partial cut shorter than the
         product's `min_cut_meters` answers 422 SERVICE_ITEM_BELOW_MIN_CUT
         unless it takes the whole rest of the roll (a remnant). TEC-1242
         (K4): a cut piece shipped on a meter line carries that line's
@@ -26667,7 +26676,16 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
-          $ref: "#/components/responses/Conflict"
+          description: >-
+            Conflict: SERVICE_NOT_EDITABLE, SERVICE_UNIT_NOT_AVAILABLE,
+            SERVICE_UNIT_IN_USE or UNIT_CREDITS_INSUFFICIENT (data: required,
+            remaining, level).
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/UnitCreditsInsufficientError"
+                  - $ref: "#/components/schemas/Error"
 
   /v1/services/{uuid}/items/{item}:
     parameters:
@@ -36639,6 +36657,236 @@ paths:
         "200": { description: Roll row }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /v1/credit-rules:
+    get:
+      tags: [CreditRules]
+      operationId: listCreditRules
+      summary: List the credit rules of the brand
+      description: >-
+        Kredi tanımları. Per product usage credits of every part of the
+        product category's available_parts, for a scope: default (all
+        models, one per product), car_brand, body_type or car_model. Needs
+        credit_rules.manage or services.write. Default sort `scope` puts
+        the default rules first; sort whitelist product, scope, target,
+        updated_at (id tiebreak).
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: product_uuid
+          in: query
+          description: Product filter; several values as CSV.
+          schema: { type: string }
+        - name: scope
+          in: query
+          description: "Scope filter; CSV of default, car_brand, body_type, car_model."
+          schema: { type: string }
+        - $ref: "#/components/parameters/Q"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+        - $ref: "#/components/parameters/Sort"
+      responses:
+        "200":
+          description: Credit rules page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnvelopeCreditRulePage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [CreditRules]
+      operationId: upsertCreditRules
+      summary: Create or update credit rules (products × targets)
+      description: >-
+        Needs credit_rules.manage (super admin, center owner). One rule per
+        product × target is created, or its part values replaced when it
+        exists (upsert). Every part of each product's category needs a
+        value (0 is a value); a part no selected product has is 400.
+        `targets` is empty for scope default, else only the list of the
+        scope (car_brand_uuids, car_model_uuids or body_types from GET
+        /v1/car-body-types). Credits have at most 2 decimals, 0..1000.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreditRuleUpsertInput" }
+      responses:
+        "200":
+          description: The rules written
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnvelopeCreditRuleUpsertResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/credit-rules/quote:
+    post:
+      tags: [CreditRules]
+      operationId: quoteCreditRules
+      summary: Preview the credits a service item would take
+      description: >-
+        The same resolution and tolerance as adding the item to a service
+        (POST /v1/services/{uuid}/items). Per part: car_model > body_type
+        (the model's body type) > car_brand > default; no applicable rule
+        (or no part) = the legacy 1 credit (`legacy` true, parts with
+        source legacy). Tolerance with R = remaining and overage = required
+        − R: ok (overage ≤ 0), yellow (≤ R × tolerance_pct / 100), orange
+        (≤ that + extra_credits), red (refused, the item answers 409
+        UNIT_CREDITS_INSUFFICIENT). Yellow / orange charge R (remaining
+        drops to 0). The unit is given by unit_uuid or barcode, the vehicle
+        by car_model_uuid, service_uuid or car_brand_uuid (none: default
+        rules only). Needs services.write or credit_rules.manage.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreditQuoteInput" }
+      responses:
+        "200":
+          description: The credit summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnvelopeCreditQuote" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /v1/credit-rules/{uuid}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceUUID"
+    get:
+      tags: [CreditRules]
+      operationId: getCreditRule
+      summary: Read a credit rule
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnvelopeCreditRule" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [CreditRules]
+      operationId: updateCreditRule
+      summary: Replace the part values of a credit rule
+      description: Needs credit_rules.manage. Every part of the product's category needs a value.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreditRuleUpdateInput" }
+      responses:
+        "200":
+          description: The rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnvelopeCreditRule" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [CreditRules]
+      operationId: deleteCreditRule
+      summary: Delete a credit rule
+      description: >-
+        Needs credit_rules.manage. A default rule cannot be deleted (409
+        CREDIT_RULE_DEFAULT); a car_brand, body_type or car_model rule can.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /v1/car-body-types:
+    get:
+      tags: [CreditRules]
+      operationId: listCarBodyTypes
+      summary: Body types of the vehicle catalog
+      description: The distinct body types of the active car models (view car_body_types), sorted.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Body types
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  data:
+                    type: array
+                    items: { type: string }
+                  meta: { $ref: "#/components/schemas/ResponseMeta" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/credit-settings:
+    get:
+      tags: [CreditRules]
+      operationId: getCreditSettings
+      summary: Read the brand credit tolerance
+      description: Zero values when never set. Needs credit_rules.manage or services.write.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: The tolerance
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnvelopeCreditSettings" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [CreditRules]
+      operationId: updateCreditSettings
+      summary: Set the brand credit tolerance
+      description: Needs credit_rules.manage. tolerance_pct 0..100, extra_credits 0..1000 (2 decimals).
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreditSettingsInput" }
+      responses:
+        "200":
+          description: The tolerance
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnvelopeCreditSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /v1/products/usage-credits/bulk:
+    post:
+      tags: [CreditRules]
+      operationId: bulkUpdateProductUsageCredits
+      summary: Set the default usage credits of many products
+      description: >-
+        Needs credit_rules.manage. Sets products.usage_credits of the given
+        products (or of every product of the brand with `all`) in one
+        statement; the client asks for confirmation first.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductUsageCreditsBulkInput" }
+      responses:
+        "200":
+          description: Products updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EnvelopeProductUsageCreditsBulkResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /v1/platform/part-consumption-expectations:
     get:
       tags: [Efficiency]
@@ -39050,6 +39298,8 @@ components:
             - FORBIDDEN
             - NOT_FOUND
             - CONFLICT
+            - UNIT_CREDITS_INSUFFICIENT
+            - CREDIT_RULE_DEFAULT
             - PASSWORD_RESET_FAILED
             - INTERNAL_ERROR
         message:
@@ -44769,8 +45019,8 @@ components:
             refused in their orders (PRODUCT_NOT_ORDERABLE). The center may
             still add it to an order it opens for a dealer.
         usage_credits:
-          type: integer
-          minimum: 1
+          type: number
+          exclusiveMinimum: 0
           maximum: 1000
           description: >-
             TEC-1221 (kredili kod): how many services one serial piece unit
@@ -44824,8 +45074,8 @@ components:
         active: { type: boolean }
         dealer_orderable: { type: boolean }
         usage_credits:
-          type: integer
-          minimum: 1
+          type: number
+          exclusiveMinimum: 0
           maximum: 1000
           description: TEC-1221 usage credits of a barcode (default 5); super admin or product edit permission.
 
@@ -45340,8 +45590,8 @@ components:
       required: [unit_uuid, credits_total, credits_remaining, used_count, services, movements]
       properties:
         unit_uuid: { type: string, format: uuid }
-        credits_total: { type: integer }
-        credits_remaining: { type: integer }
+        credits_total: { type: number }
+        credits_remaining: { type: number }
         used_count: { type: integer, description: Services the unit is used in (not refunded) }
         services:
           type: array
@@ -45354,7 +45604,7 @@ components:
               service_no: { type: string }
               status: { type: string }
               finished_product: { type: boolean }
-              credits_taken: { type: integer, description: Credits the item holds (0 once given back) }
+              credits_taken: { type: number, description: Credits the item holds (0 once given back) }
               created_at: { type: string, format: date-time }
               completed_at: { type: [string, "null"], format: date-time }
         movements:
@@ -45367,8 +45617,8 @@ components:
               type:
                 type: string
                 enum: [opening, migration, service_use, service_finish, service_refund, increase]
-              total_delta: { type: integer }
-              remaining_delta: { type: integer }
+              total_delta: { type: number }
+              remaining_delta: { type: number }
               reason: { type: [string, "null"] }
               service_uuid: { type: [string, "null"], format: uuid }
               service_no: { type: [string, "null"] }
@@ -45379,7 +45629,7 @@ components:
       type: object
       required: [amount, reason]
       properties:
-        amount: { type: integer, minimum: 1, maximum: 1000 }
+        amount: { type: number, exclusiveMinimum: 0, maximum: 1000 }
         reason: { type: string, minLength: 1, maxLength: 1000 }
 
     EnvelopeStockUnitCredits:
@@ -45826,9 +46076,9 @@ components:
                 source: { type: string, enum: [list, override, distributor] }
             - type: "null"
         credits_total:
-          type: [integer, "null"]
+          type: [number, "null"]
           description: TEC-1221 usage credits of a serial piece unit; null for a roll or a fixed barcode.
-        credits_remaining: { type: [integer, "null"] }
+        credits_remaining: { type: [number, "null"] }
         credits_used: { type: [integer, "null"], description: Services the unit is used in }
         updated_at: { type: string, format: date-time }
         holder:
@@ -51062,13 +51312,283 @@ components:
           oneOf:
             - $ref: "#/components/schemas/UnitCreditsSummary"
             - type: "null"
+        credits_required:
+          type: [number, "null"]
+          description: Kredi tanımları — credits the item needed (sum of its parts; null for a unit without credits or an older item).
+        credits_charged:
+          type: [number, "null"]
+          description: Credits the item took (the required ones, or within the tolerance all that was left).
+        credit_level:
+          type: [string, "null"]
+          enum: [ok, yellow, orange, null]
+          description: Tolerance level the item was saved at.
+
+    CreditRuleScope:
+      type: string
+      enum: [default, car_brand, body_type, car_model]
+      description: "Kredi tanımları scope: default = all models (one per product)."
+
+    CreditPartValue:
+      type: object
+      required: [part_key, credits]
+      properties:
+        part_key: { type: string, maxLength: 100 }
+        credits: { type: number, minimum: 0, maximum: 1000, description: "At most 2 decimals" }
+
+    CreditCarBrandRef:
+      type: object
+      required: [uuid, name, logo_url]
+      properties:
+        uuid: { type: string, format: uuid }
+        name: { type: string }
+        logo_url: { type: string, description: Stable public logo URL }
+
+    CreditRule:
+      type: object
+      required: [uuid, product, scope, car_brand, car_model, body_type, parts, total, updated_at]
+      properties:
+        uuid: { type: string, format: uuid }
+        product:
+          type: object
+          required: [uuid, name, sku, usage_credits]
+          properties:
+            uuid: { type: string, format: uuid }
+            name: { type: string }
+            sku: { type: string }
+            usage_credits: { type: number, description: The product's default usage credits }
+        scope: { $ref: "#/components/schemas/CreditRuleScope" }
+        car_brand:
+          description: Target of a car_brand rule; null otherwise.
+          oneOf:
+            - $ref: "#/components/schemas/CreditCarBrandRef"
+            - type: "null"
+        car_model:
+          description: Target of a car_model rule (with its brand); null otherwise.
+          oneOf:
+            - type: object
+              required: [uuid, name, car_brand]
+              properties:
+                uuid: { type: string, format: uuid }
+                name: { type: string }
+                car_brand:
+                  oneOf:
+                    - $ref: "#/components/schemas/CreditCarBrandRef"
+                    - type: "null"
+            - type: "null"
+        body_type: { type: [string, "null"], description: Target of a body_type rule }
+        parts:
+          type: array
+          items: { $ref: "#/components/schemas/CreditPartValue" }
+        total: { type: number, description: Sum of the part values }
+        updated_at: { type: string, format: date-time }
+
+    CreditRulePage:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CreditRule" }
+        total: { type: integer, format: int64 }
+        limit: { type: integer }
+        offset: { type: integer }
+
+    EnvelopeCreditRulePage:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: "#/components/schemas/CreditRulePage" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+
+    EnvelopeCreditRule:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: "#/components/schemas/CreditRule" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+
+    CreditRuleUpsertInput:
+      type: object
+      required: [product_uuids, scope, parts]
+      properties:
+        product_uuids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { type: string, format: uuid }
+        scope: { $ref: "#/components/schemas/CreditRuleScope" }
+        targets:
+          type: object
+          description: Empty for default; otherwise only the list of the scope.
+          properties:
+            car_brand_uuids:
+              type: array
+              items: { type: string, format: uuid }
+            car_model_uuids:
+              type: array
+              items: { type: string, format: uuid }
+            body_types:
+              type: array
+              items: { type: string }
+        parts:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/CreditPartValue" }
+
+    CreditRuleUpdateInput:
+      type: object
+      required: [parts]
+      properties:
+        parts:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/CreditPartValue" }
+
+    CreditRuleUpsertResult:
+      type: object
+      required: [items, created, updated]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CreditRule" }
+        created: { type: integer }
+        updated: { type: integer }
+
+    EnvelopeCreditRuleUpsertResult:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: "#/components/schemas/CreditRuleUpsertResult" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+
+    CreditLevel:
+      type: string
+      enum: [ok, yellow, orange, red]
+      description: >-
+        Tolerance level: ok (enough credits), yellow (within tolerance_pct
+        of the remaining), orange (within tolerance_pct + extra_credits),
+        red (refused, 409 UNIT_CREDITS_INSUFFICIENT).
+
+    CreditQuoteInput:
+      type: object
+      description: Give unit_uuid or barcode; the vehicle by car_model_uuid, service_uuid or car_brand_uuid.
+      properties:
+        unit_uuid: { type: string, format: uuid }
+        barcode: { type: string }
+        car_model_uuid: { type: string, format: uuid }
+        car_brand_uuid: { type: string, format: uuid }
+        service_uuid: { type: string, format: uuid }
+        parts:
+          type: array
+          items: { type: string }
+
+    CreditQuote:
+      type: object
+      required: [credit_unit, required, remaining, charged, level, legacy, parts]
+      properties:
+        credit_unit:
+          type: boolean
+          description: false for a unit without credits (roll, fixed barcode); then required/remaining/charged are 0 and level ok.
+        required: { type: number, description: Credits the parts need (N) }
+        remaining: { type: number, description: The unit's remaining credits (R) }
+        charged: { type: number, description: What the item would take (N, or R within the tolerance, 0 when red) }
+        level: { $ref: "#/components/schemas/CreditLevel" }
+        legacy: { type: boolean, description: No rule applied; the legacy 1 credit per service }
+        parts:
+          type: array
+          items:
+            type: object
+            required: [part_key, credits, source]
+            properties:
+              part_key: { type: string }
+              credits: { type: number }
+              source:
+                type: string
+                enum: [car_model, body_type, car_brand, default, legacy]
+
+    EnvelopeCreditQuote:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: "#/components/schemas/CreditQuote" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+
+    CreditSettings:
+      type: object
+      required: [tolerance_pct, extra_credits, updated_at]
+      properties:
+        tolerance_pct: { type: number, minimum: 0, maximum: 100, description: Percent of the remaining credits }
+        extra_credits: { type: number, minimum: 0, maximum: 1000, description: Absolute extra credits }
+        updated_at: { type: [string, "null"], format: date-time }
+
+    CreditSettingsInput:
+      type: object
+      required: [tolerance_pct, extra_credits]
+      properties:
+        tolerance_pct: { type: number, minimum: 0, maximum: 100 }
+        extra_credits: { type: number, minimum: 0, maximum: 1000 }
+
+    EnvelopeCreditSettings:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: "#/components/schemas/CreditSettings" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+
+    ProductUsageCreditsBulkInput:
+      type: object
+      required: [credits]
+      properties:
+        product_uuids:
+          type: array
+          maxItems: 500
+          items: { type: string, format: uuid }
+        all: { type: boolean, description: Every product of the brand (product_uuids ignored) }
+        credits: { type: number, exclusiveMinimum: 0, maximum: 1000 }
+
+    EnvelopeProductUsageCreditsBulkResult:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data:
+          type: object
+          required: [updated]
+          properties:
+            updated: { type: integer, format: int64 }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+
+    UnitCreditsInsufficientError:
+      description: >-
+        409 UNIT_CREDITS_INSUFFICIENT: the unit has fewer credits than the
+        service item needs, beyond the brand tolerance. error.details carry
+        fields required, remaining and level (message = the value); data
+        carries them as numbers.
+      type: object
+      required: [success, error, meta]
+      properties:
+        success: { type: boolean, enum: [false] }
+        error: { $ref: "#/components/schemas/ErrorBody" }
+        data:
+          type: object
+          required: [required, remaining, level]
+          properties:
+            required: { type: number }
+            remaining: { type: number }
+            level: { $ref: "#/components/schemas/CreditLevel" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
 
     UnitCreditsSummary:
       type: object
       required: [credits_total, credits_remaining]
       properties:
-        credits_total: { type: integer }
-        credits_remaining: { type: integer }
+        credits_total: { type: number }
+        credits_remaining: { type: number }
 
     ServiceItemCorrection:
       type: object
@@ -51571,8 +52091,9 @@ components:
           type: boolean
           description: >-
             TEC-1221 "ürünü bitirdim": the item takes every remaining credit
-            of the unit (serial piece units only). A unit without credits
-            answers 409 UNIT_CREDITS_EXHAUSTED.
+            of the unit (serial piece units only). A unit without enough
+            credits (beyond the tolerance) answers 409
+            UNIT_CREDITS_INSUFFICIENT.
 
     ServiceTransitionInput:
       type: object
@@ -52516,7 +53037,7 @@ components:
         shipped: { type: boolean, description: The order_out movement is written }
         assigned_at: { type: string, format: date-time }
         credits:
-          type: [integer, "null"]
+          type: [number, "null"]
           description: >-
             TEC-1241: the credits of a piece when the line's credits are
             split across pieces (K11); null = the line's line_credits.
@@ -52541,7 +53062,7 @@ components:
         partial: { type: boolean, description: "TEC-1241: confirms a piece shorter than the rest of the line (K11)" }
         note: { type: string, maxLength: 500, description: "TEC-1241: required with partial" }
         credits:
-          type: integer
+          type: number
           minimum: 0
           maximum: 1000
           description: "TEC-1241: the piece's share of the line credits (default: the meter share rounded)"
@@ -52558,7 +53079,7 @@ components:
             meters (roll_meter products, or a piece product sold by the
             meter). An order holds one line per product and measure (K10).
         line_credits:
-          type: [integer, "null"]
+          type: [number, "null"]
           description: >-
             TEC-1238 (K3/K12): usage credits each cut piece of a meter line
             of a piece product carries (shared with its plotter mark); null
@@ -52628,7 +53149,7 @@ components:
           description: TEC-1064 — a gift line (e.g. the plexi set) charged 0
         plotter_cut: { type: boolean, description: '"Sent plotter cut" (TEC-1058, information only)' }
         plotter_credits:
-          type: [integer, "null"]
+          type: [number, "null"]
           description: >-
             TEC-1221: usage credits of the barcodes shipped on this plotter
             cut line (overrides the product default); null = the product
@@ -53081,7 +53602,7 @@ components:
           type: boolean
           description: TEC-1058 — the new mark of a plotter_marked step
         plotter_credits:
-          type: integer
+          type: number
           description: TEC-1221 — the line's usage credits set with a plotter_marked step
         related_order_no:
           type: string
@@ -53182,8 +53703,8 @@ components:
         min_cut_meters: { type: [string, "null"] }
         missing_meters: { type: string, description: What the line still needs }
         partial: { type: boolean, description: The piece is shorter than missing_meters (needs partial and a note) }
-        credits: { type: integer, description: Credits the piece carries }
-        line_credits: { type: integer }
+        credits: { type: number, description: Credits the piece carries }
+        line_credits: { type: number }
         plotter_cut: { type: boolean }
         location_code: { type: [string, "null"] }
 
@@ -53454,8 +53975,8 @@ components:
             matched by product and measure; one product may have a box and a
             meter line (K10).
         line_credits:
-          type: integer
-          minimum: 1
+          type: number
+          exclusiveMinimum: 0
           maximum: 1000
           description: >-
             TEC-1238 (K3): usage credits of each cut piece of a meter line of
@@ -53471,7 +53992,7 @@ components:
             without it is off; on a kept line of a seller edit, absent keeps
             the mark.
         plotter_credits:
-          type: integer
+          type: number
           minimum: 0
           maximum: 1000
           description: >-
@@ -53484,7 +54005,7 @@ components:
       properties:
         plotter_cut: { type: boolean }
         plotter_credits:
-          type: integer
+          type: number
           minimum: 0
           maximum: 1000
           description: >-
