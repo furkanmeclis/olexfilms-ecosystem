@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { cancelRequestTone, canRequestCancel, decisionBody, subscriptionTone, validReason } from './lib.ts';
+import { cancelRequestTone, canRequestCancel, decisionBody, subscriptionTone, termProgress, validReason } from './lib.ts';
 
 describe('service subscriptions', () => {
   it('only the subscriber requests the cancellation of an active subscription', () => {
@@ -28,5 +28,14 @@ describe('service subscriptions', () => {
     assert.equal(subscriptionTone('expired'), 'neutral');
     assert.equal(cancelRequestTone('pending'), 'progress');
     assert.equal(cancelRequestTone('rejected'), 'problem');
+  });
+
+  it('term progress is the elapsed share, clamped to 0–100', () => {
+    const now = new Date('2026-07-01').getTime();
+    const mid = termProgress('2026-01-01', '2026-12-31', now);
+    assert.ok(mid > 45 && mid < 55);
+    assert.equal(termProgress('2027-01-01', '2027-12-31', now), 0);
+    assert.equal(termProgress('2025-01-01', '2025-12-31', now), 100);
+    assert.equal(termProgress('2026-03-01', '2026-03-01', now), 100);
   });
 });

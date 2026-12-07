@@ -8,15 +8,26 @@ import { DEFAULT_PERIOD, type PeriodState, type Preset, PRESETS, toQuery } from 
 import { previousRange } from '@/features/analytics-kit/envelope';
 import { EmptyState } from '@/ui/empty-state';
 import { Icon } from '@/ui/icon';
-import { List, ListRow } from '@/ui/list';
+import type { IconName } from '@/ui/icons';
+import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import { Screen } from '@/ui/screen';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
 
+import { FinChip, FinChips, ToneTile } from '@/features/accounting/finance-ui';
+
 import { supportOf, useReport, useReportCatalog } from './api';
 import { canShareExport, type ExportFormat, shareReportExport } from './export';
 import { ReportView } from './report-view';
+
+const KIND_LOOK: Record<string, { icon: IconName; tone: StatusTone }> = {
+  summary: { icon: 'spaces', tone: 'done' },
+  timeseries: { icon: 'chart', tone: 'info' },
+  distribution: { icon: 'target', tone: 'ready' },
+  ranking: { icon: 'sort', tone: 'progress' },
+  table: { icon: 'report', tone: 'neutral' },
+};
 
 /** Reports the caller may open; each opens the generic report screen. */
 export function ReportsScreen() {
@@ -36,18 +47,30 @@ export function ReportsScreen() {
         ) : !items.length ? (
           <EmptyState icon="chart" title={t('reports.empty')} body={t('reports.empty_body')} />
         ) : (
-          <List>
-            {items.map((r, i) => (
-              <ListRow
-                key={r.key}
-                icon="chart"
-                title={r.title}
-                subtitle={t(`reports.kind.${r.kind}`)}
-                onPress={() => router.push(href(encodeURIComponent(r.key)))}
-                last={i === items.length - 1}
-              />
-            ))}
-          </List>
+          <View className="flex-row flex-wrap gap-2.5">
+            {items.map((r) => {
+              const look = KIND_LOOK[r.kind] ?? KIND_LOOK.table!;
+              return (
+                <Pressable
+                  key={r.key}
+                  accessibilityRole="button"
+                  onPress={() => router.push(href(encodeURIComponent(r.key)))}
+                  className="min-w-[45%] flex-1 basis-[45%] gap-3 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
+                  style={{ borderCurve: 'continuous' }}>
+                  <View className="flex-row items-start justify-between">
+                    <ToneTile icon={look.icon} tone={look.tone} />
+                    <Icon name="forward" tone="muted-foreground" size={16} />
+                  </View>
+                  <View className="gap-1.5">
+                    <Text variant="callout" className="font-semibold" numberOfLines={2}>
+                      {r.title}
+                    </Text>
+                    <StatusPill label={t(`reports.kind.${r.kind}`)} tone={look.tone} />
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
         )}
       </Screen>
     </>
@@ -137,15 +160,18 @@ export function ReportScreen() {
           ) : report.data ? (
             <>
               {report.data.range_from && report.data.range_to ? (
-                <Text variant="footnote" tone="muted">
-                  {f.date(report.data.range_from)} – {f.date(report.data.range_to)}
-                  {prev ? ` · ${t('compared_with', { range: `${f.date(prev.from)} – ${f.date(prev.to)}` })}` : ''}
-                </Text>
+                <FinChips>
+                  <FinChip icon="calendar" label={`${f.date(report.data.range_from)} – ${f.date(report.data.range_to)}`} />
+                  {prev ? <FinChip label={t('compared_with', { range: `${f.date(prev.from)} – ${f.date(prev.to)}` })} /> : null}
+                </FinChips>
               ) : null}
               <ReportView report={report.data} />
-              <Text variant="footnote" tone="muted" className="text-center">
-                {t('admin:reports.generated', { at: f.dateTime(report.data.generated_at) })}
-              </Text>
+              <View className="flex-row items-center justify-center gap-1.5">
+                <Icon name="clock" tone="muted-foreground" size={14} />
+                <Text variant="footnote" tone="muted" className="text-center">
+                  {t('admin:reports.generated', { at: f.dateTime(report.data.generated_at) })}
+                </Text>
+              </View>
             </>
           ) : null}
         </View>

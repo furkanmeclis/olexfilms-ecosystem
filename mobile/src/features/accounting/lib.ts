@@ -1,4 +1,5 @@
 import type { components } from '@/core/api/schema';
+import type { IconName } from '@/ui/icons';
 import { intlLocale } from '../../core/digits.ts';
 
 type S = components['schemas'];
@@ -159,6 +160,22 @@ export function einvoiceTone(status: EinvoiceStatus): Tone {
   if (status === 'failed') return 'problem';
   if (status === 'voided') return 'progress';
   return 'neutral';
+}
+
+/** Icon of an e-invoice status tile. */
+export function einvoiceIcon(status: EinvoiceStatus): IconName {
+  if (status === 'archived') return 'success';
+  if (status === 'failed') return 'alert';
+  if (status === 'voided') return 'error';
+  return 'edit';
+}
+
+/** Icon of a dispute status tile. */
+export function disputeIcon(status: DisputeStatus): IconName {
+  if (status === 'open') return 'alert';
+  if (status === 'resolved_reversal') return 'undo';
+  if (status === 'resolved_revision') return 'edit';
+  return 'error';
 }
 
 export function validationTone(status: EinvoiceValidation): Tone {

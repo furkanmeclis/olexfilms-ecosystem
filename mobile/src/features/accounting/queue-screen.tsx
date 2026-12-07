@@ -11,12 +11,15 @@ import { formatDateTime, formatNumber, PAGE_SIZE, usePagedList } from '@/feature
 import { Chips, ListBody, ListFooter } from '@/features/services/ui';
 import { Button } from '@/ui/button';
 import { Input } from '@/ui/input';
-import { KpiCard, KpiGrid } from '@/ui/kpi';
-import { StatusPill } from '@/ui/status-pill';
+import { cn } from '@/ui/cn';
+import { Icon } from '@/ui/icon';
+import { RecordCard } from '@/ui/record-card';
+import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
 
+import { FinAmount, FinChip, FinChips, FinNote, ToneTile } from './finance-ui';
 import { accountingKey, useAccountingAccess, useAccountingLinks } from './hooks';
 import { formatMoney } from './lib';
 import {
@@ -37,6 +40,7 @@ import {
 } from './queue';
 
 const TAB_ICONS = { orders: 'accounting', transit: 'truck', returns: 'undo' } as const;
+const TAB_TONES: Record<QueueTab, StatusTone> = { orders: 'done', transit: 'ready', returns: 'progress' };
 
 /**
  * TEC-1071: accounting queue on mobile (web TEC-1070, legacy olexfilms-warehouse
@@ -57,30 +61,35 @@ export function AccountingQueueScreen() {
 
   const header = (
     <View className="gap-3 pb-1 pt-2">
-      <Text variant="footnote" tone="muted">
+      <Text variant="footnote" tone="muted" className="px-1">
         {t('queue.description')}
       </Text>
-      <KpiGrid>
+      <View accessibilityRole="tablist" className="flex-row gap-2">
         {QUEUE_TABS.map((id) => {
           const n = queueCount(summary.data, id);
+          const on = tab === id;
           return (
-            <KpiCard
+            <Pressable
               key={id}
-              icon={TAB_ICONS[id]}
-              label={t(`queue.tabs.${id}`)}
-              value={n === undefined ? '—' : formatNumber(n, i18n.language)}
-              loading={summary.isPending}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
               onPress={() => setTab(id)}
-            />
+              className={cn(
+                'min-w-0 flex-1 items-start gap-2.5 rounded-2xl border p-3 active:opacity-80',
+                on ? 'border-primary bg-accent' : 'border-border bg-card',
+              )}>
+              <ToneTile icon={TAB_ICONS[id]} tone={TAB_TONES[id]} size="sm" />
+              <Text className="text-[24px] leading-[26px] font-bold tabular-nums" numberOfLines={1}>
+                {summary.isPending || n === undefined ? '—' : formatNumber(n, i18n.language)}
+              </Text>
+              <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
+                {t(`queue.tabs.${id}`)}
+              </Text>
+            </Pressable>
           );
         })}
-      </KpiGrid>
-      <Chips<QueueTab> value={tab} onChange={setTab} options={QUEUE_TABS.map((id) => ({ value: id, label: t(`queue.tabs.${id}`) }))} />
-      {tab === 'transit' ? (
-        <Text variant="footnote" tone="muted">
-          {t('queue.transit_hint')}
-        </Text>
-      ) : null}
+      </View>
+      {tab === 'transit' ? <FinNote tone="neutral" text={t('queue.transit_hint')} /> : null}
     </View>
   );
 
@@ -116,7 +125,7 @@ function QueueOrders({ tab, header, onChanged }: { tab: 'orders' | 'transit'; he
         keyExtractor={(o) => o.uuid}
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-2 px-4 pb-10"
+        contentContainerClassName="gap-2.5 px-4 pb-10"
         ListHeaderComponent={header}
         ListEmptyComponent={
           <ListBody
@@ -130,40 +139,33 @@ function QueueOrders({ tab, header, onChanged }: { tab: 'orders' | 'transit'; he
         renderItem={({ item: o }) => {
           const at = tab === 'orders' ? o.received_at : (o.shipped_at ?? o.created_at);
           return (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(links.order(o.uuid))}
-              className="gap-1.5 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text variant="headline" numberOfLines={1} className="flex-1 font-mono">
-                  {o.order_no}
-                </Text>
-                {o.total != null ? (
-                  <Text variant="callout" className="font-semibold tabular-nums">
-                    {formatMoney(o.total, o.currency, i18n.language)}
+            <RecordCard onPress={() => router.push(links.order(o.uuid))}>
+              <View className="flex-row items-center gap-3">
+                <View className="size-11 items-center justify-center rounded-[14px] bg-accent">
+                  <Icon name="package" tone="primary" size={22} />
+                </View>
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text variant="headline" numberOfLines={1}>
+                    {o.buyer.name}
                   </Text>
-                ) : null}
+                  <Text variant="footnote" tone="muted" className="font-mono tabular-nums" numberOfLines={1}>
+                    {o.order_no}
+                  </Text>
+                </View>
+                {o.total != null ? <FinAmount value={formatMoney(o.total, o.currency, i18n.language)} className="text-primary" /> : null}
               </View>
-              <Text variant="callout" numberOfLines={1}>
-                {o.buyer.name}
-              </Text>
-              <View className="flex-row flex-wrap items-center gap-2">
+              <FinChips>
                 <StatusPill label={o.status_label} tone={orderTone(o.status)} />
                 <StatusPill label={t(`queue.invoice_status.${o.invoice_status}`)} tone={invoiceStatusTone(o.invoice_status)} />
-              </View>
-              <Text variant="footnote" tone="muted" numberOfLines={1}>
-                {`${t(tab === 'orders' ? 'queue.received_at' : 'queue.shipped_at')}: ${at ? formatDateTime(at, i18n.language) : '—'}`}
-              </Text>
-              {canInvoice ? (
-                <Button
-                  title={t('queue.mark_invoiced')}
-                  icon="check"
-                  variant="outline"
-                  className="mt-1"
-                  onPress={() => setInvoicing({ uuid: o.uuid, no: o.order_no })}
+                <FinChip
+                  icon="calendar"
+                  label={`${t(tab === 'orders' ? 'queue.received_at' : 'queue.shipped_at')}: ${at ? formatDateTime(at, i18n.language) : '—'}`}
                 />
+              </FinChips>
+              {canInvoice ? (
+                <Button title={t('queue.mark_invoiced')} icon="check" onPress={() => setInvoicing({ uuid: o.uuid, no: o.order_no })} />
               ) : null}
-            </Pressable>
+            </RecordCard>
           );
         }}
         onEndReachedThreshold={0.5}
@@ -234,7 +236,7 @@ function QueueReturns({ header, onChanged }: { header: React.ReactElement; onCha
         keyExtractor={(r) => r.uuid}
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-2 px-4 pb-10"
+        contentContainerClassName="gap-2.5 px-4 pb-10"
         ListHeaderComponent={
           <View className="gap-3 pb-1">
             {header}
@@ -258,35 +260,38 @@ function QueueReturns({ header, onChanged }: { header: React.ReactElement; onCha
           />
         }
         renderItem={({ item: r }) => (
-          <View className="gap-1.5 rounded-lg border border-border bg-card px-4 py-3">
-            <View className="flex-row items-center justify-between gap-3">
-              <Text variant="headline" numberOfLines={1} className="flex-1 font-mono">
-                {r.transfer_no}
-              </Text>
+          <RecordCard>
+            <View className="flex-row items-center gap-3">
+              <ToneTile icon="undo" tone={r.processed_at ? 'done' : 'progress'} />
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text variant="headline" numberOfLines={1}>
+                  {r.sender.name}
+                </Text>
+                <Text variant="footnote" tone="muted" className="font-mono tabular-nums" numberOfLines={1}>
+                  {r.transfer_no}
+                </Text>
+              </View>
+              {r.total ? <FinAmount value={formatMoney(r.total, r.currency, i18n.language)} /> : null}
+            </View>
+            <FinChips>
               {r.processed_at ? (
                 <StatusPill label={t('queue.processed')} tone="done" />
               ) : (
                 <StatusPill label={t('queue.waiting')} tone="progress" />
               )}
-            </View>
-            <Text variant="callout" numberOfLines={1}>
-              {r.sender.name}
-            </Text>
-            <Text variant="footnote" tone="muted" numberOfLines={2}>
-              {[
-                t('queue.item_count', { count: r.item_count }),
-                r.total ? formatMoney(r.total, r.currency, i18n.language) : null,
-                r.received_at ? `${t('queue.received_at')}: ${formatDateTime(r.received_at, i18n.language)}` : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </Text>
+              <FinChip icon="package" label={t('queue.item_count', { count: r.item_count })} />
+              {r.received_at ? (
+                <FinChip icon="calendar" label={`${t('queue.received_at')}: ${formatDateTime(r.received_at, i18n.language)}`} />
+              ) : null}
+            </FinChips>
             {r.processed_at ? (
-              <Text variant="footnote" tone="muted" numberOfLines={3}>
-                {[`${t('queue.processed')}: ${formatDateTime(r.processed_at, i18n.language)}`, r.processed_by, r.note]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
+              <View className="rounded-xl bg-muted px-3 py-2.5">
+                <Text variant="footnote" tone="muted" numberOfLines={3}>
+                  {[`${t('queue.processed')}: ${formatDateTime(r.processed_at, i18n.language)}`, r.processed_by, r.note]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              </View>
             ) : null}
             {access.canWrite ? (
               r.processed_at ? (
@@ -298,10 +303,10 @@ function QueueReturns({ header, onChanged }: { header: React.ReactElement; onCha
                   onPress={() => confirmUnmark(r)}
                 />
               ) : (
-                <Button title={t('queue.mark_processed')} icon="check" variant="outline" className="mt-1" onPress={() => setMarking(r)} />
+                <Button title={t('queue.mark_processed')} icon="check" onPress={() => setMarking(r)} />
               )
             ) : null}
-          </View>
+          </RecordCard>
         )}
         onEndReachedThreshold={0.5}
         onEndReached={() => {

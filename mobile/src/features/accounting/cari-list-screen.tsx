@@ -1,15 +1,17 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { formatDate, PAGE_SIZE, useDebounced, usePagedList } from '@/features/services/lib';
 import { Chips, ListBody, ListFooter, SearchField } from '@/features/services/ui';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
+import { FinAmount, FinChip, FinChips, FinHead, toneText } from './finance-ui';
 import { accountingKey, useAccountingAccess, useAccountingLinks } from './hooks';
 import { balanceKind, balanceTone, counterpartyKind, formatMoney } from './lib';
 
@@ -57,7 +59,7 @@ export function CariListScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-2 px-4 pb-10"
+        contentContainerClassName="gap-2.5 px-4 pb-10"
         ListHeaderComponent={
           <View className="gap-3 pb-1 pt-2">
             <SearchField value={q} onChange={setQ} placeholder={t('cari.search')} />
@@ -70,7 +72,7 @@ export function CariListScreen() {
               ]}
             />
             {list.total !== undefined && list.items.length > 0 ? (
-              <Text variant="footnote" tone="muted">
+              <Text variant="footnote" tone="muted" className="px-1">
                 {t('count_results', { count: list.total })}
               </Text>
             ) : null}
@@ -91,30 +93,28 @@ export function CariListScreen() {
         }
         renderItem={({ item: c }) => {
           const side = balanceKind(c.balance);
+          const tone = balanceTone(side);
           return (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(links.cari(c.uuid))}
-              className="gap-1 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text variant="headline" numberOfLines={1} className="flex-1">
-                  {c.counterparty.name}
-                </Text>
-                <StatusPill label={t(`balance.${side}`)} tone={balanceTone(side)} />
-              </View>
-              <Text variant="callout" className="font-semibold tabular-nums">
-                {formatMoney(Math.abs(Number(c.balance)), c.currency, i18n.language)}
-              </Text>
-              <Text variant="footnote" tone="muted" numberOfLines={1}>
-                {[
-                  t(`counterparty.${counterpartyKind(c)}`),
-                  t('entry_count', { count: c.entry_count }),
-                  c.last_entry_at ? formatDate(c.last_entry_at, i18n.language) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </Text>
-            </Pressable>
+            <RecordCard onPress={() => router.push(links.cari(c.uuid))}>
+              <FinHead
+                icon="accounting"
+                tone={tone}
+                title={c.counterparty.name}
+                pill={<StatusPill label={t(`balance.${side}`)} tone={tone} />}
+                trailing={
+                  <FinAmount
+                    label={t('fields.balance')}
+                    value={formatMoney(Math.abs(Number(c.balance)), c.currency, i18n.language)}
+                    className={toneText(tone)}
+                  />
+                }
+              />
+              <FinChips>
+                <FinChip icon={c.counterparty.type === 'user' ? 'customer' : 'building'} label={t(`counterparty.${counterpartyKind(c)}`)} />
+                <FinChip icon="report" label={t('entry_count', { count: c.entry_count })} />
+                {c.last_entry_at ? <FinChip icon="calendar" label={formatDate(c.last_entry_at, i18n.language)} /> : null}
+              </FinChips>
+            </RecordCard>
           );
         }}
         onEndReachedThreshold={0.5}

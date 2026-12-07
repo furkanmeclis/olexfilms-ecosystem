@@ -1,17 +1,19 @@
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { formatDate, PAGE_SIZE, useDebounced, usePagedList } from '@/features/services/lib';
 import { Chips, ListBody, ListFooter, SearchField } from '@/features/services/ui';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { useAccountingLinks } from './hooks';
-import { EINVOICE_STATUSES, type EinvoiceStatus, einvoiceTone, formatMoney } from './lib';
+import { FinAmount, FinChip, FinChips, FinHead } from './finance-ui';
+import { EINVOICE_STATUSES, einvoiceIcon, type EinvoiceStatus, einvoiceTone, formatMoney } from './lib';
 
 type Filter = 'all' | EinvoiceStatus;
 
@@ -53,7 +55,7 @@ export function EinvoicesListScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-2 px-4 pb-10"
+        contentContainerClassName="gap-2.5 px-4 pb-10"
         ListHeaderComponent={
           <View className="gap-3 pb-1 pt-2">
             <SearchField value={q} onChange={setQ} placeholder={t('einvoice.search')} />
@@ -66,7 +68,7 @@ export function EinvoicesListScreen() {
               ]}
             />
             {list.total !== undefined && list.items.length > 0 ? (
-              <Text variant="footnote" tone="muted">
+              <Text variant="footnote" tone="muted" className="px-1">
                 {t('count_results', { count: list.total })}
               </Text>
             ) : null}
@@ -86,28 +88,22 @@ export function EinvoicesListScreen() {
           />
         }
         renderItem={({ item: inv }) => (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(links.einvoice(inv.uuid))}
-            className="gap-1 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-            <View className="flex-row items-center justify-between gap-3">
-              <Text variant="headline" numberOfLines={1} className="flex-1 font-mono">
-                {inv.number ?? t('einvoice.draft_number')}
-              </Text>
-              <StatusPill label={t(`einvoice.status.${inv.status}`)} tone={einvoiceTone(inv.status)} />
-            </View>
-            <View className="flex-row items-center justify-between gap-3">
-              <Text variant="callout" numberOfLines={1} className="flex-1">
-                {inv.buyer_organization?.name ?? inv.buyer.name}
-              </Text>
-              <Text variant="callout" className="font-semibold tabular-nums">
-                {formatMoney(inv.payable, inv.currency, i18n.language)}
-              </Text>
-            </View>
-            <Text variant="footnote" tone="muted" numberOfLines={1}>
-              {[t(`einvoice.profile.${inv.profile}`), formatDate(inv.issue_date, i18n.language)].join(' · ')}
-            </Text>
-          </Pressable>
+          <RecordCard onPress={() => router.push(links.einvoice(inv.uuid))}>
+            <FinHead
+              icon={einvoiceIcon(inv.status)}
+              tone={einvoiceTone(inv.status)}
+              title={inv.buyer_organization?.name ?? inv.buyer.name}
+              pill={<StatusPill label={t(`einvoice.status.${inv.status}`)} tone={einvoiceTone(inv.status)} />}
+              trailing={
+                <FinAmount label={t('einvoice.payable')} value={formatMoney(inv.payable, inv.currency, i18n.language)} className="text-primary" />
+              }
+            />
+            <FinChips>
+              <FinChip icon="code" mono={!!inv.number} label={inv.number ?? t('einvoice.draft_number')} />
+              <FinChip icon="report" label={t(`einvoice.profile.${inv.profile}`)} />
+              <FinChip icon="calendar" label={formatDate(inv.issue_date, i18n.language)} />
+            </FinChips>
+          </RecordCard>
         )}
         onEndReachedThreshold={0.5}
         onEndReached={() => {
