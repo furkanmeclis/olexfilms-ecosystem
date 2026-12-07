@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useId, useState } from "react";
+import { useId, useState } from "react";
 
 import {
   Card,
@@ -14,14 +14,12 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  catalogService,
-  type CatalogProduct,
-} from "@/features/catalog/services/catalog.service";
+import type { CatalogProduct } from "@/features/catalog/services/catalog.service";
 import {
   MultiPicker,
   type PickedOption,
 } from "@/features/credit-rules/components/multi-picker";
+import { useProductOptions } from "@/features/credit-rules/components/part-grid";
 import { parseCredits } from "@/features/credit-rules/lib/credit-rules";
 import {
   creditRulesKeys,
@@ -48,16 +46,7 @@ export function BulkCreditsCard() {
   const credits = parseCredits(value);
   const valid = credits !== null && credits > 0 && (all || products.length > 0);
 
-  const loadProducts = useCallback(
-    async (q: string): Promise<PickedOption<CatalogProduct>[]> =>
-      (await catalogService.listProducts({ q, limit: 20 })).items.map((p) => ({
-        value: p.uuid,
-        label: p.name,
-        description: p.sku,
-        data: p,
-      })),
-    [],
-  );
+  const productOptions = useProductOptions();
 
   const bulk = useMutation({
     mutationFn: () =>
@@ -117,7 +106,8 @@ export function BulkCreditsCard() {
               label={t("credit_rules.form.products")}
               value={products}
               onChange={setProducts}
-              loadOptions={loadProducts}
+              options={productOptions.options}
+              disabled={productOptions.isLoading}
               testId="bulk-products"
             />
           </div>

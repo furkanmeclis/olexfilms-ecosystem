@@ -18,11 +18,13 @@ import { createColumn } from "@/components/tables";
 import { permissions } from "@/config/permissions";
 import { routes } from "@/config/routes";
 import { BulkCreditsCard } from "@/features/credit-rules/components/bulk-credits-card";
+import { CreditRuleFormDialog } from "@/features/credit-rules/components/credit-rule-form";
 import {
-  CreditRuleFormDialog,
+  ALL_CREDIT_PARTS,
   creditPartLabel,
   orderParts,
-} from "@/features/credit-rules/components/credit-rule-form";
+} from "@/features/credit-rules/components/part-grid";
+import { SystemDefaultCard } from "@/features/credit-rules/components/system-default-card";
 import { ToleranceCard } from "@/features/credit-rules/components/tolerance-card";
 import { partValues } from "@/features/credit-rules/lib/credit-rules";
 import {
@@ -30,7 +32,6 @@ import {
   creditRulesService,
   type CreditRule,
 } from "@/features/credit-rules/services/credit-rules.service";
-import { BODY_PARTS, WINDOW_PARTS } from "@/features/services/lib/car-parts";
 import { VehicleBrandLogo } from "@/features/vehicle-catalog/components/vehicle-brand-logo";
 import { apiErrorToast } from "@/lib/toast/api-error";
 import { appToast } from "@/lib/toast";
@@ -40,7 +41,6 @@ export const CREDIT_RULES_PAGE_SIZE = 50;
 export const DEFAULT_RULES_PERSIST_KEY = "credit-rules-default-v1";
 export const CUSTOM_RULES_PERSIST_KEY = "credit-rules-custom-v1";
 const CUSTOM_SCOPES = ["car_brand", "body_type", "car_model"] as const;
-const ALL_PARTS: readonly string[] = [...BODY_PARTS, ...WINDOW_PARTS];
 
 type Translate = ReturnType<typeof useLocale>["t"];
 type Format = ReturnType<typeof useLocale>["format"];
@@ -49,22 +49,42 @@ function credits(format: Format, value: number) {
   return format.number(value, { maximumFractionDigits: 2 });
 }
 
-function productColumn() {
+/** Product name, or "Tüm ürünler" for a system wide rule. */
+function productName(rule: CreditRule, t: Translate) {
+  return rule.product?.name ?? t("credit_rules.all_products");
+}
+
+function productColumn(t: Translate) {
   return createColumn<CreditRule>({
     id: "product",
-    accessorFn: (row) => row.product.name,
+    accessorFn: (row) => productName(row, t),
     labelKey: "credit_rules.columns.product",
     enableSorting: true,
     gridPrimary: true,
-    cell: ({ row }) => (
-      <div className="min-w-0">
-        <div className="truncate font-medium">{row.original.product.name}</div>
-        <div className="text-muted-foreground font-mono text-xs" dir="ltr">
-          {row.original.product.sku}
+    cell: ({ row }) => {
+      const product = row.original.product;
+      return product ? (
+        <div className="min-w-0">
+          <div className="truncate font-medium">{product.name}</div>
+          <div className="text-muted-foreground font-mono text-xs" dir="ltr">
+            {product.sku}
+          </div>
         </div>
-      </div>
-    ),
+      ) : (
+        <div className="truncate font-medium" data-system-rule>
+          {t("credit_rules.all_products")}
+        </div>
+      );
+    },
   });
+}
+
+/** System wide rules (product null) first, the server order kept. */
+function systemFirst(rules: readonly CreditRule[]): CreditRule[] {
+  return [
+    ...rules.filter((r) => r.product === null),
+    ...rules.filter((r) => r.product !== null),
+  ];
 }
 
 function totalColumn(format: Format) {
@@ -116,7 +136,7 @@ function actionsColumn(
 
 /** One column per part (parts the product's category lacks show "—"). */
 function partColumns(format: Format) {
-  return ALL_PARTS.map((part) =>
+  return ALL_CREDIT_PARTS.map((part) =>
     createColumn<CreditRule>({
       id: `part_${part}`,
       accessorFn: (row) =>
@@ -182,7 +202,7 @@ export function CreditRulesPage({ slug }: { slug?: string } = {}) {
   const defaultColumns = useMemo(
     () =>
       [
-        productColumn(),
+        productColumn(t),
         ...partColumns(format),
         totalColumn(format),
         createColumn<CreditRule>({
@@ -200,7 +220,7 @@ export function CreditRulesPage({ slug }: { slug?: string } = {}) {
   const customColumns = useMemo(
     () =>
       [
-        productColumn(),
+        productColumn(t),
         createColumn<CreditRule>({
           id: "target",
           accessorFn: (row) =>
@@ -288,6 +308,15 @@ export function CreditRulesPage({ slug }: { slug?: string } = {}) {
     queryFn: () => creditRulesService.list(customParams),
   });
 
+  const defaultRows = useMemo(
+    () => systemFirst(defaults.data?.items ?? []),
+    [defaults.data],
+  );
+  const customRows = useMemo(
+    () => systemFirst(custom.data?.items ?? []),
+    [custom.data],
+  );
+
   const invalidate = () =>
     void qc.invalidateQueries({ queryKey: creditRulesKeys.all });
 
@@ -331,6 +360,8 @@ export function CreditRulesPage({ slug }: { slug?: string } = {}) {
       }
     >
       <div className="space-y-8">
+        <SystemDefaultCard />
+
         <div className="grid gap-4 lg:grid-cols-2">
           <ToleranceCard />
           <BulkCreditsCard />
@@ -347,7 +378,7 @@ export function CreditRulesPage({ slug }: { slug?: string } = {}) {
           </div>
           <EntityTable
             columns={defaultColumns}
-            data={defaults.data?.items ?? []}
+            data={defaultRows}
             getRowId={(row) => row.uuid}
             rowCount={defaults.data?.total ?? 0}
             isLoading={defaults.isLoading}
@@ -375,7 +406,7 @@ export function CreditRulesPage({ slug }: { slug?: string } = {}) {
           </div>
           <EntityTable
             columns={customColumns}
-            data={custom.data?.items ?? []}
+            data={customRows}
             getRowId={(row) => row.uuid}
             rowCount={custom.data?.total ?? 0}
             isLoading={custom.isLoading}
@@ -410,7 +441,7 @@ export function CreditRulesPage({ slug }: { slug?: string } = {}) {
         open={Boolean(deleting)}
         entityLabel={
           deleting
-            ? `${deleting.product.name} · ${
+            ? `${productName(deleting, t)} · ${
                 deleting.car_brand?.name ??
                 deleting.car_model?.name ??
                 deleting.body_type ??

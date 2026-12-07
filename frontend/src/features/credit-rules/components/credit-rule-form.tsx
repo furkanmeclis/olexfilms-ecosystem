@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Scale } from "lucide-react";
 import { useCallback, useId, useMemo, useState } from "react";
 
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog";
@@ -18,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -37,12 +35,20 @@ import {
   type PickedOption,
 } from "@/features/credit-rules/components/multi-picker";
 import {
+  ALL_CREDIT_PARTS,
+  PartGrid,
+  ScaleTool,
+  creditPartLabel,
+  orderParts,
+  useProductOptions,
+} from "@/features/credit-rules/components/part-grid";
+import {
   emptyParts,
   fillFromDefaults,
   inputsOf,
   invalidParts,
   parseCredits,
-  scaleParts,
+  partValues,
   sumCredits,
   unionParts,
   type PartInputs,
@@ -54,41 +60,20 @@ import {
   type CreditRule,
   type CreditRuleScope,
   type CreditRuleUpsertInput,
+  systemDefaultRule,
 } from "@/features/credit-rules/services/credit-rules.service";
-import {
-  BODY_PARTS,
-  WINDOW_PARTS,
-  isKnownPart,
-  partGroup,
-  type PartGroup,
-} from "@/features/services/lib/car-parts";
 import { VehicleBrandLogo } from "@/features/vehicle-catalog/components/vehicle-brand-logo";
 import { vehicleCatalogService } from "@/features/vehicle-catalog/services/vehicle-catalog.service";
 import { apiErrorToast } from "@/lib/toast/api-error";
 import { appToast } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 import { useLocale } from "@/providers/locale-provider";
 
 type Translate = ReturnType<typeof useLocale>["t"];
 
-const PART_ORDER: readonly string[] = [...BODY_PARTS, ...WINDOW_PARTS];
 const CATEGORY_PAGE = 100;
 
 type BrandRef = { uuid: string; name: string; logo_url?: string };
 type ModelRef = { uuid: string; name: string; brand: BrandRef };
-
-export function creditPartLabel(part: string, t: Translate) {
-  return isKnownPart(part) ? t(`services.parts.names.${part}`) : part;
-}
-
-/** Parts in the drawing order (body, windows), unknown keys last. */
-export function orderParts(parts: readonly string[]): string[] {
-  const rank = (p: string) => {
-    const i = PART_ORDER.indexOf(p);
-    return i < 0 ? PART_ORDER.length : i;
-  };
-  return [...parts].sort((a, b) => rank(a) - rank(b));
-}
 
 async function allCategories(): Promise<CatalogCategory[]> {
   const out: CatalogCategory[] = [];
@@ -103,25 +88,33 @@ async function allCategories(): Promise<CatalogCategory[]> {
   return out;
 }
 
-/** Default part values of the products, the first product winning a part. */
+/**
+ * Default part values of the products (the first product winning a part),
+ * then the system default for the parts still missing.
+ */
 async function defaultValues(
   productUuids: readonly string[],
 ): Promise<Record<string, number>> {
-  if (productUuids.length === 0) return {};
-  const page = await creditRulesService.list({
-    scope: "default",
-    product_uuid: productUuids.join(","),
-    limit: 200,
-    offset: 0,
-  });
   const out: Record<string, number> = {};
-  for (const uuid of productUuids) {
-    const rule = page.items.find(
-      (r) => r.scope === "default" && r.product.uuid === uuid,
-    );
-    for (const p of rule?.parts ?? []) {
-      if (out[p.part_key] === undefined) out[p.part_key] = p.credits;
+  if (productUuids.length > 0) {
+    const page = await creditRulesService.list({
+      scope: "default",
+      product_uuid: productUuids.join(","),
+      limit: 200,
+      offset: 0,
+    });
+    for (const uuid of productUuids) {
+      const rule = page.items.find(
+        (r) => r.scope === "default" && r.product?.uuid === uuid,
+      );
+      for (const p of rule?.parts ?? []) {
+        if (out[p.part_key] === undefined) out[p.part_key] = p.credits;
+      }
     }
+  }
+  const system = partValues((await systemDefaultRule())?.parts ?? []);
+  for (const [part, value] of Object.entries(system)) {
+    if (out[part] === undefined) out[part] = value;
   }
   return out;
 }
@@ -143,9 +136,12 @@ function targetLabel(rule: CreditRule, t: Translate): string {
 
 /**
  * Create / edit form of the credit rules. Create: products × targets are
- * upserted in one request (one rule per pair). Edit: only the part values
- * of the rule change. Every part needs a value; empty ones may be filled
- * from the product's default rule after a confirmation.
+ * upserted in one request (one rule per pair); no product picked means
+ * one rule for every product (system wide, all 20 parts). Edit: only the
+ * part values of the rule change. Empty parts may be filled from the
+ * product's default rule, else the system default, after a confirmation;
+ * a product rule needs every part, a system wide one saves the filled
+ * parts only.
  */
 export function CreditRuleFormDialog({
   rule,
@@ -171,7 +167,6 @@ export function CreditRuleFormDialog({
   const [inputs, setInputs] = useState<PartInputs>(() =>
     rule ? inputsOf(rule.parts) : {},
   );
-  const [scaleTarget, setScaleTarget] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [confirmFill, setConfirmFill] = useState(false);
   const [filling, setFilling] = useState(false);
@@ -181,11 +176,13 @@ export function CreditRuleFormDialog({
     queryFn: allCategories,
     staleTime: 60_000,
   });
+  const ruleProduct = rule?.product?.uuid ?? null;
   const editProduct = useQuery({
-    queryKey: [...creditRulesKeys.all, "product", rule?.product.uuid],
-    queryFn: () => catalogService.getProduct(rule?.product.uuid ?? ""),
-    enabled: editing,
+    queryKey: [...creditRulesKeys.all, "product", ruleProduct],
+    queryFn: () => catalogService.getProduct(ruleProduct ?? ""),
+    enabled: ruleProduct !== null,
   });
+  const productOptions = useProductOptions();
   const bodyTypeList = useQuery({
     queryKey: creditRulesKeys.bodyTypes,
     queryFn: () => creditRulesService.bodyTypes(),
@@ -199,14 +196,23 @@ export function CreditRuleFormDialog({
     return map;
   }, [categories.data]);
 
+  // System wide: no product (create) or a rule without a product (edit).
+  const systemWide = rule ? rule.product === null : products.length === 0;
+
   // Parts of the form: those of the products' categories (and, while
-  // editing, the parts the rule already has).
+  // editing, the parts the rule already has); every part when system wide.
   const parts = useMemo(() => {
     const lists: string[][] = [];
     if (rule) {
-      const cat = editProduct.data?.category.uuid;
-      lists.push(cat ? (categoryParts.get(cat) ?? []) : []);
+      if (rule.product === null) {
+        lists.push([...ALL_CREDIT_PARTS]);
+      } else {
+        const cat = editProduct.data?.category.uuid;
+        lists.push(cat ? (categoryParts.get(cat) ?? []) : []);
+      }
       lists.push(rule.parts.map((p) => p.part_key));
+    } else if (products.length === 0) {
+      lists.push([...ALL_CREDIT_PARTS]);
     } else {
       for (const p of products) {
         lists.push(categoryParts.get(p.data.category.uuid) ?? []);
@@ -215,17 +221,6 @@ export function CreditRuleFormDialog({
     return orderParts(unionParts(lists));
   }, [rule, editProduct.data, categoryParts, products]);
 
-  const grouped = useMemo(() => {
-    const out: Array<{ group: PartGroup | "other"; parts: string[] }> = [];
-    for (const part of parts) {
-      const group = partGroup(part) ?? "other";
-      const last = out[out.length - 1];
-      if (last && last.group === group) last.parts.push(part);
-      else out.push({ group, parts: [part] });
-    }
-    return out;
-  }, [parts]);
-
   const total = sumCredits(
     parts
       .map((p) => parseCredits(inputs[p] ?? ""))
@@ -233,16 +228,6 @@ export function CreditRuleFormDialog({
   );
   const invalid = invalidParts(parts, inputs);
 
-  const loadProducts = useCallback(
-    async (q: string): Promise<PickedOption<CatalogProduct>[]> =>
-      (await catalogService.listProducts({ q, limit: 20 })).items.map((p) => ({
-        value: p.uuid,
-        label: p.name,
-        description: p.sku,
-        data: p,
-      })),
-    [],
-  );
   const loadBrands = useCallback(
     async (q: string): Promise<PickedOption<BrandRef>[]> =>
       (
@@ -293,9 +278,7 @@ export function CreditRuleFormDialog({
     setInputs((prev) => ({ ...prev, [part]: value }));
   };
 
-  const applyScale = () => {
-    const target = parseCredits(scaleTarget);
-    const next = target === null ? null : scaleParts(parts, inputs, target);
+  const applyScale = (next: PartInputs | null) => {
     if (!next) {
       setError(t("credit_rules.form.scale_invalid"));
       return;
@@ -306,19 +289,20 @@ export function CreditRuleFormDialog({
 
   const save = useMutation({
     mutationFn: async (values: PartInputs) => {
-      const body = parts.map((p) => ({
-        part_key: p,
-        credits: parseCredits(values[p] ?? "") ?? 0,
-      }));
+      // A system wide rule keeps only the filled parts.
+      const body = parts.flatMap((p) => {
+        const credits = parseCredits(values[p] ?? "");
+        if (credits === null && systemWide) return [];
+        return [{ part_key: p, credits: credits ?? 0 }];
+      });
       if (rule) {
         await creditRulesService.update(rule.uuid, body);
         return null;
       }
-      const input: CreditRuleUpsertInput = {
-        product_uuids: products.map((p) => p.value),
-        scope,
-        parts: body,
-      };
+      const input: CreditRuleUpsertInput = { scope, parts: body };
+      if (products.length > 0) {
+        input.product_uuids = products.map((p) => p.value);
+      }
       if (scope === "car_brand") {
         input.targets = { car_brand_uuids: brands.map((b) => b.value) };
       } else if (scope === "car_model") {
@@ -356,10 +340,6 @@ export function CreditRuleFormDialog({
 
   const submit = () => {
     setError(null);
-    if (!editing && products.length === 0) {
-      setError(t("credit_rules.form.products_required"));
-      return;
-    }
     if (!editing && targetCount === 0) {
       setError(t("credit_rules.form.targets_required"));
       return;
@@ -372,7 +352,12 @@ export function CreditRuleFormDialog({
       setError(t("credit_rules.form.invalid_values"));
       return;
     }
-    if (emptyParts(parts, inputs).length > 0) {
+    const empty = emptyParts(parts, inputs);
+    if (systemWide && empty.length === parts.length) {
+      setError(t("credit_rules.system.empty"));
+      return;
+    }
+    if (empty.length > 0) {
       setConfirmFill(true);
       return;
     }
@@ -380,12 +365,17 @@ export function CreditRuleFormDialog({
   };
 
   // "Boş değerlere varsayılan değerleri atayayım mı?" → fill from the
-  // product's default rule; nothing is saved while a part stays empty.
+  // product's default rule, else the system default; a product rule is
+  // not saved while a part stays empty.
   const fillAndSave = async () => {
     setConfirmFill(false);
     setFilling(true);
     try {
-      const uuids = rule ? [rule.product.uuid] : products.map((p) => p.value);
+      const uuids = rule
+        ? ruleProduct
+          ? [ruleProduct]
+          : []
+        : products.map((p) => p.value);
       const defaults = await queryClient.fetchQuery({
         queryKey: creditRulesKeys.defaults(uuids),
         queryFn: () => defaultValues(uuids),
@@ -393,7 +383,7 @@ export function CreditRuleFormDialog({
       });
       const res = fillFromDefaults(parts, inputs, defaults);
       setInputs(res.inputs);
-      if (res.missing.length > 0) {
+      if (res.missing.length > 0 && !systemWide) {
         setError(
           t("credit_rules.form.fill_missing", {
             parts: res.missing.map((p) => creditPartLabel(p, t)).join(", "),
@@ -412,7 +402,8 @@ export function CreditRuleFormDialog({
   };
 
   const pending = save.isPending || filling;
-  const loadingParts = categories.isLoading || editProduct.isLoading;
+  const loadingParts =
+    categories.isLoading || (ruleProduct !== null && editProduct.isLoading);
 
   return (
     <>
@@ -432,7 +423,9 @@ export function CreditRuleFormDialog({
           <div className="space-y-5" data-testid="credit-rule-form">
             {rule ? (
               <div className="bg-muted/40 grid gap-1 rounded-lg border p-3 text-sm">
-                <p className="font-medium">{rule.product.name}</p>
+                <p className="font-medium">
+                  {rule.product?.name ?? t("credit_rules.all_products")}
+                </p>
                 <p className="text-muted-foreground">
                   {t(`credit_rules.scope.${rule.scope}`)} ·{" "}
                   {targetLabel(rule, t)}
@@ -452,9 +445,18 @@ export function CreditRuleFormDialog({
                       setError(null);
                       setProducts(next);
                     }}
-                    loadOptions={loadProducts}
+                    options={productOptions.options}
+                    placeholder={t(
+                      products.length === 0
+                        ? "credit_rules.all_products"
+                        : "credit_rules.form.pick",
+                    )}
+                    disabled={productOptions.isLoading}
                     testId="credit-rule-products"
                   />
+                  <p className="text-muted-foreground text-xs">
+                    {t("credit_rules.form.products_hint")}
+                  </p>
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
@@ -587,93 +589,24 @@ export function CreditRuleFormDialog({
                 </p>
               ) : parts.length === 0 ? (
                 <p className="text-muted-foreground text-sm">
-                  {t(
-                    editing || products.length > 0
-                      ? "credit_rules.form.no_parts"
-                      : "credit_rules.form.pick_products_first",
-                  )}
+                  {t("credit_rules.form.no_parts")}
                 </p>
               ) : (
-                <div className="space-y-4">
-                  {grouped.map(({ group, parts: groupParts }) => (
-                    <fieldset key={group} className="space-y-2">
-                      <legend className="text-muted-foreground text-xs font-medium uppercase">
-                        {t(`services.parts.groups.${group}`)}
-                      </legend>
-                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                        {groupParts.map((part) => {
-                          const inputId = `${id}-part-${part}`;
-                          const bad = invalid.includes(part);
-                          return (
-                            <div
-                              key={part}
-                              className="flex items-center justify-between gap-2 rounded-md border px-2 py-1.5"
-                            >
-                              <Label
-                                htmlFor={inputId}
-                                className="min-w-0 truncate text-sm font-normal"
-                              >
-                                {creditPartLabel(part, t)}
-                              </Label>
-                              <Input
-                                id={inputId}
-                                type="number"
-                                inputMode="decimal"
-                                step="0.01"
-                                min="0"
-                                max="1000"
-                                dir="ltr"
-                                className={cn(
-                                  "h-8 w-24 text-end tabular-nums",
-                                  bad && "border-destructive",
-                                )}
-                                aria-invalid={bad || undefined}
-                                data-part-input={part}
-                                value={inputs[part] ?? ""}
-                                onChange={(e) => setPart(part, e.target.value)}
-                              />
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </fieldset>
-                  ))}
-                </div>
+                <PartGrid
+                  idPrefix={id}
+                  parts={parts}
+                  inputs={inputs}
+                  onChange={setPart}
+                />
               )}
 
               {parts.length > 0 ? (
-                <div className="bg-muted/30 flex flex-wrap items-end gap-2 rounded-lg border p-3">
-                  <div className="space-y-1">
-                    <Label htmlFor={`${id}-scale`} className="text-xs">
-                      {t("credit_rules.form.scale_label")}
-                    </Label>
-                    <Input
-                      id={`${id}-scale`}
-                      type="number"
-                      inputMode="decimal"
-                      step="0.01"
-                      min="0"
-                      dir="ltr"
-                      className="h-8 w-28 tabular-nums"
-                      value={scaleTarget}
-                      data-testid="scale-target"
-                      onChange={(e) => setScaleTarget(e.target.value)}
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    data-testid="scale-apply"
-                    onClick={applyScale}
-                  >
-                    <Scale className="size-4" />
-                    {t("credit_rules.form.scale_apply")}
-                  </Button>
-                  <p className="text-muted-foreground basis-full text-xs">
-                    {t("credit_rules.form.scale_hint")}
-                  </p>
-                </div>
+                <ScaleTool
+                  idPrefix={id}
+                  parts={parts}
+                  inputs={inputs}
+                  onScaled={applyScale}
+                />
               ) : null}
             </section>
 

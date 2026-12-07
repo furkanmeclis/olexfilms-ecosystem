@@ -930,7 +930,8 @@ type Querier interface {
 	// Import: a car brand of the catalog by name (case insensitive).
 	FindCarBrandByName(ctx context.Context, name string) (CarBrand, error)
 	FindCarModelByName(ctx context.Context, arg FindCarModelByNameParams) (CarModel, error)
-	// The rule of a product for one target (upsert lookup).
+	// The rule of a product (NULL = every product) for one target (upsert
+	// lookup).
 	FindCreditRule(ctx context.Context, arg FindCreditRuleParams) (CreditRule, error)
 	// A district of a province by name, case- and Turkish-accent-insensitively.
 	FindDistrictByName(ctx context.Context, arg FindDistrictByNameParams) (District, error)
@@ -2096,9 +2097,10 @@ type Querier interface {
 	// TEC-84: countries > provinces > districts, territories, plate formats.
 	ListCountries(ctx context.Context, activeOnly bool) ([]ListCountriesRow, error)
 	ListCreditRuleParts(ctx context.Context, ruleIds []int64) ([]ListCreditRulePartsRow, error)
-	// Every rule part of a product that applies to a vehicle: the default, the
-	// car brand's, the body type's and the car model's (resolved per part by
-	// the caller: car_model > body_type > car_brand > default).
+	// Every rule part of a product, and of the product less (system wide)
+	// rules, that applies to a vehicle: the default, the car brand's, the body
+	// type's and the car model's (resolved per part by the caller: scope first,
+	// the product's rule before the system wide one).
 	ListCreditRulePartsForVehicle(ctx context.Context, arg ListCreditRulePartsForVehicleParams) ([]ListCreditRulePartsForVehicleRow, error)
 	// Kredi tanımları (000210): per part usage credit rules, the brand
 	// tolerance and the body types of the vehicle catalog.

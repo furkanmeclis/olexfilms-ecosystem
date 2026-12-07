@@ -4,9 +4,11 @@ package credits
 // brand tolerance.
 //
 // A product's credit rules give credits per part for a scope: default (all
-// models), car_brand, body_type or car_model. A part resolves to the most
+// models), car_brand, body_type or car_model. A rule without a product
+// (system wide) applies to every product. A part resolves to the most
 // specific rule that names it: car_model > body_type (the model's body
-// type) > car_brand > default. The required credits N of a service item
+// type) > car_brand > default, and within a scope the product's rule before
+// the system wide one. The required credits N of a service item
 // are the sum of its selected parts. A product with no rule that applies to
 // the vehicle (or an item with no part selected) keeps the legacy rule:
 // one credit per service.
@@ -102,11 +104,34 @@ func (e *InsufficientError) Error() string {
 // Is matches ErrInsufficient.
 func (e *InsufficientError) Is(target error) bool { return target == ErrInsufficient }
 
-// RulePart is one part value of a rule that applies to the vehicle.
+// KnownParts are the vehicle part keys (services.parts.*: 13 body + 7
+// window); the parts of a system wide rule are among them
+// (credit_rule_parts_check, 000211).
+var KnownParts = []string{
+	"body_kaput", "body_tavan", "body_bagaj", "body_on_tampon", "body_arka_tampon",
+	"body_sol_on_camurluk", "body_sol_on_kapi", "body_sol_arka_kapi", "body_sol_arka_camurluk",
+	"body_sag_on_camurluk", "body_sag_on_kapi", "body_sag_arka_kapi", "body_sag_arka_camurluk",
+	"window_on_cam", "window_arka_cam", "window_sunroof", "window_sol_on_kapi",
+	"window_sol_arka_kapi", "window_sag_on_kapi", "window_sag_arka_kapi",
+}
+
+// RulePart is one part value of a rule that applies to the vehicle. Global
+// marks a system wide (product less) rule.
 type RulePart struct {
 	Scope   string
+	Global  bool
 	PartKey string
 	Credits creditamt.Amount
+}
+
+// rank orders the rules: the scope first, then the product's rule before
+// the system wide one.
+func (r RulePart) rank() int {
+	n := scopeRank[r.Scope] * 2
+	if !r.Global {
+		n++
+	}
+	return n
 }
 
 // PartCredit is a resolved part.
@@ -125,13 +150,14 @@ type Resolution struct {
 }
 
 // Resolve sums the selected parts over the rules that apply to the vehicle
-// (most specific scope per part). No applicable rule part, or no part
-// selected, is the legacy one credit.
+// (most specific scope per part, the product's rule before the system wide
+// one). No applicable rule part, or no part selected, is the legacy one
+// credit.
 func Resolve(parts []string, rules []RulePart) Resolution {
 	best := map[string]RulePart{}
 	for _, r := range rules {
 		cur, ok := best[r.PartKey]
-		if !ok || scopeRank[r.Scope] > scopeRank[cur.Scope] {
+		if !ok || r.rank() > cur.rank() {
 			best[r.PartKey] = r
 		}
 	}
@@ -160,10 +186,10 @@ type Vehicle struct {
 	CarModelID int64
 }
 
-// ResolveFor loads the rules of a product that apply to the vehicle and
-// resolves the selected parts.
+// ResolveFor loads the rules of a product and the system wide rules that
+// apply to the vehicle and resolves the selected parts.
 func ResolveFor(ctx context.Context, q *db.Queries, brandID, productID int64, v Vehicle, parts []string) (Resolution, error) {
-	arg := db.ListCreditRulePartsForVehicleParams{BrandID: brandID, ProductID: productID}
+	arg := db.ListCreditRulePartsForVehicleParams{BrandID: brandID, ProductID: pgtype.Int8{Int64: productID, Valid: true}}
 	if v.CarBrandID > 0 {
 		arg.CarBrandID = pgtype.Int8{Int64: v.CarBrandID, Valid: true}
 	}
@@ -186,7 +212,7 @@ func ResolveFor(ctx context.Context, q *db.Queries, brandID, productID int64, v 
 	}
 	rules := make([]RulePart, 0, len(rows))
 	for _, r := range rows {
-		rules = append(rules, RulePart{Scope: r.Scope, PartKey: r.PartKey, Credits: creditamt.Of(r.Credits)})
+		rules = append(rules, RulePart{Scope: r.Scope, Global: r.Global, PartKey: r.PartKey, Credits: creditamt.Of(r.Credits)})
 	}
 	return Resolve(parts, rules), nil
 }

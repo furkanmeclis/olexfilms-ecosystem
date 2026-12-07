@@ -50,7 +50,7 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, usecase.ErrNotFound):
 		response.NotFound(w, r, "Credit resource not found")
 	case errors.Is(err, usecase.ErrDefaultRule):
-		response.Conflict(w, r, CodeDefaultRule, "The default credit rule of a product cannot be deleted")
+		response.Conflict(w, r, CodeDefaultRule, "A default credit rule cannot be deleted")
 	case errors.Is(err, usecase.ErrNoCenter):
 		response.Conflict(w, r, response.CodeConflict, "The brand has no center organization")
 	default:
@@ -75,11 +75,15 @@ func pathUUID(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
 	return id, true
 }
 
-// List: GET /v1/credit-rules?product_uuid=&scope=&q=&sort=&limit=&offset=
+// List: GET /v1/credit-rules?product_uuid=(uuid,...|all)&scope=&q=&sort=&limit=&offset=
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	q := apiquery.Parse(r.URL.Query())
 	f := usecase.ListFilter{Q: q.Q, Limit: q.Limit, Offset: q.Offset, Sort: q.Sort}
 	for _, raw := range csv(r.URL.Query()["product_uuid"]) {
+		if strings.EqualFold(raw, "all") {
+			f.Global = true
+			continue
+		}
 		id, err := uuid.Parse(raw)
 		if err != nil {
 			response.ValidationError(w, r, []response.Detail{{Field: "product_uuid", Message: "must be a uuid"}})

@@ -12,12 +12,16 @@ SELECT r.id, r.uuid, r.scope, r.body_type, r.product_id, r.updated_at,
        COALESCE((SELECT SUM(rp.credits) FROM credit_rule_parts rp WHERE rp.credit_rule_id = r.id), 0)::numeric AS total,
        COUNT(*) OVER()::bigint AS total_count
 FROM credit_rules r
-JOIN products p ON p.id = r.product_id AND p.brand_id = r.brand_id
+LEFT JOIN products p ON p.id = r.product_id AND p.brand_id = r.brand_id
 LEFT JOIN car_brands cb ON cb.id = r.car_brand_id
 LEFT JOIN car_models cm ON cm.id = r.car_model_id
 LEFT JOIN car_brands cmb ON cmb.id = cm.car_brand_id
 WHERE r.brand_id = sqlc.arg(brand_id)
-  AND (COALESCE(cardinality(sqlc.narg(product_ids)::bigint[]), 0) = 0 OR r.product_id = ANY(sqlc.narg(product_ids)::bigint[]))
+  -- filter_products: only the listed products and, with include_global, the
+  -- product less (system wide) rules.
+  AND (NOT sqlc.arg(filter_products)::bool
+       OR r.product_id = ANY(sqlc.arg(product_ids)::bigint[])
+       OR (sqlc.arg(include_global)::bool AND r.product_id IS NULL))
   AND (COALESCE(cardinality(sqlc.narg(scopes)::text[]), 0) = 0 OR r.scope = ANY(sqlc.narg(scopes)::text[]))
   AND (sqlc.narg(q)::text IS NULL
        OR p.name ILIKE '%' || sqlc.narg(q)::text || '%'
@@ -29,14 +33,14 @@ WHERE r.brand_id = sqlc.arg(brand_id)
 ORDER BY
   CASE WHEN NOT sqlc.arg(sort_desc)::bool THEN
     CASE sqlc.arg(sort_key)::text
-      WHEN 'product' THEN p.name
+      WHEN 'product' THEN COALESCE(p.name, '')
       WHEN 'scope' THEN CASE r.scope WHEN 'default' THEN '0' WHEN 'car_brand' THEN '1' WHEN 'body_type' THEN '2' ELSE '3' END
       WHEN 'target' THEN COALESCE(cb.name, cmb.name || ' ' || cm.name, r.body_type, '')
     END
   END ASC,
   CASE WHEN sqlc.arg(sort_desc)::bool THEN
     CASE sqlc.arg(sort_key)::text
-      WHEN 'product' THEN p.name
+      WHEN 'product' THEN COALESCE(p.name, '')
       WHEN 'scope' THEN CASE r.scope WHEN 'default' THEN '0' WHEN 'car_brand' THEN '1' WHEN 'body_type' THEN '2' ELSE '3' END
       WHEN 'target' THEN COALESCE(cb.name, cmb.name || ' ' || cm.name, r.body_type, '')
     END
@@ -59,7 +63,7 @@ SELECT r.id, r.uuid, r.scope, r.body_type, r.product_id, r.updated_at,
        cmb.logo_object_key AS car_model_brand_logo_key,
        COALESCE((SELECT SUM(rp.credits) FROM credit_rule_parts rp WHERE rp.credit_rule_id = r.id), 0)::numeric AS total
 FROM credit_rules r
-JOIN products p ON p.id = r.product_id AND p.brand_id = r.brand_id
+LEFT JOIN products p ON p.id = r.product_id AND p.brand_id = r.brand_id
 LEFT JOIN car_brands cb ON cb.id = r.car_brand_id
 LEFT JOIN car_models cm ON cm.id = r.car_model_id
 LEFT JOIN car_brands cmb ON cmb.id = cm.car_brand_id
@@ -72,9 +76,11 @@ WHERE credit_rule_id = ANY(sqlc.arg(rule_ids)::bigint[])
 ORDER BY credit_rule_id, id;
 
 -- name: FindCreditRule :one
--- The rule of a product for one target (upsert lookup).
+-- The rule of a product (NULL = every product) for one target (upsert
+-- lookup).
 SELECT * FROM credit_rules
-WHERE brand_id = sqlc.arg(brand_id) AND product_id = sqlc.arg(product_id) AND scope = sqlc.arg(scope)
+WHERE brand_id = sqlc.arg(brand_id) AND product_id IS NOT DISTINCT FROM sqlc.narg(product_id)::bigint
+  AND scope = sqlc.arg(scope)
   AND car_brand_id IS NOT DISTINCT FROM sqlc.narg(car_brand_id)::bigint
   AND car_model_id IS NOT DISTINCT FROM sqlc.narg(car_model_id)::bigint
   AND lower(body_type) IS NOT DISTINCT FROM lower(sqlc.narg(body_type)::text)
@@ -85,7 +91,7 @@ INSERT INTO credit_rules (
     organization_id, brand_id, product_id, scope, car_brand_id, car_model_id, body_type,
     created_by_user_id, updated_by_user_id
 ) VALUES (
-    sqlc.arg(organization_id), sqlc.arg(brand_id), sqlc.arg(product_id), sqlc.arg(scope),
+    sqlc.arg(organization_id), sqlc.arg(brand_id), sqlc.narg(product_id), sqlc.arg(scope),
     sqlc.narg(car_brand_id), sqlc.narg(car_model_id), sqlc.narg(body_type),
     sqlc.narg(actor_user_id), sqlc.narg(actor_user_id)
 )
@@ -107,13 +113,15 @@ VALUES (sqlc.arg(credit_rule_id), sqlc.arg(organization_id), sqlc.arg(brand_id),
 DELETE FROM credit_rules WHERE id = sqlc.arg(id) AND brand_id = sqlc.arg(brand_id) AND scope <> 'default';
 
 -- name: ListCreditRulePartsForVehicle :many
--- Every rule part of a product that applies to a vehicle: the default, the
--- car brand's, the body type's and the car model's (resolved per part by
--- the caller: car_model > body_type > car_brand > default).
-SELECT r.scope, rp.part_key, rp.credits
+-- Every rule part of a product, and of the product less (system wide)
+-- rules, that applies to a vehicle: the default, the car brand's, the body
+-- type's and the car model's (resolved per part by the caller: scope first,
+-- the product's rule before the system wide one).
+SELECT r.scope, (r.product_id IS NULL)::bool AS global, rp.part_key, rp.credits
 FROM credit_rules r
 JOIN credit_rule_parts rp ON rp.credit_rule_id = r.id
-WHERE r.brand_id = sqlc.arg(brand_id) AND r.product_id = sqlc.arg(product_id)
+WHERE r.brand_id = sqlc.arg(brand_id)
+  AND (r.product_id = sqlc.arg(product_id) OR r.product_id IS NULL)
   AND (r.scope = 'default'
        OR (r.scope = 'car_brand' AND r.car_brand_id = sqlc.narg(car_brand_id)::bigint)
        OR (r.scope = 'car_model' AND r.car_model_id = sqlc.narg(car_model_id)::bigint)

@@ -73,7 +73,7 @@ func TestValidationWithoutDatabase(t *testing.T) {
 		t.Fatal("bad scope accepted")
 	}
 	if _, err := s.Upsert(ctx, c, UpsertInput{Scope: "default"}); err == nil {
-		t.Fatal("no products accepted")
+		t.Fatal("no parts accepted")
 	}
 	pct := creditamt.FromInt(101)
 	zero := creditamt.Amount(0)
@@ -93,5 +93,17 @@ func TestValidationWithoutDatabase(t *testing.T) {
 	}
 	if _, err := s.Quote(ctx, c, QuoteInput{}); err == nil {
 		t.Fatal("quote without a unit accepted")
+	}
+}
+
+// A system wide rule takes known vehicle parts only, in the known order.
+func TestGlobalParts(t *testing.T) {
+	got, err := globalParts(map[string]creditamt.Amount{"window_on_cam": 1, "body_kaput": 2})
+	if err != nil || len(got) != 2 || got[0] != "body_kaput" || got[1] != "window_on_cam" {
+		t.Fatalf("parts = %v %v", got, err)
+	}
+	var ve *ValidationError
+	if _, err := globalParts(map[string]creditamt.Amount{"hood": 1}); !errors.As(err, &ve) {
+		t.Fatalf("unknown part accepted: %v", err)
 	}
 }
