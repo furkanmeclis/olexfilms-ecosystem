@@ -516,3 +516,18 @@ func TestRunBadArgsExitTwo(t *testing.T) {
 		t.Fatalf("stdout = %q", out.String())
 	}
 }
+
+// A fresh succeeded full run (one-shot cutover, no delta) passes the age check.
+func TestDeltaAgeAcceptsFreshFullRun(t *testing.T) {
+	full := migrator.RunSummary{ID: 7, Mode: string(migrator.ModeFull), Status: migrator.StatusSucceeded,
+		StartedAt: testNow.Add(-20 * time.Minute), FinishedAt: testNow.Add(-5 * time.Minute)}
+	c := deltaAgeCheck{lastRun: fakeRuns{last: full}.lastRun, maxAge: 30 * time.Minute, now: func() time.Time { return testNow }}
+	r := c.Run(context.Background())
+	if r.Status != Pass || !strings.Contains(r.Detail, "last full run #7") {
+		t.Fatalf("fresh full run = %+v", r)
+	}
+	c.now = func() time.Time { return testNow.Add(time.Hour) }
+	if r := c.Run(context.Background()); r.Status != Fail {
+		t.Fatalf("stale full run = %+v", r)
+	}
+}

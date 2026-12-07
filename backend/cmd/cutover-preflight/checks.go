@@ -158,6 +158,17 @@ func (c deltaAgeCheck) Run(ctx context.Context) Result {
 	if err != nil {
 		return fail("%v", err)
 	}
+	// A succeeded full run newer than the last delta covers it: the
+	// one-shot cutover (olex-transport) runs a single full import and no
+	// delta.
+	full, fullOK, err := c.lastRun(ctx, migrator.ModeFull)
+	if err != nil {
+		return fail("%v", err)
+	}
+	if fullOK && full.Mode == string(migrator.ModeFull) && full.Status == migrator.StatusSucceeded &&
+		!full.FinishedAt.IsZero() && (!ok || full.FinishedAt.After(run.FinishedAt)) {
+		run, ok = full, true
+	}
 	if !ok {
 		return fail("no delta run recorded")
 	}
@@ -165,7 +176,7 @@ func (c deltaAgeCheck) Run(ctx context.Context) Result {
 		return fail("last delta run #%d is %s: %s", run.ID, run.Status, run.Error)
 	}
 	if run.FinishedAt.IsZero() {
-		return fail("last delta run #%d has no finished_at", run.ID)
+		return fail("last %s run #%d has no finished_at", run.Mode, run.ID)
 	}
 	wm := "none"
 	if !run.Watermark.IsZero() {
@@ -173,9 +184,9 @@ func (c deltaAgeCheck) Run(ctx context.Context) Result {
 	}
 	age := c.now().Sub(run.FinishedAt).Truncate(time.Second)
 	if age > c.maxAge {
-		return fail("last delta run #%d finished %s ago (> %s); watermark %s", run.ID, age, c.maxAge, wm)
+		return fail("last %s run #%d finished %s ago (> %s); watermark %s", run.Mode, run.ID, age, c.maxAge, wm)
 	}
-	return pass("last delta run #%d finished %s ago (<= %s); watermark %s", run.ID, age, c.maxAge, wm)
+	return pass("last %s run #%d finished %s ago (<= %s); watermark %s", run.Mode, run.ID, age, c.maxAge, wm)
 }
 
 // --- 3. glorian reconcile ----------------------------------------------------

@@ -8,8 +8,8 @@
 //     succeeded, and the validation report (migrator report, TEC-264) has
 //     zero mismatches. It reads the legacy databases (LEGACY_HUB_DSN,
 //     LEGACY_WH_DSN) strictly read-only.
-//  2. migrator_delta_age: the last delta run succeeded and finished at most
-//     --delta-max-age ago.
+//  2. migrator_delta_age: the last delta run (or a newer succeeded full
+//     run, as in the one-shot cutover) finished at most --delta-max-age ago.
 //  3. glorian_reconcile: for each active glorian connection, the last
 //     reconcile sync run succeeded with zero drift and finished at most
 //     --reconcile-max-age ago (run inventory-reconcile first; the preflight
