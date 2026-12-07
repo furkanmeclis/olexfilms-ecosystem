@@ -14,7 +14,6 @@ import { formatThickness, toMicrons } from '@/core/units';
 import {
   CardRow,
   ErrorState,
-  InfoRow,
   ListSkeleton,
   PagedList,
   PAGE_SIZE,
@@ -25,8 +24,9 @@ import {
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
-import { List, SectionHeader } from '@/ui/list';
+import { SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
+import { Plate } from '@/ui/plate';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 
@@ -261,6 +261,7 @@ export function MeasurementDetailScreen() {
   });
   const m = q.data;
   const rows = m ? readings(m) : [];
+  const scale = rows.reduce((top, r) => Math.max(top, ...r.values), 0);
   const th = (um: number) => formatThickness(um, unit, f.locale);
 
   return (
@@ -273,38 +274,83 @@ export function MeasurementDetailScreen() {
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : (
           <>
-            <List>
-              <InfoRow label={t('plate')} value={m.plate} />
-              <InfoRow label={t('vin')} value={m.vin} />
-              <InfoRow label={t('status_label')} value={t(`status.${m.status}`)} />
-              <InfoRow label={t('measured_at')} value={f.dateTime(m.measured_at ?? m.created_at)} />
-              <InfoRow label={t('device')} value={m.device?.label || m.device?.model || m.device_serial} />
-              <InfoRow label={t('service')} value={m.service?.service_no} last />
-            </List>
+            {/* Mobile redesign: plate and status on top, the facts as tiles. */}
+            <View className="gap-3.5 rounded-[20px] border border-border bg-card p-4" style={{ borderCurve: 'continuous' }}>
+              <View className="flex-row items-center justify-between gap-2.5">
+                {m.plate ? (
+                  <Plate plate={m.plate} size="lg" />
+                ) : (
+                  <Text variant="headline" className="min-w-0 flex-1 text-warning" numberOfLines={1}>
+                    {t('no_vehicle')}
+                  </Text>
+                )}
+                <StatusPill label={t(`status.${m.status}`)} tone={m.status === 'accepted' ? 'done' : 'progress'} />
+              </View>
+              <View className="flex-row flex-wrap gap-2">
+                <DetailTile wide mono label={t('vin')} value={m.vin} />
+                <DetailTile label={t('measured_at')} value={f.dateTime(m.measured_at ?? m.created_at)} />
+                <DetailTile label={t('device')} value={m.device?.label || m.device?.model || m.device_serial} />
+                {m.service ? (
+                  <View className="w-full flex-row items-center gap-2 rounded-md bg-muted p-2.5">
+                    <Icon name="service" tone="muted-foreground" size={14} />
+                    <Text tone="muted" className="text-[11px] leading-[14px]">
+                      {t('service')}
+                    </Text>
+                    <Text variant="footnote" className="flex-1 text-right font-bold text-primary" numberOfLines={1} selectable>
+                      {m.service.service_no}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
 
-            <SectionHeader title={t('readings')} />
+            <View className="flex-row items-center gap-2 px-1 pt-1.5">
+              <Icon name="gauge" tone="muted-foreground" size={15} />
+              <Text variant="footnote" tone="muted" className="font-bold">
+                {t('readings')}
+              </Text>
+            </View>
             {m.values.length ? (
               <MeasurementMap bodyType={m.body_type} values={m.values} />
             ) : rows.length ? (
-              <List>
-                {rows.map((r, i) => {
+              <View className="gap-2">
+                {rows.map((r) => {
                   const min = Math.min(...r.values);
                   const max = Math.max(...r.values);
+                  // Display only: the min–max range drawn on a scale up to the highest reading.
+                  const left = scale > 0 ? (min / scale) * 100 : 0;
+                  const width = scale > 0 ? Math.max(((max - min) / scale) * 100, 1.5) : 0;
                   return (
-                    <View key={r.part} className={i < rows.length - 1 ? 'gap-0.5 border-b border-border px-4 py-3' : 'gap-0.5 px-4 py-3'}>
-                      <View className="flex-row justify-between gap-3">
-                        <Text variant="body">{t(`parts.${r.part}`, { defaultValue: r.part })}</Text>
-                        <Text variant="body" className="font-semibold tabular-nums">
-                          {min === max ? th(min) : `${th(min)} – ${th(max)}`}
-                        </Text>
+                    <View
+                      key={r.part}
+                      className="flex-row items-center gap-3 rounded-[16px] border border-border bg-card px-3.5 py-3"
+                      style={{ borderCurve: 'continuous' }}>
+                      <View
+                        accessible
+                        accessibilityLabel={t('reading_count', { count: r.values.length })}
+                        className="size-9 items-center justify-center rounded-[10px] bg-accent">
+                        <Text className="text-[12px] font-bold leading-[14px] text-primary tabular-nums">{r.values.length}</Text>
                       </View>
-                      <Text variant="footnote" tone="muted">
-                        {t('reading_count', { count: r.values.length })}
-                      </Text>
+                      <View className="flex-1 gap-1.5">
+                        <View className="flex-row justify-between gap-2">
+                          <Text variant="callout" className="flex-1 font-semibold" numberOfLines={1}>
+                            {t(`parts.${r.part}`, { defaultValue: r.part })}
+                          </Text>
+                          <Text variant="callout" className="font-bold tabular-nums">
+                            {min === max ? th(min) : `${th(min)} – ${th(max)}`}
+                          </Text>
+                        </View>
+                        <View className="h-1 overflow-hidden rounded-full bg-border">
+                          <View
+                            className="absolute inset-y-0 rounded-full bg-primary"
+                            style={{ start: `${Math.min(left, 98.5)}%`, width: `${Math.min(width, 100 - Math.min(left, 98.5))}%` }}
+                          />
+                        </View>
+                      </View>
                     </View>
                   );
                 })}
-              </List>
+              </View>
             ) : (
               <Text variant="callout" tone="muted" className="px-4">
                 {t('no_readings')}
@@ -314,6 +360,20 @@ export function MeasurementDetailScreen() {
         )}
       </Screen>
     </>
+  );
+}
+
+/** Label over a value on the muted surface (measurement detail). */
+function DetailTile({ label, value, wide, mono }: { label: string; value?: string | null; wide?: boolean; mono?: boolean }) {
+  return (
+    <View className={wide ? 'w-full gap-0.5 rounded-md bg-muted p-2.5' : 'grow basis-[46%] gap-0.5 rounded-md bg-muted p-2.5'}>
+      <Text tone="muted" className="text-[11px] leading-[14px]" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text variant="footnote" className={mono ? 'font-mono font-bold tracking-[0.6px]' : 'font-semibold'} numberOfLines={1} selectable>
+        {value || '–'}
+      </Text>
+    </View>
   );
 }
 

@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Chips } from '@/features/services/ui';
+import { IconTile, useTintColor } from '@/features/center-ops/parts';
 import { Button } from '@/ui/button';
+import { cn } from '@/ui/cn';
+import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
 import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
@@ -37,6 +40,20 @@ export function cardTone(status: AIActionCard['status']): StatusTone {
   return 'neutral';
 }
 
+/** "14:52 içinde sona erer" as a warning pill with a clock. */
+export function ExpiresPill({ seconds }: { seconds: number }) {
+  const { t } = useTranslation('assistant');
+  const color = useTintColor('warning');
+  return (
+    <View className="flex-row items-center gap-1 self-start rounded-full bg-warning/15 px-2 py-0.5">
+      <Icon name="clock" color={color} size={12} />
+      <Text className="text-[11px] font-bold leading-[15px] text-warning tabular-nums">
+        {t('card.expires_in', { time: formatCountdown(seconds) })}
+      </Text>
+    </View>
+  );
+}
+
 /** Preview rows (summary, fields, warnings) of a proposed action. */
 export function ActionPreviewRows({ preview }: { preview: ActionPreview }) {
   const { t } = useTranslation('assistant');
@@ -44,13 +61,13 @@ export function ActionPreviewRows({ preview }: { preview: ActionPreview }) {
     <>
       {preview.summary ? <Text variant="callout">{preview.summary}</Text> : null}
       {preview.fields?.length ? (
-        <View className="gap-1">
+        <View className="gap-1.5">
           {preview.fields.map((f) => (
-            <View key={f.key} className="flex-row gap-3">
-              <Text variant="footnote" tone="muted" className="w-32">
+            <View key={f.key} className="flex-row justify-between gap-3 rounded-[10px] bg-muted px-2.5 py-2">
+              <Text variant="footnote" tone="muted" className="shrink-0">
                 {fieldLabel(t, f.key)}
               </Text>
-              <Text variant="footnote" className="flex-1" selectable>
+              <Text variant="footnote" className="flex-1 text-right font-bold" selectable>
                 {f.value}
               </Text>
             </View>
@@ -94,15 +111,16 @@ export function ActionCard({
   const set = (key: string, v: string) => setValues((s) => ({ ...s, [key]: v }));
 
   return (
-    <View className="gap-3 rounded-lg border border-border bg-card p-4">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text variant="headline" className="flex-1">
+    <View
+      className={cn('gap-3 rounded-xl border bg-card p-3.5', pending && !expired ? 'border-warning/40' : 'border-border')}
+      style={{ borderCurve: 'continuous' }}>
+      <View className="flex-row items-center gap-2.5">
+        <IconTile icon="edit" tint={pending && !expired ? 'warning' : 'muted'} size="sm" />
+        <Text variant="callout" className="flex-1 font-bold">
           {actionLabel(t, preview.action ?? card.tool_name, preview.summary)}
         </Text>
         {pending && !expired ? (
-          <Text variant="footnote" tone="muted" className="tabular-nums">
-            {t('card.expires_in', { time: formatCountdown(seconds) })}
-          </Text>
+          <ExpiresPill seconds={seconds} />
         ) : (
           <StatusPill label={t(`card.status_${expired ? 'expired' : card.status}`)} tone={cardTone(expired ? 'expired' : card.status)} />
         )}
@@ -110,7 +128,7 @@ export function ActionCard({
       <ActionPreviewRows preview={preview} />
       {pending && !expired && editable.length ? (
         <View className="gap-3">
-          <Text variant="footnote" tone="muted">
+          <Text tone="muted" className="text-[12px] leading-[16px]">
             {t('card.edit_hint')}
           </Text>
           {editable.map((f) =>

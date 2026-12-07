@@ -1,12 +1,13 @@
 import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { FlatList } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { useSession } from '@/core/auth/session';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { Text } from '@/ui/text';
 import { go } from '@/features/warehouse/format';
 import { ListStatus } from '@/features/warehouse/parts';
+import { IconTile } from '@/features/center-ops/parts';
 
 import { useRemnantUnits } from './api';
 import { UnitRow } from './stock-product-screen';
@@ -30,15 +31,22 @@ export function RemnantsScreen({ base }: { base: string }) {
         keyExtractor={(i) => i.uuid}
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-2 px-4 pb-10 pt-2"
+        contentContainerClassName="gap-2.5 px-4 pb-10 pt-2"
         refreshControl={<PullRefresh busy={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => void query.refetch()} />}
         onEndReachedThreshold={0.5}
         onEndReached={() => query.hasNextPage && !query.isFetchingNextPage && void query.fetchNextPage()}
         ListHeaderComponent={
-          <Text variant="footnote" tone="muted" className="pb-1">
-            {total !== undefined ? `${t('m.units_count', { count: total })} · ` : ''}
-            {t('m.remnants_hint')}
-          </Text>
+          <View className="flex-row gap-3 rounded-xl border border-brand/30 bg-brand/10 p-3.5" style={{ borderCurve: 'continuous' }}>
+            <IconTile icon="stock" tint="brand" size="md" />
+            <View className="flex-1 gap-1">
+              {total !== undefined ? (
+                <Text variant="callout" className="font-bold text-brand">
+                  {t('m.units_count', { count: total })}
+                </Text>
+              ) : null}
+              <Text className="text-[12px] leading-[17px] text-secondary-foreground">{t('m.remnants_hint')}</Text>
+            </View>
+          </View>
         }
         ListEmptyComponent={
           <ListStatus

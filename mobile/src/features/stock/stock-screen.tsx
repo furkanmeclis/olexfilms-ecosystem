@@ -12,6 +12,10 @@ import { useWarehouses } from '@/features/warehouse/api';
 import { useCurrentWarehouse, useWarehouseChoice } from '@/features/warehouse/context';
 import { formatNumber, go } from '@/features/warehouse/format';
 import { Chips, ListStatus, Segmented } from '@/features/warehouse/parts';
+import { IconTile, Segment, type Tint, TintPill } from '@/features/center-ops/parts';
+import { cn } from '@/ui/cn';
+import type { IconName } from '@/ui/icons';
+import { RecordCard } from '@/ui/record-card';
 import { unitStatusTone } from '@/features/warehouse/scan-result-card';
 import { Icon } from '@/ui/icon';
 import { StatusPill } from '@/ui/status-pill';
@@ -122,30 +126,12 @@ export function StockScreen({ base, space }: { base: string; space: 'depo' | 'ba
         />
       ) : null}
       {depo && warehouse ? <Segmented value={view} onChange={setView} options={viewOptions(t)} /> : null}
+      {/* TEC-1229 / TEC-1243: critical stock and the remnants on hand. */}
       {canCritical ? (
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => go(`${base}/critical`)}
-          className="flex-row items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-          <Icon name="alert" tone="muted-foreground" size={16} />
-          <Text variant="headline" className="flex-1">
-            {t('m.critical_stock')}
-          </Text>
-          <Icon name="forward" tone="muted-foreground" size={16} />
-        </Pressable>
-      ) : null}
-      {/* TEC-1243: the remnants on hand. */}
-      {canCritical ? (
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => go(`${base}/remnants`)}
-          className="flex-row items-center gap-2 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-          <Icon name="stock" tone="muted-foreground" size={16} />
-          <Text variant="headline" className="flex-1">
-            {t('m.remnants_title')}
-          </Text>
-          <Icon name="forward" tone="muted-foreground" size={16} />
-        </Pressable>
+        <View className="flex-row gap-2.5">
+          <LinkTile icon="alert" tint="destructive" label={t('m.critical_stock')} onPress={() => go(`${base}/critical`)} />
+          <LinkTile icon="stock" tint="brand" label={t('m.remnants_title')} onPress={() => go(`${base}/remnants`)} />
+        </View>
       ) : null}
       {/* TEC-1079: a main code lists the roll and its parts first. */}
       <FamilySection q={q} base={base} />
@@ -189,16 +175,16 @@ export function StockScreen({ base, space }: { base: string; space: 'depo' | 'ba
           ListHeaderComponent={
             <View className="gap-2 pb-2">
               {header}
-              <Chips
+              <Segment
                 value={filter}
                 onChange={setFilter}
                 options={[
-                  { value: 'in_stock', label: t('stock.products.status.in_stock') },
+                  { value: 'in_stock', label: t('stock.products.status.in_stock'), dot: 'success' },
                   { value: 'out_of_stock', label: t('stock.products.status.out_of_stock') },
                   { value: '', label: t('m.all') },
                 ]}
               />
-              <Text variant="footnote" tone="muted">
+              <Text variant="footnote" tone="muted" className="px-1 pt-0.5 text-[12px] leading-[16px]">
                 {[warehouse?.name ?? t('m.all_warehouses'), count !== undefined ? t('m.products_count', { count }) : null]
                   .filter(Boolean)
                   .join(' · ')}
@@ -235,7 +221,7 @@ export function StockScreen({ base, space }: { base: string; space: 'depo' | 'ba
                 }
                 sub={item.w.product.unit_type === 'roll_meter' ? t('m.rolls', { count: item.w.units }) : undefined}
                 measure={measureText(t, item.w.measures)}
-                balance={balanceText(t, item.w)}
+                balance={balanceParts(item.w)}
                 muted={false}
                 onPress={() => go(`${base}/${item.w.product.uuid}?name=${encodeURIComponent(item.w.product.name)}`)}
               />
@@ -252,11 +238,15 @@ export function StockScreen({ base, space }: { base: string; space: 'depo' | 'ba
                 }
                 muted={item.kind === 'zero' || item.p.quantity <= 0}
                 measure={item.kind === 'org' ? measureText(t, item.p.balance?.measures) : undefined}
-                balance={item.kind === 'org' && item.p.balance ? balanceText(t, {
-                  reserved: item.p.balance.reserved_quantity,
-                  available: item.p.balance.available_quantity,
-                  incoming: item.p.balance.incoming_quantity,
-                }) : undefined}
+                balance={
+                  item.kind === 'org' && item.p.balance
+                    ? balanceParts({
+                        reserved: item.p.balance.reserved_quantity,
+                        available: item.p.balance.available_quantity,
+                        incoming: item.p.balance.incoming_quantity,
+                      })
+                    : undefined
+                }
                 onPress={() => go(`${base}/${item.p.product.uuid}?name=${encodeURIComponent(item.p.product.name)}`)}
               />
             )
@@ -282,13 +272,29 @@ export function measureText(
     .join(' · ');
 }
 
-/** TEC-1229: "Kullanılabilir 2 · Rezerve 1 · Yolda 3" under a row. */
-function balanceText(
-  t: (k: string, o?: Record<string, unknown>) => string,
-  b: { reserved: number; available: number; incoming: number },
-): string | undefined {
-  const parts = balanceParts(b);
-  return parts.length ? parts.map((p) => t(p.key, { count: p.count })).join(' · ') : undefined;
+/** TEC-1229: tint of a balance chip (available, reserved, incoming). */
+const BALANCE_TINT: Record<string, Tint> = {
+  'm.balance_available': 'success',
+  'm.balance_reserved': 'warning',
+  'm.balance_incoming': 'info',
+};
+
+function LinkTile({ icon, tint, label, onPress }: { icon: IconName; tint: Tint; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={onPress}
+      className="flex-1 gap-2.5 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
+      style={{ borderCurve: 'continuous' }}>
+      <IconTile icon={icon} tint={tint} size="md" />
+      <View className="flex-row items-center gap-1">
+        <Text variant="callout" className="flex-1 font-semibold" numberOfLines={1}>
+          {label}
+        </Text>
+        <Icon name="forward" tone="muted-foreground" size={16} />
+      </View>
+    </Pressable>
+  );
 }
 
 function ProductRow(p: {
@@ -299,47 +305,54 @@ function ProductRow(p: {
   sub?: string;
   /** TEC-1243: the box / open roll / cut piece / remnant line. */
   measure?: string;
-  balance?: string;
+  /** TEC-1229: available / reserved / incoming, one chip each. */
+  balance?: { key: string; count: number }[];
   muted: boolean;
   onPress: () => void;
 }) {
+  const { t } = useTranslation('warehouse');
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={p.onPress}
-      className="flex-row items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-      <View className="flex-1 gap-0.5">
-        <Text variant="headline" numberOfLines={2}>
-          {p.name}
-        </Text>
-        <Text variant="footnote" tone="muted" numberOfLines={1}>
-          <Text variant="footnote" tone="muted" className="font-mono">
-            {p.sku}
+    <RecordCard onPress={p.onPress} className="gap-2.5">
+      <View className="flex-row items-center gap-3">
+        <IconTile icon="package" tint={p.muted ? 'muted' : 'accent'} />
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="callout" className="font-semibold" numberOfLines={2}>
+            {p.name}
           </Text>
-          {p.category ? ` · ${p.category}` : ''}
-        </Text>
-        {p.measure ? (
-          <Text variant="footnote" numberOfLines={2} testID="stock-measure-line">
+          <Text tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
+            <Text tone="muted" className="font-mono text-[12px] leading-[16px]">
+              {p.sku}
+            </Text>
+            {p.category ? ` · ${p.category}` : ''}
+          </Text>
+        </View>
+        <View className="shrink-0 items-end">
+          <Text className={cn('text-[24px] font-bold leading-[28px] tabular-nums', p.muted ? 'text-muted-foreground' : 'text-primary')}>
+            {p.amount}
+          </Text>
+          {p.sub ? (
+            <Text tone="muted" className="text-[11px] leading-[14px]">
+              {p.sub}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      {p.measure ? (
+        <View className="flex-row items-center gap-1.5 rounded-[10px] bg-muted px-2.5 py-2">
+          <Icon name="package" tone="muted-foreground" size={13} />
+          <Text className="flex-1 text-[12px] leading-[16px] text-secondary-foreground" numberOfLines={2} testID="stock-measure-line">
             {p.measure}
           </Text>
-        ) : null}
-        {p.balance ? (
-          <Text variant="footnote" tone="muted" numberOfLines={1}>
-            {p.balance}
-          </Text>
-        ) : null}
-      </View>
-      <View className="items-end">
-        <Text variant="title" className={p.muted ? 'text-muted-foreground' : ''}>
-          {p.amount}
-        </Text>
-        {p.sub ? (
-          <Text variant="footnote" tone="muted">
-            {p.sub}
-          </Text>
-        ) : null}
-      </View>
-    </Pressable>
+        </View>
+      ) : null}
+      {p.balance?.length ? (
+        <View className="flex-row flex-wrap gap-1.5">
+          {p.balance.map((b) => (
+            <TintPill key={b.key} tint={BALANCE_TINT[b.key] ?? 'muted'} label={t(b.key, { count: b.count })} />
+          ))}
+        </View>
+      ) : null}
+    </RecordCard>
   );
 }
 

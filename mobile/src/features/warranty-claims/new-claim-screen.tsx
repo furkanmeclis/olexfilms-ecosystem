@@ -2,16 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { isApiError } from '@/core/api/errors';
 import { formatDate, PAGE_SIZE, useDebounced, usePagedList, type Warranty } from '@/features/services/lib';
 import { ListBody, ListFooter, SearchField, Section, errorText } from '@/features/services/ui';
 import { VehiclePartPicker } from '@/features/vehicle-parts';
+import { toLatinDigits } from '@/core/digits';
+import { IconTile } from '@/features/center-ops/parts';
 import { Button } from '@/ui/button';
+import { fontFamily } from '@/ui/fonts';
+import { Icon } from '@/ui/icon';
+import { Plate } from '@/ui/plate';
 import { confirmAction } from '@/ui/confirm';
-import { Input } from '@/ui/input';
 import { Text } from '@/ui/text';
 import { useLeaveGuard } from '@/ui/use-leave-guard';
 import { PullRefresh } from '@/ui/pull-refresh';
@@ -21,6 +25,20 @@ import { useClaimLinks } from './hooks';
 import { claimFormMissing } from './lib';
 
 const DESCRIPTION_MAX = 20000;
+
+/** Numbered step title of the form (1 warranty, 2 parts, 3 description). */
+function Step({ n, title }: { n: number; title: string }) {
+  return (
+    <View className="flex-row items-center gap-2 px-1">
+      <View className="size-[22px] items-center justify-center rounded-full bg-primary">
+        <Text className="text-[12px] font-bold leading-[14px] text-primary-foreground">{n}</Text>
+      </View>
+      <Text variant="footnote" tone="muted" className="font-bold">
+        {title}
+      </Text>
+    </View>
+  );
+}
 
 /** Picks the warranty the claim is opened on: active warranties of the scope. */
 function WarrantyPicker({ onPick }: { onPick: (w: Warranty) => void }) {
@@ -99,6 +117,7 @@ export function NewClaimScreen() {
   const [picked, setPicked] = useState<Warranty | null>(null);
   const [parts, setParts] = useState<string[]>([]);
   const [description, setDescription] = useState('');
+  const family = fontFamily('sans');
 
   const preset = useQuery({
     queryKey: ['warranties', 'detail', params.warranty_uuid],
@@ -169,27 +188,39 @@ export function NewClaimScreen() {
         keyboardShouldPersistTaps="handled"
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-4 px-4 pb-12 pt-2">
-        <Section title={t('warranty')}>
+        contentContainerClassName="gap-3.5 px-4 pb-12 pt-2">
+        <View className="gap-2.5">
+          <Step n={1} title={t('warranty')} />
           <Pressable
             accessibilityRole="button"
             onPress={changeWarranty}
-            className="flex-row items-center gap-3 px-4 py-3 active:bg-muted">
-            <View className="flex-1 gap-0.5">
-              <Text variant="body" numberOfLines={1}>
+            className="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
+            style={{ borderCurve: 'continuous' }}>
+            <IconTile icon="warranty" tint="success" />
+            <View className="min-w-0 flex-1 gap-1.5">
+              <Text variant="callout" className="font-bold" numberOfLines={1}>
                 {warranty.product.name}
               </Text>
-              <Text variant="footnote" tone="muted" numberOfLines={1}>
-                {[warranty.vehicle.plate, warranty.public_code].filter(Boolean).join(' · ')}
+              <View className="flex-row flex-wrap items-center gap-1.5">
+                {warranty.vehicle.plate ? <Plate plate={warranty.vehicle.plate} size="sm" /> : null}
+                {warranty.public_code ? (
+                  <Text tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
+                    {warranty.public_code}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+            <View className="rounded-[10px] bg-accent px-2.5 py-1.5">
+              <Text variant="footnote" tone="primary" className="text-[12px] font-bold leading-[16px]">
+                {t('change')}
               </Text>
             </View>
-            <Text variant="footnote" tone="primary" className="font-semibold">
-              {t('change')}
-            </Text>
           </Pressable>
-        </Section>
+        </View>
 
-        <Section title={t('parts_pick')}>
+        <View className="gap-2.5">
+        <Step n={2} title={t('parts_pick')} />
+        <Section>
           {service.isPending ? (
             <Text variant="callout" tone="muted" className="px-4 py-3">
               {t('loading')}
@@ -214,20 +245,29 @@ export function NewClaimScreen() {
             <VehiclePartPicker value={parts} onChange={setParts} allowedKeys={available} framed={false} className="p-3" />
           )}
         </Section>
+        </View>
 
-        <Input
-          label={t('description')}
-          placeholder={t('description_placeholder')}
-          value={description}
-          onChangeText={setDescription}
-          multiline
-          maxLength={DESCRIPTION_MAX}
-          className="min-h-32 py-3"
-        />
-        <Text variant="footnote" tone="muted">
-          {t('new_hint')}
-        </Text>
-        <Button title={t('create')} size="lg" disabled={!ready} loading={create.isPending} onPress={() => create.mutate()} />
+        <View className="gap-2.5">
+          <Step n={3} title={t('description')} />
+          <TextInput
+            accessibilityLabel={t('description')}
+            placeholder={t('description_placeholder')}
+            placeholderTextColorClassName="accent-muted-foreground"
+            value={description}
+            // TEC-1009: Arabic-Indic / Persian digits are stored as Latin (same as Input).
+            onChangeText={(v) => setDescription(toLatinDigits(v))}
+            multiline
+            textAlignVertical="top"
+            maxLength={DESCRIPTION_MAX}
+            className="min-h-[120px] rounded-xl border border-border bg-card p-3.5 text-[16px] text-foreground focus:border-ring"
+            style={family ? { fontFamily: family, borderCurve: 'continuous' } : { borderCurve: 'continuous' }}
+          />
+        </View>
+        <View className="flex-row gap-2.5 rounded-lg bg-muted px-3.5 py-3">
+          <Icon name="camera" tone="muted-foreground" size={16} />
+          <Text className="flex-1 text-[12px] leading-[17px] text-secondary-foreground">{t('new_hint')}</Text>
+        </View>
+        <Button title={t('create')} icon="check" size="lg" disabled={!ready} loading={create.isPending} onPress={() => create.mutate()} />
         {missing ? (
           <Text variant="footnote" tone="muted" className="text-center">
             {t(`missing.${missing}`)}

@@ -3,17 +3,19 @@ import { Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { useCSSVariable } from 'uniwind';
 
 import { api, unwrap } from '@/core/api/client';
 import { useCan } from '@/core/spaces';
 import { addDays, parseDay, startOfWeek, todayIn, ymd } from '@/features/appointments/lib';
-import { Chips, ErrorState, InfoRow, ListSkeleton, useFormat } from '@/features/admin/kit';
+import { ErrorState, ListSkeleton, useFormat } from '@/features/admin/kit';
+import { Bar, IconTile, Segment, type Tint, tintText, useTintColor } from '@/features/center-ops/parts';
+import type { IconName } from '@/ui/icons';
 import { cn } from '@/ui/cn';
 import { EmptyState } from '@/ui/empty-state';
 import { Icon } from '@/ui/icon';
-import { List } from '@/ui/list';
 import { Screen } from '@/ui/screen';
-import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
@@ -21,34 +23,72 @@ import { aggregateOccupancy, type OccupancyLevel, occupancyPercent, summarizeOcc
 
 type View_ = 'day' | 'week';
 
-const BAR: Record<OccupancyLevel, string> = {
-  none: 'bg-muted',
-  low: 'bg-success',
-  medium: 'bg-warning',
-  high: 'bg-warning',
-  full: 'bg-destructive',
-};
-const TONE: Record<OccupancyLevel, StatusTone> = {
-  none: 'neutral',
-  low: 'done',
-  medium: 'progress',
-  high: 'progress',
-  full: 'problem',
+const TINT: Record<OccupancyLevel, Tint> = {
+  none: 'muted',
+  low: 'success',
+  medium: 'warning',
+  high: 'warning',
+  full: 'destructive',
 };
 
-function Bar({ level, percent }: { level: OccupancyLevel; percent: number | null }) {
+function Step({ icon, label, onPress }: { icon: 'back' | 'forward'; label: string; onPress: () => void }) {
   return (
-    <View className="h-2 overflow-hidden rounded-full bg-secondary">
-      <View className={cn('h-2 rounded-full', BAR[level])} style={{ width: `${Math.min(percent ?? 0, 100)}%` }} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={4}
+      onPress={onPress}
+      className="size-11 items-center justify-center rounded-md bg-muted active:opacity-80">
+      <Icon name={icon} tone="primary" />
+    </Pressable>
+  );
+}
+
+/** Donut of the total rate with the percent in the middle (display only). */
+function Ring({ percent, tint, label, caption }: { percent: number | null; tint: Tint; label: string; caption: string }) {
+  const color = useTintColor(tint);
+  const track = useTintColor('muted');
+  const border = useCSSVariable('--color-border');
+  const size = 92;
+  const stroke = 10;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(percent ?? 0, 100));
+  return (
+    <View className="size-[92px] items-center justify-center" accessible accessibilityLabel={`${caption}: ${label}`}>
+      <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={typeof border === 'string' ? border : track} strokeWidth={stroke} fill="none" />
+        {p > 0 ? (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={color}
+            strokeWidth={stroke}
+            fill="none"
+            strokeDasharray={`${(c * p) / 100} ${c}`}
+          />
+        ) : null}
+      </Svg>
+      <Text className="text-[20px] font-bold leading-[24px] tabular-nums">{label}</Text>
+      <Text tone="muted" className="text-[10px] leading-[12px]" numberOfLines={1}>
+        {caption}
+      </Text>
     </View>
   );
 }
 
-function Step({ icon, label, onPress }: { icon: 'back' | 'forward'; label: string; onPress: () => void }) {
+function SummaryLine({ icon, label, value, valueClassName }: { icon: IconName; label: string; value: string; valueClassName?: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8} onPress={onPress} className="size-11 items-center justify-center">
-      <Icon name={icon} tone="primary" />
-    </Pressable>
+    <View className="flex-row items-center gap-2">
+      <Icon name={icon} tone="muted-foreground" size={15} />
+      <Text tone="muted" className="flex-1 text-[12px] leading-[16px]" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text variant="callout" className={cn('font-bold tabular-nums', valueClassName)}>
+        {value}
+      </Text>
+    </View>
   );
 }
 
@@ -108,18 +148,24 @@ export function OccupancyScreen() {
           <EmptyState icon="blocked" title={t('no_access')} />
         ) : (
           <>
-            <Chips
+            <Segment<View_>
               options={[
-                { key: 'day', label: t('occupancy.day') },
-                { key: 'week', label: t('occupancy.week') },
+                { value: 'day', label: t('occupancy.day') },
+                { value: 'week', label: t('occupancy.week') },
               ]}
               value={view}
               onChange={setView}
             />
-            <View className="flex-row items-center justify-between px-2">
+            <View className="flex-row items-center gap-2 rounded-xl border border-border bg-card p-1.5" style={{ borderCurve: 'continuous' }}>
               <Step icon="back" label={t('occupancy.previous')} onPress={() => shift(-1)} />
-              <Pressable accessibilityRole="button" onPress={() => setAnchor(todayIn())}>
-                <Text variant="headline">{label}</Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setAnchor(todayIn())}
+                className="flex-1 flex-row items-center justify-center gap-2">
+                <Icon name="calendar" tone="primary" size={16} />
+                <Text variant="callout" className="shrink font-bold" numberOfLines={1}>
+                  {label}
+                </Text>
               </Pressable>
               <Step icon="forward" label={t('occupancy.next')} onPress={() => shift(1)} />
             </View>
@@ -131,22 +177,47 @@ export function OccupancyScreen() {
               <EmptyState icon="calendar" title={t('occupancy.empty')} />
             ) : (
               <>
-                <List>
-                  <InfoRow label={t('occupancy.organizations')} value={f.number(total.organizations)} />
-                  <InfoRow label={t('occupancy.booked')} value={`${f.number(total.occupied)} / ${f.number(total.capacity)}`} />
-                  <InfoRow label={t('occupancy.rate')} value={pct(total.rate)} last />
-                </List>
+                <View
+                  className="flex-row items-center gap-4 rounded-[20px] border border-border bg-card p-4"
+                  style={{ borderCurve: 'continuous' }}>
+                  <Ring
+                    percent={occupancyPercent(total.rate)}
+                    tint={TINT[total.level]}
+                    label={pct(total.rate)}
+                    caption={t('occupancy.rate')}
+                  />
+                  <View className="flex-1 gap-2.5">
+                    <SummaryLine icon="building" label={t('occupancy.organizations')} value={f.number(total.organizations)} />
+                    <SummaryLine
+                      icon="appointment"
+                      label={t('occupancy.booked')}
+                      value={`${f.number(total.occupied)} / ${f.number(total.capacity)}`}
+                    />
+                    <SummaryLine
+                      icon="chart"
+                      label={t('occupancy.rate')}
+                      value={pct(total.rate)}
+                      valueClassName={total.level === 'none' ? undefined : tintText(TINT[total.level])}
+                    />
+                  </View>
+                </View>
                 <View className="gap-2.5">
                   {rows.map((r) => (
-                    <View key={r.organization_uuid} className="gap-2 rounded-lg border border-border bg-card px-4 py-3">
-                      <View className="flex-row items-center justify-between gap-3">
-                        <Text variant="headline" numberOfLines={1} className="flex-1">
+                    <View
+                      key={r.organization_uuid}
+                      className="gap-2.5 rounded-xl border border-border bg-card p-3.5"
+                      style={{ borderCurve: 'continuous' }}>
+                      <View className="flex-row items-center gap-3">
+                        <IconTile icon="building" tint={TINT[r.level]} size="md" />
+                        <Text variant="callout" numberOfLines={1} className="flex-1 font-semibold">
                           {r.organization_name}
                         </Text>
-                        <StatusPill label={pct(r.rate)} tone={TONE[r.level]} />
+                        <Text className={cn('text-[20px] font-bold leading-[24px] tabular-nums', tintText(TINT[r.level]))}>
+                          {pct(r.rate)}
+                        </Text>
                       </View>
-                      <Bar level={r.level} percent={occupancyPercent(r.rate)} />
-                      <Text variant="footnote" tone="muted">
+                      <Bar percent={occupancyPercent(r.rate) ?? 0} tint={TINT[r.level]} className="h-2" />
+                      <Text tone="muted" className="text-[12px] leading-[16px]">
                         {r.capacity > 0
                           ? t('occupancy.row', { occupied: f.number(r.occupied), capacity: f.number(r.capacity), remaining: f.number(r.remaining) })
                           : t('occupancy.no_capacity')}

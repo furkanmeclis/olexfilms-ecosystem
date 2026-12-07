@@ -10,6 +10,10 @@ import { apiImage } from '@/features/services/intake-photos';
 import { formatDateTime } from '@/features/services/lib';
 import { Sheet } from '@/features/services/sheet';
 import { DetailSkeleton, ErrorState, InfoRow, Section } from '@/features/services/ui';
+import { IconTile, MetaChip, MetaTile, Panel, TileGrid, TimelineRow, toneTint } from '@/features/center-ops/parts';
+import { cn } from '@/ui/cn';
+import type { IconName } from '@/ui/icons';
+import { Plate } from '@/ui/plate';
 import { usePartLabel, VehiclePartPicker } from '@/features/vehicle-parts';
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
@@ -21,9 +25,37 @@ import { toast } from '@/ui/toast';
 
 import { ClaimPhotoCapture, claimKey } from './claim-photo-capture';
 import { useClaimGrants } from './hooks';
+import { CLAIM_ICON } from './claims-list-screen';
 import { canAddClaimPhoto, type ClaimStatus, claimActions, claimTone } from './lib';
 
 type Sheets = 'reject' | 'reopen' | null;
+
+/** Title row inside a section card: icon, title and an optional action on the end. */
+function PanelTitle({ icon, title, right }: { icon: IconName; title: string; right?: React.ReactNode }) {
+  return (
+    <View className="flex-row items-center gap-2">
+      <Icon name={icon} tone="muted-foreground" size={15} />
+      <Text variant="footnote" tone="muted" className="flex-1 font-bold">
+        {title}
+      </Text>
+      {right}
+    </View>
+  );
+}
+
+/** One of the three small label / value cards (organization, service, plate). */
+function InfoTile({ label, value }: { label: string; value?: string | null }) {
+  return (
+    <View className="flex-1 gap-1 rounded-lg border border-border bg-card p-3" style={{ borderCurve: 'continuous' }}>
+      <Text tone="muted" className="text-[11px] leading-[14px]" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text variant="footnote" className="font-bold" numberOfLines={1} selectable>
+        {value || '–'}
+      </Text>
+    </View>
+  );
+}
 
 /** One claim: status, coverage, parts, photos, timeline and the actions the caller may take. */
 export function ClaimDetailScreen() {
@@ -96,17 +128,30 @@ export function ClaimDetailScreen() {
           )
         ) : (
           <>
-            <View className="gap-2 rounded-lg border border-border bg-card p-4">
-              <View className="flex-row items-center justify-between gap-3">
-                <Text variant="title" className="flex-1">
-                  {t('claim_no', { no: c.claim_no })}
-                </Text>
-                <StatusPill label={t(`status.${c.status}`)} tone={claimTone(c.status)} />
+            <Panel hero className="gap-3.5">
+              <View className="flex-row items-center gap-3">
+                <IconTile icon={CLAIM_ICON[c.status]} tint={toneTint(claimTone(c.status))} size="xl" />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text className="text-[19px] font-bold leading-[24px]" numberOfLines={1}>
+                    {t('claim_no', { no: c.claim_no })}
+                  </Text>
+                  <StatusPill label={t(`status.${c.status}`)} tone={claimTone(c.status)} />
+                </View>
               </View>
-              {c.product_name ? <Text variant="callout">{c.product_name}</Text> : null}
-              <Text variant="footnote" tone="muted">
-                {[c.warranty_no, c.plate, formatDateTime(c.created_at, i18n.language)].filter(Boolean).join(' · ')}
-              </Text>
+              {c.plate || c.product_name ? (
+                <View className="flex-row items-center gap-2">
+                  {c.plate ? <Plate plate={c.plate} /> : null}
+                  {c.product_name ? (
+                    <Text variant="footnote" className="min-w-0 flex-1 text-secondary-foreground" numberOfLines={2}>
+                      {c.product_name}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+              <View className="flex-row flex-wrap gap-1.5">
+                {c.warranty_no ? <MetaChip icon="warranty" label={c.warranty_no} /> : null}
+                <MetaChip icon="calendar" label={formatDateTime(c.created_at, i18n.language)} />
+              </View>
               {c.status === 'rejected' && c.rejection_reason ? (
                 <Text variant="footnote" tone="danger">
                   {t('rejection_reason', { reason: c.rejection_reason })}
@@ -184,115 +229,151 @@ export function ClaimDetailScreen() {
                   {t('submit_needs_photo')}
                 </Text>
               ) : null}
-            </View>
+            </Panel>
 
-            <Section title={t('coverage')}>
-              <View className="gap-1 px-4 py-3">
-                <View className="flex-row items-center gap-2">
-                  <Icon name={c.coverage_check.ok ? 'check' : 'alert'} tone={c.coverage_check.ok ? 'primary' : 'destructive'} size={18} />
-                  <Text variant="callout" className="font-semibold">
+            <View
+              className={cn(
+                'gap-2 rounded-[16px] border px-3.5 py-3',
+                c.coverage_check.ok ? 'border-success/30 bg-success/10' : 'border-destructive/30 bg-destructive/10',
+              )}
+              style={{ borderCurve: 'continuous' }}>
+              <View className="flex-row items-center gap-3">
+                <IconTile icon={c.coverage_check.ok ? 'shield' : 'alert'} tint={c.coverage_check.ok ? 'success' : 'destructive'} size="sm" />
+                <View className="flex-1">
+                  <Text tone="muted" className="text-[11px] leading-[14px]">
+                    {t('coverage')}
+                  </Text>
+                  <Text variant="callout" className={cn('font-bold', c.coverage_check.ok ? 'text-success' : 'text-destructive')}>
                     {c.coverage_check.ok ? t('coverage_ok') : t('coverage_not_ok')}
                   </Text>
                 </View>
-                {c.coverage_check.reasons.map((r) => (
-                  <Text key={r} variant="footnote" tone="muted">
-                    {t(`coverage_reason.${r}`)}
-                  </Text>
-                ))}
               </View>
-            </Section>
+              {c.coverage_check.reasons.map((r) => (
+                <Text key={r} variant="footnote" tone="muted">
+                  {t(`coverage_reason.${r}`)}
+                </Text>
+              ))}
+            </View>
 
-            <Section title={t('details')}>
-              <InfoRow label={t('organization')} value={c.organization_name} />
-              <InfoRow label={t('service')} value={c.service_no} />
-              <InfoRow label={t('plate')} value={c.plate} last />
-            </Section>
+            <View className="flex-row gap-2">
+              <InfoTile label={t('organization')} value={c.organization_name} />
+              <InfoTile label={t('service')} value={c.service_no} />
+              <InfoTile label={t('plate')} value={c.plate} />
+            </View>
 
             {c.description ? (
-              <Section title={t('description')}>
-                <Text variant="callout" selectable className="px-4 py-3">
+              <Panel>
+                <PanelTitle icon="message" title={t('description')} />
+                <Text variant="callout" selectable className="leading-[21px]">
                   {c.description}
                 </Text>
-              </Section>
+              </Panel>
             ) : null}
 
-            <Section title={t('parts')}>
+            <Panel>
+              <PanelTitle icon="vehicle" title={t('parts')} />
               {c.parts && c.parts.length > 0 ? (
                 <>
-                  <VehiclePartPicker value={c.parts.map((p) => p.part_key)} readOnly framed={false} className="p-3" />
+                  <VehiclePartPicker value={c.parts.map((p) => p.part_key)} readOnly framed={false} />
                   {/* Per-part notes stay as text under the diagram. */}
                   {c.parts
                     .filter((p) => p.note)
                     .map((p) => (
-                      <View key={p.uuid} className="gap-0.5 border-t border-border px-4 py-2.5">
-                        <Text variant="footnote" className="font-semibold">
-                          {partLabel(p.part_key)}
-                        </Text>
-                        <Text variant="footnote" tone="muted">
+                      <View key={p.uuid} className="gap-1 rounded-md bg-muted p-2.5">
+                        <View className="flex-row items-center gap-1.5">
+                          <View className="size-2 rounded-full bg-destructive" />
+                          <Text variant="footnote" className="font-bold">
+                            {partLabel(p.part_key)}
+                          </Text>
+                        </View>
+                        <Text tone="muted" className="text-[12px] leading-[16px]">
                           {p.note}
                         </Text>
                       </View>
                     ))}
                 </>
               ) : (
-                <Text variant="callout" tone="muted" className="px-4 py-3">
+                <Text variant="callout" tone="muted">
                   {t('parts_empty')}
                 </Text>
               )}
-            </Section>
+            </Panel>
 
-            <Section
-              title={t('photos', { count: photoCount })}
-              right={
-                canAddClaimPhoto(c.status, grants.write) ? (
-                  <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setCapture(true)}>
-                    <Text variant="footnote" tone="primary" className="font-semibold">
-                      {t('photo_add')}
-                    </Text>
-                  </Pressable>
-                ) : undefined
-              }>
-              {photoCount > 0 ? (
-                <View className="flex-row flex-wrap gap-2 p-3">
+            <Panel>
+              <PanelTitle
+                icon="camera"
+                title={t('photos', { count: photoCount })}
+                right={
+                  canAddClaimPhoto(c.status, grants.write) ? (
+                    <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setCapture(true)}>
+                      <Text variant="footnote" tone="primary" className="font-bold">
+                        {t('photo_add')}
+                      </Text>
+                    </Pressable>
+                  ) : undefined
+                }
+              />
+              {photoCount > 0 || canAddClaimPhoto(c.status, grants.write) ? (
+                <View className="flex-row flex-wrap gap-2">
                   {c.photos?.map((p) => (
                     <Pressable
                       key={p.uuid}
                       accessibilityRole="imagebutton"
                       accessibilityLabel={t('photo_open')}
-                      onPress={() => setViewing(p.uuid)}>
+                      onPress={() => setViewing(p.uuid)}
+                      className="aspect-square basis-[31%] overflow-hidden rounded-md bg-secondary">
                       <Image
                         source={apiImage(`/v1/warranty-claims/${uuid}/photos/${p.uuid}`)}
-                        style={{ width: 96, height: 72, borderRadius: 8 }}
+                        style={{ width: '100%', height: '100%' }}
                         contentFit="cover"
                       />
                     </Pressable>
                   ))}
+                  {canAddClaimPhoto(c.status, grants.write) ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t('photo_add')}
+                      onPress={() => setCapture(true)}
+                      className="aspect-square basis-[31%] items-center justify-center rounded-md border-[1.5px] border-dashed border-border active:opacity-80">
+                      <Icon name="addPhoto" tone="primary" size={24} />
+                    </Pressable>
+                  ) : null}
                 </View>
               ) : (
-                <Text variant="callout" tone="muted" className="px-4 py-3">
+                <Text variant="callout" tone="muted">
                   {t('photos_empty')}
                 </Text>
               )}
-            </Section>
+            </Panel>
 
             {c.ai_summary ? (
-              <Section title={t('ai_triage')}>
-                <View className="gap-1 px-4 py-3">
-                  <Text variant="callout" selectable>
-                    {c.ai_summary}
-                  </Text>
-                  <Text variant="footnote" tone="muted">
-                    {[c.ai_damage_type, c.ai_confidence].filter(Boolean).join(' · ')}
-                  </Text>
-                </View>
-              </Section>
+              <Panel>
+                <PanelTitle icon="assistant" title={t('ai_triage')} />
+                <Text variant="callout" selectable>
+                  {c.ai_summary}
+                </Text>
+                <Text variant="footnote" tone="muted">
+                  {[c.ai_damage_type, c.ai_confidence].filter(Boolean).join(' · ')}
+                </Text>
+              </Panel>
             ) : null}
 
             {c.cost_summary ? (
-              <Section title={t('cost')}>
-                <InfoRow label={t('cost_product')} value={`${c.cost_summary.product_cost} ${c.cost_summary.currency}`} />
-                <InfoRow label={t('cost_labor')} value={`${c.cost_summary.labor} ${c.cost_summary.currency}`} last />
-              </Section>
+              <Panel>
+                <PanelTitle icon="accounting" title={t('cost')} />
+                <TileGrid>
+                  <MetaTile
+                    label={t('cost_product')}
+                    value={`${c.cost_summary.product_cost} ${c.cost_summary.currency}`}
+                    valueClassName="text-[16px] leading-[22px] font-bold text-primary"
+                  />
+                  <MetaTile
+                    label={t('cost_labor')}
+                    value={`${c.cost_summary.labor} ${c.cost_summary.currency}`}
+                    valueClassName="text-[16px] leading-[22px] font-bold text-primary"
+                  />
+                </TileGrid>
+              </Panel>
             ) : null}
 
             {c.reapply_service ? (
@@ -303,21 +384,24 @@ export function ClaimDetailScreen() {
             ) : null}
 
             {c.events && c.events.length > 0 ? (
-              <Section title={t('timeline')}>
-                {c.events.map((e, i) => (
-                  <View key={e.uuid} className={`gap-0.5 px-4 py-2.5 ${i < (c.events?.length ?? 0) - 1 ? 'border-b border-border' : ''}`}>
-                    <Text variant="callout">
-                      {e.event_type === 'status_changed' && e.to_status
-                        ? `${e.from_status ? `${t(`status.${e.from_status}`)} → ` : ''}${t(`status.${e.to_status}`)}`
-                        : t(`event.${e.event_type}`)}
-                    </Text>
-                    <Text variant="footnote" tone="muted">
-                      {formatDateTime(e.created_at, i18n.language)}
-                      {e.note ? ` · ${e.note}` : ''}
-                    </Text>
-                  </View>
-                ))}
-              </Section>
+              <Panel className="gap-1">
+                <PanelTitle icon="clock" title={t('timeline')} />
+                <View className="pt-1.5">
+                  {c.events.map((e, i) => (
+                    <TimelineRow
+                      key={e.uuid}
+                      tint={e.to_status ? toneTint(claimTone(e.to_status)) : 'muted'}
+                      last={i === (c.events?.length ?? 0) - 1}
+                      title={
+                        e.event_type === 'status_changed' && e.to_status
+                          ? `${e.from_status ? `${t(`status.${e.from_status}`)} → ` : ''}${t(`status.${e.to_status}`)}`
+                          : t(`event.${e.event_type}`)
+                      }
+                      detail={`${formatDateTime(e.created_at, i18n.language)}${e.note ? ` · ${e.note}` : ''}`}
+                    />
+                  ))}
+                </View>
+              </Panel>
             ) : null}
           </>
         )}

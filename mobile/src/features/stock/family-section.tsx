@@ -6,6 +6,7 @@ import { SectionHeader } from '@/ui/list';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { formatNumber, go } from '@/features/warehouse/format';
+import { IconTile, toneTint } from '@/features/center-ops/parts';
 
 import { useUnitFamily } from './api';
 import { type FamilyStatus, familyStatusTone, looksLikeUnitCode } from './family';
@@ -22,30 +23,37 @@ export type FamilyRow = {
 
 export function FamilyRowView({ row, onPress }: { row: FamilyRow; onPress?: () => void }) {
   const { t } = useTranslation('warehouse');
+  const tone = familyStatusTone(row.status);
+  const detail = [row.holder, row.orderNo ? t('stock.family.order', { no: row.orderNo }) : null].filter(Boolean).join(' · ');
   return (
     <Pressable
       accessibilityRole="button"
       disabled={!onPress}
       onPress={onPress}
-      style={{ marginStart: Math.min(row.depth, 4) * 12 }}
-      className="gap-1 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-      <View className="flex-row items-center gap-2">
-        <Text variant="callout" selectable className="flex-1 font-mono font-semibold" numberOfLines={1}>
+      style={{ marginStart: Math.min(row.depth, 4) * 12, borderCurve: 'continuous' }}
+      className="flex-row items-center gap-3 rounded-[16px] border border-border bg-card px-3.5 py-3 active:opacity-80">
+      <IconTile icon={row.depth === 0 ? 'barcode' : 'hierarchy'} tint={toneTint(tone)} size="sm" />
+      <View className="min-w-0 flex-1 gap-1">
+        <Text variant="footnote" selectable className="font-mono font-bold" numberOfLines={1}>
           {row.barcode}
         </Text>
-        {row.meters ? <Text variant="callout">{`${formatNumber(row.meters, 2)} m`}</Text> : null}
-      </View>
-      <View className="flex-row flex-wrap items-center gap-2">
-        <StatusPill tone={familyStatusTone(row.status)} label={t(`stock.family_status.${row.status}`)} />
-        {row.depth === 0 ? (
-          <Text variant="footnote" tone="muted">
-            {t('stock.family.roll')}
+        <View className="flex-row flex-wrap items-center gap-1.5">
+          <StatusPill tone={tone} label={t(`stock.family_status.${row.status}`)} />
+          {row.depth === 0 ? (
+            <Text tone="muted" className="text-[12px] leading-[16px]">
+              {t('stock.family.roll')}
+            </Text>
+          ) : null}
+        </View>
+        {detail ? (
+          <Text tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
+            {detail}
           </Text>
         ) : null}
-        <Text variant="footnote" tone="muted" numberOfLines={1} className="flex-1">
-          {[row.holder, row.orderNo ? t('stock.family.order', { no: row.orderNo }) : null].filter(Boolean).join(' · ')}
-        </Text>
       </View>
+      {row.meters ? (
+        <Text variant="callout" className="shrink-0 font-bold tabular-nums">{`${formatNumber(row.meters, 2)} m`}</Text>
+      ) : null}
     </Pressable>
   );
 }

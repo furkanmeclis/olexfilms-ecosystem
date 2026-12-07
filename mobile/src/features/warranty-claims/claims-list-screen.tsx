@@ -7,6 +7,10 @@ import { api, unwrap } from '@/core/api/client';
 import { formatDate, PAGE_SIZE, useDebounced, usePagedList } from '@/features/services/lib';
 import { Chips, ListBody, ListFooter, SearchField } from '@/features/services/ui';
 import { Icon } from '@/ui/icon';
+import { IconTile, toneTint } from '@/features/center-ops/parts';
+import type { IconName } from '@/ui/icons';
+import { Plate } from '@/ui/plate';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
@@ -15,6 +19,17 @@ import { useClaimGrants, useClaimLinks } from './hooks';
 import { CLAIM_STATUSES, type ClaimStatus, claimTone, statusParam } from './lib';
 
 type Filter = 'all' | ClaimStatus;
+
+/** Icon of a claim status, next to its pill. */
+export const CLAIM_ICON: Record<ClaimStatus, IconName> = {
+  open: 'report',
+  dealer_review: 'building',
+  center_review: 'clock',
+  approved: 'shield',
+  rejected: 'error',
+  reapplied: 'service',
+  closed: 'check',
+};
 
 /** Warranty claims of the scope: filter by status, search, infinite scroll. */
 export function ClaimsListScreen() {
@@ -60,7 +75,7 @@ export function ClaimsListScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-2 px-4 pb-10"
+        contentContainerClassName="gap-2.5 px-4 pb-10"
         ListHeaderComponent={
           <View className="gap-3 pb-1 pt-2">
             <SearchField value={q} onChange={setQ} placeholder={t('search')} />
@@ -73,7 +88,7 @@ export function ClaimsListScreen() {
               ]}
             />
             {list.total !== undefined && list.items.length > 0 ? (
-              <Text variant="footnote" tone="muted">
+              <Text tone="muted" className="px-1 text-[12px] leading-[16px]">
                 {t('count_results', { count: list.total })}
               </Text>
             ) : null}
@@ -92,27 +107,43 @@ export function ClaimsListScreen() {
             }}
           />
         }
-        renderItem={({ item: c }) => (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(links.detail(c.uuid))}
-            className="gap-1 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-            <View className="flex-row items-center justify-between gap-3">
-              <Text variant="headline" numberOfLines={1} className="flex-1">
-                {t('claim_no', { no: c.claim_no })}
-              </Text>
-              <StatusPill label={t(`status.${c.status}`)} tone={claimTone(c.status)} />
-            </View>
-            {c.product_name ? (
-              <Text variant="callout" numberOfLines={1}>
-                {c.product_name}
-              </Text>
-            ) : null}
-            <Text variant="footnote" tone="muted" numberOfLines={1}>
-              {[c.plate, c.organization_name, formatDate(c.created_at, i18n.language)].filter(Boolean).join(' · ')}
-            </Text>
-          </Pressable>
-        )}
+        renderItem={({ item: c }) => {
+          const tone = claimTone(c.status);
+          return (
+            <RecordCard onPress={() => router.push(links.detail(c.uuid))}>
+              <View className="flex-row items-center gap-3">
+                <IconTile icon={CLAIM_ICON[c.status]} tint={toneTint(tone)} />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text variant="callout" className="font-bold" numberOfLines={1}>
+                    {t('claim_no', { no: c.claim_no })}
+                  </Text>
+                  <StatusPill label={t(`status.${c.status}`)} tone={tone} />
+                </View>
+                <Icon name="forward" tone="muted-foreground" size={16} />
+              </View>
+              {c.plate || c.product_name ? (
+                <View className="flex-row items-center gap-2">
+                  {c.plate ? <Plate plate={c.plate} size="sm" /> : null}
+                  {c.product_name ? (
+                    <Text variant="footnote" className="min-w-0 flex-1 text-secondary-foreground" numberOfLines={1}>
+                      {c.product_name}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
+              <View className="flex-row items-center gap-2 border-t border-border pt-2.5">
+                <Icon name="building" tone="muted-foreground" size={14} />
+                <Text className="min-w-0 flex-1 text-[12px] leading-[16px] text-secondary-foreground" numberOfLines={1}>
+                  {c.organization_name ?? ''}
+                </Text>
+                <Icon name="calendar" tone="muted-foreground" size={14} />
+                <Text tone="muted" className="text-[12px] leading-[16px]">
+                  {formatDate(c.created_at, i18n.language)}
+                </Text>
+              </View>
+            </RecordCard>
+          );
+        }}
         onEndReachedThreshold={0.5}
         onEndReached={() => {
           if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();

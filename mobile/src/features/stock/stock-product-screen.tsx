@@ -1,9 +1,12 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
 import { useSession } from '@/core/auth/session';
 import { Icon } from '@/ui/icon';
+import { IconTile, TintPill, toneTint } from '@/features/center-ops/parts';
+import { cn } from '@/ui/cn';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
@@ -31,15 +34,18 @@ export function StockProductScreen({ base }: { base: string }) {
         keyExtractor={(i) => i.uuid}
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-2 px-4 pb-10 pt-2"
+        contentContainerClassName="gap-2.5 px-4 pb-10 pt-2"
         refreshControl={<PullRefresh busy={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => void query.refetch()} />}
         onEndReachedThreshold={0.5}
         onEndReached={() => query.hasNextPage && !query.isFetchingNextPage && void query.fetchNextPage()}
         ListHeaderComponent={
           total !== undefined ? (
-            <Text variant="footnote" tone="muted" className="pb-1">
-              {t('m.units_count', { count: total })}
-            </Text>
+            <View className="flex-row items-center gap-1.5 self-start rounded-full bg-muted px-2.5 py-1.5">
+              <Icon name="barcode" tone="muted-foreground" size={13} />
+              <Text className="text-[12px] font-semibold leading-[16px] text-secondary-foreground">
+                {t('m.units_count', { count: total })}
+              </Text>
+            </View>
           ) : undefined
         }
         ListEmptyComponent={
@@ -58,6 +64,12 @@ export function StockProductScreen({ base }: { base: string }) {
   );
 }
 
+/**
+ * A unit in a list (mobile redesign): a tile in the status color, the
+ * barcode, status and remnant pills, the amount; the location under a rule.
+ * With `showProduct` (remnants) the product name sits under the barcode and
+ * the pills move down next to the location.
+ */
 export function UnitRow({ unit, onPress, showProduct }: { unit: StockUnitRow; onPress: () => void; showProduct?: boolean }) {
   const { t } = useTranslation('warehouse');
   // TEC-1221 / TEC-1242: a credit unit (a piece or a cut piece) counts in credits.
@@ -72,34 +84,45 @@ export function UnitRow({ unit, onPress, showProduct }: { unit: StockUnitRow; on
       : unit.unit_kind === 'fixed'
         ? `× ${formatNumber(unit.quantity)}`
         : null;
+  const tone = unitStatusTone(unit.status);
+  const pills = (
+    <>
+      <StatusPill tone={tone} label={t(`stock.status.${unit.status}`)} />
+      {/* TEC-1243: a remnant is not offered to orders. */}
+      {unit.remnant ? <TintPill tint="brand" label={t('split.remnant')} /> : null}
+      {credits && credits.credits_remaining <= 0 ? <StatusPill tone="problem" label={t('stock.credits.exhausted_short')} /> : null}
+    </>
+  );
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      className="gap-1.5 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-      <View className="flex-row items-center gap-2">
-        <Text variant="headline" className="flex-1 font-mono" numberOfLines={1}>
-          {unit.barcode}
-        </Text>
-        {amount ? <Text variant="headline">{amount}</Text> : null}
-      </View>
-      {showProduct && unit.product ? (
-        <Text variant="footnote" tone="muted" numberOfLines={1}>
-          {unit.product.name}
-        </Text>
-      ) : null}
-      <View className="flex-row items-center gap-2">
-        <StatusPill tone={unitStatusTone(unit.status)} label={t(`stock.status.${unit.status}`)} />
-        {/* TEC-1243: a remnant is not offered to orders. */}
-        {unit.remnant ? <StatusPill tone="progress" label={t('split.remnant')} /> : null}
-        {credits && credits.credits_remaining <= 0 ? (
-          <StatusPill tone="problem" label={t('stock.credits.exhausted_short')} />
+    <RecordCard onPress={onPress} className="gap-2.5">
+      <View className="flex-row items-center gap-3">
+        <IconTile icon={unit.remnant ? 'stock' : 'barcode'} tint={unit.remnant ? 'brand' : toneTint(tone)} />
+        <View className="min-w-0 flex-1 gap-1">
+          <Text variant="callout" className="font-mono font-bold tracking-[0.5px]" numberOfLines={1}>
+            {unit.barcode}
+          </Text>
+          {showProduct && unit.product ? (
+            <Text tone="muted" className="text-[12px] leading-[16px]" numberOfLines={1}>
+              {unit.product.name}
+            </Text>
+          ) : (
+            <View className="flex-row flex-wrap items-center gap-1.5">{pills}</View>
+          )}
+        </View>
+        {amount ? (
+          <Text className={cn('shrink-0 text-[18px] font-bold leading-[22px] tabular-nums', unit.remnant ? 'text-brand' : 'text-primary')}>
+            {amount}
+          </Text>
         ) : null}
+      </View>
+      <View className="flex-row items-center gap-1.5 border-t border-border pt-2.5">
+        {showProduct ? <View className="flex-row flex-wrap items-center gap-1.5">{pills}</View> : null}
+        <View className="flex-1" />
         <Icon name="location" tone="muted-foreground" size={14} />
-        <Text variant="footnote" tone="muted" numberOfLines={1} className="flex-1">
+        <Text className="shrink text-[12px] leading-[16px] text-secondary-foreground" numberOfLines={1}>
           {unit.location ? unit.location.code || unit.location.name : t('scan.unplaced')}
         </Text>
       </View>
-    </Pressable>
+    </RecordCard>
   );
 }
