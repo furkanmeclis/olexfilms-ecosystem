@@ -36,11 +36,15 @@ ALTER TABLE order_item_units ADD CONSTRAINT chk_order_item_units_credits CHECK (
     credits IS NULL OR (meters IS NOT NULL AND credits BETWEEN 0 AND 1000)
 );
 
+-- The amount trigger lists line_credits; it is recreated after the type change.
+DROP TRIGGER trg_order_items_check_amount ON order_items;
 ALTER TABLE order_items DROP CONSTRAINT chk_order_items_plotter_credits;
 ALTER TABLE order_items DROP CONSTRAINT chk_order_items_line_credits;
 ALTER TABLE order_items
     ALTER COLUMN plotter_credits TYPE INT USING GREATEST(CEIL(plotter_credits), 1)::int,
     ALTER COLUMN line_credits TYPE INT USING GREATEST(CEIL(line_credits), 1)::int;
+CREATE TRIGGER trg_order_items_check_amount BEFORE INSERT OR UPDATE OF product_id, quantity, meters, line_credits ON order_items FOR EACH ROW EXECUTE FUNCTION order_items_check_amount();
+
 ALTER TABLE order_items
     ADD CONSTRAINT chk_order_items_plotter_credits CHECK (
         plotter_credits IS NULL OR (plotter_cut AND plotter_credits BETWEEN 1 AND 1000)
