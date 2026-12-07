@@ -2,12 +2,12 @@ import { useMutation } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { isApiError } from '@/core/api/errors';
 import { useSession } from '@/core/auth/session';
 import { CodeInput } from '@/features/auth/code-input';
+import { IconTile, Panel, StepLabel } from '@/features/customer-space/cards';
 import { Button } from '@/ui/button';
 import { confirmAction } from '@/ui/confirm';
 import { Screen } from '@/ui/screen';
@@ -72,55 +72,73 @@ export function DeleteAccountScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t('delete_title'), headerLargeTitle: false }} />
-      <Screen>
-        <Text variant="body">{t('delete_warning')}</Text>
+      <Screen className="gap-3">
+        <Panel className="border-destructive/40">
+          <IconTile icon="alert" tint="destructive" size="xl" />
+          <Text variant="callout" className="leading-[22px]">
+            {t('delete_warning')}
+          </Text>
+        </Panel>
         {error ? (
           <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
             {error}
           </Text>
         ) : null}
         {!sent ? (
-          <Button
-            variant="destructive"
-            size="lg"
-            title={t('send_code')}
-            loading={request.isPending}
-            onPress={() => request.mutate()}
-          />
+          <>
+            <StepLabel n={1} title={t('code_label')} tint="destructive" />
+            <Panel>
+              <Button
+                variant="secondary"
+                size="lg"
+                icon="send"
+                title={t('send_code')}
+                loading={request.isPending}
+                onPress={() => request.mutate()}
+              />
+            </Panel>
+          </>
         ) : (
-          <View className="gap-4">
-            <Text variant="callout" tone="muted">
-              {t('code_sent')}
-            </Text>
-            <CodeInput
-              value={code}
-              onChange={(v) => {
-                setCode(v);
-                setError(undefined);
-              }}
-              onComplete={confirm}
-              length={CODE_LENGTH}
-              error={!!error}
-              errorKey={errorKey}
-              disabled={remove.isPending}
-              accessibilityLabel={t('code_label')}
-            />
-            <Button
-              variant="destructive"
-              size="lg"
-              title={t('confirm')}
-              loading={remove.isPending}
-              disabled={code.length !== CODE_LENGTH}
-              onPress={() => confirm(code)}
-            />
-            <Button
-              variant="ghost"
-              title={t('resend')}
-              loading={request.isPending}
-              disabled={remove.isPending}
-              onPress={() => request.mutate()}
-            />
-          </View>
+          <>
+            <StepLabel n={2} title={t('delete_step_final')} tint="destructive" />
+            <Panel>
+              <Text variant="footnote" tone="muted">
+                {t('code_sent')}
+              </Text>
+              <Text variant="footnote" className="font-semibold text-secondary-foreground">
+                {t('code_label')}
+              </Text>
+              <CodeInput
+                value={code}
+                onChange={(v) => {
+                  setCode(v);
+                  setError(undefined);
+                }}
+                onComplete={confirm}
+                length={CODE_LENGTH}
+                error={!!error}
+                errorKey={errorKey}
+                disabled={remove.isPending}
+                accessibilityLabel={t('code_label')}
+              />
+              <Button
+                variant="destructive"
+                size="lg"
+                icon="delete"
+                title={t('confirm')}
+                loading={remove.isPending}
+                disabled={code.length !== CODE_LENGTH}
+                onPress={() => confirm(code)}
+              />
+              <Button
+                variant="ghost"
+                title={t('resend')}
+                loading={request.isPending}
+                disabled={remove.isPending}
+                onPress={() => request.mutate()}
+              />
+            </Panel>
+          </>
         )}
       </Screen>
     </>

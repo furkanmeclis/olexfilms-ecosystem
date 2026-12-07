@@ -10,6 +10,7 @@
   "send_code": "Envoyer le code de confirmation",
   "code_sent": "Nous avons envoyé un code de confirmation sur votre téléphone.",
   "code_label": "Code de confirmation",
+  "delete_step_final": "Suppression définitive",
   "confirm": "Supprimer définitivement mon compte",
   "confirm_title": "Supprimer votre compte ?",
   "confirm_body": "Cette action est irréversible.",

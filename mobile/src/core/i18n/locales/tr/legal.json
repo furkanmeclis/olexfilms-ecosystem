@@ -10,6 +10,7 @@
   "send_code": "Onay kodunu gönder",
   "code_sent": "Telefonunuza bir onay kodu gönderdik.",
   "code_label": "Onay kodu",
+  "delete_step_final": "Kalıcı silme",
   "confirm": "Hesabımı kalıcı olarak sil",
   "confirm_title": "Hesabınız silinsin mi?",
   "confirm_body": "Bu işlem geri alınamaz.",

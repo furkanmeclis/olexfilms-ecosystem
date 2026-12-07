@@ -10,6 +10,7 @@
   "send_code": "Bestätigungscode senden",
   "code_sent": "Wir haben Ihnen einen Bestätigungscode aufs Telefon geschickt.",
   "code_label": "Bestätigungscode",
+  "delete_step_final": "Endgültige Löschung",
   "confirm": "Konto endgültig löschen",
   "confirm_title": "Konto löschen?",
   "confirm_body": "Dies kann nicht rückgängig gemacht werden.",

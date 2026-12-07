@@ -2,21 +2,32 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import type { components } from '@/core/api/schema';
 import { formatDate } from '@/features/services/lib';
 import { ListBody } from '@/features/services/ui';
 import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
 import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
 
+import { Chip, ChipRow, IconTile, tintOf } from './cards';
 import { retryPortal, useCustomerLinks } from './lib';
 
 type Claim = components['schemas']['PortalWarrantyClaimStatus'];
+
+const CLAIM_ICON: Record<StatusTone, IconName> = {
+  neutral: 'warrantyClaim',
+  progress: 'clock',
+  info: 'clock',
+  ready: 'clock',
+  done: 'success',
+  problem: 'error',
+};
 
 function claimTone(s: Claim['status']): StatusTone {
   if (s === 'approved' || s === 'closed') return 'done';
@@ -74,28 +85,37 @@ export function CustomerClaimsScreen() {
             empty={{ icon: 'warrantyClaim', title: t('claims_empty'), body: t('claims_empty_body') }}
           />
         }
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole={item.warranty_uuid ? 'button' : undefined}
-            accessibilityState={{ busy: opening === item.warranty_uuid }}
-            disabled={!item.warranty_uuid || !!opening}
-            onPress={() => item.warranty_uuid && void openService(item.warranty_uuid)}
-            className="flex-row items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-            <View className="size-10 items-center justify-center rounded-md bg-secondary">
-              <Icon name="warrantyClaim" tone="primary" size={20} />
-            </View>
-            <View className="flex-1 gap-0.5">
-              <Text variant="callout" className="font-semibold" numberOfLines={1}>
-                {t('claim_created', { date: formatDate(item.created_at, i18n.language) })}
-              </Text>
-              <Text variant="footnote" tone="muted" numberOfLines={1}>
-                {t('claim_updated', { date: formatDate(item.updated_at, i18n.language) })}
-              </Text>
-            </View>
-            <StatusPill label={t(`claim_status.${item.status}`)} tone={claimTone(item.status)} />
-            {item.warranty_uuid ? <Icon name="forward" tone="muted-foreground" size={18} /> : null}
-          </Pressable>
-        )}
+        renderItem={({ item }) => {
+          const tone = claimTone(item.status);
+          return (
+            <Pressable
+              accessibilityRole={item.warranty_uuid ? 'button' : undefined}
+              accessibilityState={{ busy: opening === item.warranty_uuid }}
+              disabled={!item.warranty_uuid || !!opening}
+              onPress={() => item.warranty_uuid && void openService(item.warranty_uuid)}
+              className="gap-3 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
+              style={{ borderCurve: 'continuous' }}>
+              <View className="flex-row items-center gap-3">
+                <IconTile icon={CLAIM_ICON[tone]} tint={tintOf(tone)} size="lg" />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text variant="headline" className="text-[16px] leading-[21px]" numberOfLines={1}>
+                    {t('claim_title')}
+                  </Text>
+                  <StatusPill label={t(`claim_status.${item.status}`)} tone={tone} />
+                </View>
+                {opening === item.warranty_uuid ? (
+                  <ActivityIndicator />
+                ) : item.warranty_uuid ? (
+                  <Icon name="forward" tone="muted-foreground" size={18} />
+                ) : null}
+              </View>
+              <ChipRow>
+                <Chip icon="calendar" label={t('claim_created', { date: formatDate(item.created_at, i18n.language) })} />
+                <Chip icon="clock" label={t('claim_updated', { date: formatDate(item.updated_at, i18n.language) })} />
+              </ChipRow>
+            </Pressable>
+          );
+        }}
         refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}
       />
     </>

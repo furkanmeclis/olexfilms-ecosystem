@@ -10,6 +10,7 @@
   "send_code": "Invia il codice di conferma",
   "code_sent": "Abbiamo inviato un codice di conferma al tuo telefono.",
   "code_label": "Codice di conferma",
+  "delete_step_final": "Eliminazione definitiva",
   "confirm": "Elimina definitivamente il mio account",
   "confirm_title": "Eliminare il tuo account?",
   "confirm_body": "L'operazione non può essere annullata.",

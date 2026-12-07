@@ -9,14 +9,16 @@ import { api, unwrap } from '@/core/api/client';
 import { isApiError } from '@/core/api/errors';
 import type { components } from '@/core/api/schema';
 import { formatDate } from '@/features/services/lib';
-import { DetailSkeleton, ErrorState, Section } from '@/features/services/ui';
+import { DetailSkeleton, ErrorState } from '@/features/services/ui';
 import { Button } from '@/ui/button';
 import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 import { toast } from '@/ui/toast';
 
+import { IconTile, Panel, TintIcon } from './cards';
 import { retryPortal, useFleetRoles } from './lib';
 import { reviewMissing } from './review-lib';
 
@@ -64,36 +66,69 @@ function toAnswers(rows: readonly Row[], values: Values): AnswerInput[] {
   return out;
 }
 
-/** 1-5 stars; read-only when `onChange` is missing. */
-function Stars({ label, value, onChange }: { label: string; value: number; onChange?: (v: number) => void }) {
+/** 1-5 stars; read-only (compact row) when `onChange` is missing, else a card of five buttons. */
+function Stars({
+  label,
+  value,
+  onChange,
+  icon = 'star',
+}: {
+  label: string;
+  value: number;
+  onChange?: (v: number) => void;
+  icon?: IconName;
+}) {
   const { t } = useTranslation('customer');
+  if (!onChange) {
+    return (
+      <View className="flex-row items-center gap-2.5">
+        <Text variant="callout" className="flex-1 font-medium" numberOfLines={2}>
+          {label}
+        </Text>
+        <View
+          className="flex-row gap-0.5"
+          accessible
+          accessibilityLabel={label}
+          accessibilityValue={{ text: t('review_stars', { count: value }) }}>
+          {STARS.map((n) => (
+            <View key={n} className={cn(n > value && 'opacity-30')}>
+              <TintIcon name="star" tint={n <= value ? 'brand' : 'neutral'} size={18} />
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  }
   return (
-    <View className="gap-1.5">
-      <Text variant="callout" className="font-medium">
-        {label}
-      </Text>
-      <View className="flex-row gap-1" accessibilityLabel={label} accessibilityValue={{ text: t('review_stars', { count: value }) }}>
+    <Panel className="gap-2.5">
+      <View className="flex-row items-center gap-2.5">
+        <IconTile icon={icon} size="sm" />
+        <Text variant="callout" className="flex-1 font-semibold" numberOfLines={2}>
+          {label}
+        </Text>
+        {value > 0 ? <Text className="text-[13px] font-bold leading-[18px] text-brand tabular-nums">{`${value}/5`}</Text> : null}
+      </View>
+      <View className="flex-row gap-1.5" accessibilityLabel={label} accessibilityValue={{ text: t('review_stars', { count: value }) }}>
         {STARS.map((n) => {
-          const icon = <Icon name="star" tone={n <= value ? 'primary' : 'muted-foreground'} size={30} />;
-          return onChange ? (
+          const on = n <= value;
+          return (
             <Pressable
               key={n}
               accessibilityRole="button"
               accessibilityLabel={t('review_stars', { count: n })}
               accessibilityState={{ selected: n === value }}
-              hitSlop={4}
               onPress={() => onChange(n)}
-              className={cn('p-0.5', n > value && 'opacity-40')}>
-              {icon}
+              className={cn(
+                'h-11 flex-1 items-center justify-center rounded-md border active:opacity-80',
+                on ? 'border-brand/40 bg-brand/15' : 'border-border bg-muted',
+              )}
+              style={{ borderCurve: 'continuous' }}>
+              <TintIcon name="star" tint={on ? 'brand' : 'neutral'} size={20} />
             </Pressable>
-          ) : (
-            <View key={n} className={cn('p-0.5', n > value && 'opacity-40')}>
-              {icon}
-            </View>
           );
         })}
       </View>
-    </View>
+    </Panel>
   );
 }
 
@@ -108,7 +143,7 @@ function TextBox({ value, onChange, label }: { value: string; onChange: (v: stri
       multiline
       maxLength={COMMENT_MAX}
       textAlignVertical="top"
-      className="min-h-24 rounded-lg border border-border bg-card px-4 py-3 text-[17px] text-foreground focus:border-ring"
+      className="min-h-[88px] rounded-md border border-border bg-background px-3 py-3 text-[15px] text-foreground focus:border-ring"
     />
   );
 }
@@ -157,9 +192,15 @@ function ReviewForm({ uuid, rows }: { uuid: string; rows: Row[] }) {
   });
 
   return (
-    <View className="gap-4 rounded-lg border border-border bg-card p-4">
-      <Stars label={`${t('review_platform')} *`} value={platform} onChange={setPlatform} />
-      <Stars label={`${t('review_product')} *`} value={product} onChange={setProduct} />
+    <View className="gap-3">
+      <Panel className="flex-row items-center">
+        <IconTile icon="star" tint="brand" size="xl" />
+        <Text variant="headline" className="flex-1" numberOfLines={2}>
+          {t('review_service')}
+        </Text>
+      </Panel>
+      <Stars label={`${t('review_platform')} *`} value={platform} onChange={setPlatform} icon="device" />
+      <Stars label={`${t('review_product')} *`} value={product} onChange={setProduct} icon="package" />
       {rows.map((row) =>
         row.question.question_type === 'rating_1_5' ? (
           <Stars
@@ -169,8 +210,8 @@ function ReviewForm({ uuid, rows }: { uuid: string; rows: Row[] }) {
             onChange={(v) => setValues((p) => ({ ...p, [row.key]: v }))}
           />
         ) : (
-          <View key={row.key} className="gap-1.5">
-            <Text variant="callout" className="font-medium">
+          <Panel key={row.key} className="gap-2">
+            <Text variant="callout" className="font-semibold">
               {rowLabel(row) + (row.question.is_required ? ' *' : '')}
             </Text>
             <TextBox
@@ -178,28 +219,39 @@ function ReviewForm({ uuid, rows }: { uuid: string; rows: Row[] }) {
               value={typeof values[row.key] === 'string' ? (values[row.key] as string) : ''}
               onChange={(v) => setValues((p) => ({ ...p, [row.key]: v }))}
             />
-          </View>
+          </Panel>
         ),
       )}
-      <View className="gap-1.5">
-        <Text variant="callout" className="font-medium">
+      <Panel className="gap-2">
+        <Text variant="callout" className="font-semibold">
           {t('review_comment')}
         </Text>
         <TextBox label={t('review_comment_placeholder')} value={comment} onChange={setComment} />
-      </View>
-      <View className="flex-row items-center justify-between gap-3">
-        <Text variant="callout" className="flex-1">
+      </Panel>
+      <Panel className="flex-row items-center">
+        <IconTile icon="hide" size="sm" />
+        <Text variant="callout" className="flex-1 font-semibold">
           {t('review_anonymous')}
         </Text>
         <Switch value={anonymous} onValueChange={setAnonymous} />
-      </View>
+      </Panel>
       {why ? (
         // The button stays disabled; this says why.
-        <Text variant="footnote" tone="muted">
-          {t(`review_missing.${why}`, { first: t('review_platform'), second: t('review_product') })}
-        </Text>
+        <View className="flex-row items-start gap-2 rounded-md bg-warning/10 px-3 py-2.5">
+          <TintIcon name="info" tint="warning" size={16} />
+          <Text variant="footnote" className="flex-1 text-warning">
+            {t(`review_missing.${why}`, { first: t('review_platform'), second: t('review_product') })}
+          </Text>
+        </View>
       ) : null}
-      <Button title={t('review_submit')} size="lg" loading={submit.isPending} disabled={missing} onPress={() => submit.mutate()} />
+      <Button
+        title={t('review_submit')}
+        size="lg"
+        icon="send"
+        loading={submit.isPending}
+        disabled={missing}
+        onPress={() => submit.mutate()}
+      />
     </View>
   );
 }
@@ -210,9 +262,9 @@ function SubmittedReview({ state, rows }: { state: ReviewState; rows: Row[] }) {
   const answerOf = (row: Row) =>
     r.answers.find((a) => a.question_uuid === row.question.uuid && (a.product_uuid ?? null) === (row.product?.uuid ?? null));
   return (
-    <View className="gap-4 rounded-lg border border-border bg-card p-4">
-      <View className="flex-row items-center gap-2">
-        <Icon name="check" tone="primary" size={18} weight="semibold" />
+    <Panel className="gap-4">
+      <View className="flex-row items-center gap-3">
+        <IconTile icon="check" tint="success" />
         <Text variant="callout" className="flex-1 font-semibold">
           {t('review_sent', { date: formatDate(r.created_at, i18n.language) })}
         </Text>
@@ -250,7 +302,7 @@ function SubmittedReview({ state, rows }: { state: ReviewState; rows: Row[] }) {
           {t('review_anonymous_sent')}
         </Text>
       ) : null}
-    </View>
+    </Panel>
   );
 }
 
@@ -277,7 +329,7 @@ export function CustomerServiceReviewScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-4 px-4 pb-12 pt-2"
+        contentContainerClassName="gap-3 px-4 pb-12 pt-2"
         refreshControl={<PullRefresh busy={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         {!state ? (
           q.isPending ? (
@@ -292,24 +344,30 @@ export function CustomerServiceReviewScreen() {
             ) : state.can_review && !readOnly ? (
               <ReviewForm uuid={uuid} rows={rows} />
             ) : (
-              <View className="rounded-lg border border-border bg-card p-4">
-                <Text variant="callout" tone="muted">
+              <Panel className="flex-row items-center">
+                <IconTile icon="info" tint="neutral" size="row" />
+                <Text variant="callout" tone="muted" className="flex-1">
                   {readOnly ? t('review_read_only') : t('review_not_available')}
                 </Text>
-              </View>
+              </Panel>
             )}
             {google ? (
-              <Section title={t('review_google_title')}>
-                <Pressable
-                  accessibilityRole="link"
-                  onPress={() => void WebBrowser.openBrowserAsync(google)}
-                  className="min-h-12 flex-row items-center gap-3 px-4 py-3 active:bg-muted">
-                  <Text variant="callout" tone="primary" className="flex-1">
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => void WebBrowser.openBrowserAsync(google)}
+                className="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
+                style={{ borderCurve: 'continuous' }}>
+                <IconTile icon="globe" />
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text variant="callout" className="font-semibold" numberOfLines={1}>
                     {t('review_google')}
                   </Text>
-                  <Icon name="externalLink" tone="primary" size={18} />
-                </Pressable>
-              </Section>
+                  <Text variant="footnote" tone="muted" numberOfLines={1}>
+                    {t('review_google_title')}
+                  </Text>
+                </View>
+                <Icon name="externalLink" tone="muted-foreground" size={18} />
+              </Pressable>
             ) : null}
           </>
         )}

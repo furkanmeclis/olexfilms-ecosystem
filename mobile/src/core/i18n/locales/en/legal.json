@@ -10,6 +10,7 @@
   "send_code": "Send confirmation code",
   "code_sent": "We sent a confirmation code to your phone.",
   "code_label": "Confirmation code",
+  "delete_step_final": "Permanent deletion",
   "confirm": "Delete my account permanently",
   "confirm_title": "Delete your account?",
   "confirm_body": "This cannot be undone.",

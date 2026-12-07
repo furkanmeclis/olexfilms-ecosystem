@@ -10,6 +10,7 @@
   "send_code": "Təsdiq kodunu göndər",
   "code_sent": "Telefonunuza təsdiq kodu göndərdik.",
   "code_label": "Təsdiq kodu",
+  "delete_step_final": "Birdəfəlik silmə",
   "confirm": "Hesabımı həmişəlik sil",
   "confirm_title": "Hesabınız silinsin?",
   "confirm_body": "Bu əməliyyatı geri qaytarmaq olmur.",

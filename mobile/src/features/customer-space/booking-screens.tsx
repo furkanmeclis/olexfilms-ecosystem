@@ -10,7 +10,7 @@ import type { components } from '@/core/api/schema';
 import { errorMessage, i18n } from '@/core/i18n';
 import { fitsInline, PickerSheet } from '@/features/picker-sheet';
 import { vehicleLabel } from '@/features/services/lib';
-import { ErrorState, Section } from '@/features/services/ui';
+import { ErrorState } from '@/features/services/ui';
 import { Button } from '@/ui/button';
 import { cn } from '@/ui/cn';
 import { EmptyState } from '@/ui/empty-state';
@@ -39,6 +39,7 @@ import {
   uuidParam,
   type DayState,
 } from './booking-lib';
+import { IconTile, Panel, StepLabel } from './cards';
 import { fetchPublicDealers, NEARBY_MAX_RESULTS } from './public-dealers';
 import { type PortalServiceItem, type PortalVehicle, retryPortal, useFleetRoles } from './lib';
 
@@ -126,29 +127,21 @@ export function CustomerBookingScreen() {
           contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           className="flex-1 bg-background"
-          contentContainerClassName="gap-5 px-4 pb-12 pt-2">
-          <Section title={t('booking_step_vehicle')}>
+          contentContainerClassName="gap-3 px-4 pb-12 pt-2">
+          <Step n={1} title={t('booking_step_vehicle')}>
             <VehiclePicker value={vehicle} onChange={setVehicle} />
-          </Section>
+          </Step>
 
-          <Section
-            title={t('booking_step_dealer')}
-            right={
-              dealer ? (
-                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setPickingDealer(true)}>
-                  <Text variant="footnote" tone="primary" className="font-semibold">
-                    {t('booking_change')}
-                  </Text>
-                </Pressable>
-              ) : undefined
-            }>
+          <Step n={2} title={t('booking_step_dealer')}>
             <SheetRow
               icon="location"
               title={dealer ? dealer.name || t('booking_dealer_selected') : null}
+              subtitle={dealer?.name ? t('booking_dealer_selected') : null}
               placeholder={t('booking_dealer_pick')}
+              change={dealer ? t('booking_change') : undefined}
               onPress={() => setPickingDealer(true)}
             />
-          </Section>
+          </Step>
           <DealerSheet
             visible={pickingDealer}
             selected={dealer}
@@ -156,7 +149,7 @@ export function CustomerBookingScreen() {
             onClose={() => setPickingDealer(false)}
           />
 
-          <Section title={t('booking_step_time')}>
+          <Step n={3} title={t('booking_step_time')}>
             {dealer ? (
               <SlotPicker
                 dealerUuid={dealer.uuid}
@@ -179,21 +172,24 @@ export function CustomerBookingScreen() {
                 {t('booking_pick_dealer_first')}
               </Text>
             )}
-          </Section>
+          </Step>
 
-          <Input
-            label={t('booking_note')}
-            placeholder={t('booking_note_hint')}
-            value={note}
-            onChangeText={setNote}
-            maxLength={2000}
-            multiline
-            className="min-h-24 py-3"
-            textAlignVertical="top"
-          />
+          <Panel>
+            <Input
+              label={t('booking_note')}
+              placeholder={t('booking_note_hint')}
+              value={note}
+              onChangeText={setNote}
+              maxLength={2000}
+              multiline
+              className="min-h-24 py-3"
+              textAlignVertical="top"
+            />
+          </Panel>
 
           <Button
             size="lg"
+            icon="appointment"
             title={create.isPending ? t('booking_booking') : t('booking_confirm')}
             disabled={!ready || create.isPending}
             onPress={() => {
@@ -204,6 +200,18 @@ export function CustomerBookingScreen() {
         </ScrollView>
       )}
     </>
+  );
+}
+
+/** Numbered step: caption above a card that holds its rows. */
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <View className="gap-2">
+      <StepLabel n={n} title={title} />
+      <View className="overflow-hidden rounded-xl border border-border bg-card" style={{ borderCurve: 'continuous' }}>
+        {children}
+      </View>
+    </View>
   );
 }
 
@@ -224,9 +232,9 @@ function RadioRow({
       accessibilityState={{ selected }}
       onPress={onPress}
       className={cn(
-        'min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-80',
+        'min-h-14 flex-row items-center gap-3 p-3.5 active:opacity-80',
         !last && 'border-b border-border',
-        selected && 'bg-secondary',
+        selected && 'bg-muted',
       )}>
       {children}
       {selected ? <Icon name="check" tone="primary" size={18} /> : null}
@@ -240,21 +248,25 @@ function SheetRow({
   title,
   subtitle,
   placeholder,
+  change,
   onPress,
 }: {
   icon: IconName;
   title: string | null;
   subtitle?: string | null;
   placeholder: string;
+  /** "Change" chip in place of the chevron once something is chosen. */
+  change?: string;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title ?? placeholder}
+      accessibilityHint={change}
       onPress={onPress}
-      className="min-h-14 flex-row items-center gap-3 px-4 py-3 active:bg-muted">
-      <Icon name={icon} tone="primary" size={20} />
+      className="min-h-14 flex-row items-center gap-3 p-3.5 active:bg-muted">
+      <IconTile icon={icon} />
       <View className="min-w-0 flex-1">
         <Text variant={title ? 'headline' : 'body'} tone={title ? 'default' : 'muted'} numberOfLines={2}>
           {title ?? placeholder}
@@ -265,7 +277,15 @@ function SheetRow({
           </Text>
         ) : null}
       </View>
-      <Icon name="chevronDown" tone="muted-foreground" size={16} />
+      {change ? (
+        <View className="rounded-[9px] bg-muted px-2.5 py-1.5">
+          <Text variant="footnote" tone="primary" className="text-[12px] font-bold leading-[16px]">
+            {change}
+          </Text>
+        </View>
+      ) : (
+        <Icon name="chevronDown" tone="muted-foreground" size={16} />
+      )}
     </Pressable>
   );
 }
@@ -316,6 +336,7 @@ function VehiclePicker({ value, onChange }: { value: string | null; onChange: (u
           title={current ? title(current) : null}
           subtitle={current ? subtitle(current) : null}
           placeholder={t('booking_vehicle_pick')}
+          change={current ? t('booking_change') : undefined}
           onPress={() => setOpen(true)}
         />
         <PickerSheet
@@ -340,7 +361,7 @@ function VehiclePicker({ value, onChange }: { value: string | null; onChange: (u
         const label = vehicleLabel(v.car_brand?.name, v.car_model?.name, v.model_year);
         return (
           <RadioRow key={v.uuid} selected={v.uuid === value} last={i === vehicles.length - 1} onPress={() => onChange(v.uuid)}>
-            <Icon name="vehicle" tone="muted-foreground" size={20} />
+            <IconTile icon="vehicle" />
             <View className="flex-1">
               <Text variant="headline" numberOfLines={1}>
                 {v.plate || label || t('vehicle')}
@@ -536,21 +557,21 @@ function SlotPicker({
   };
 
   return (
-    <View className="gap-3 p-3">
-      <View className="flex-row items-center justify-between">
-        <Button
-          variant="ghost"
-          title={t('booking_prev_days')}
+    <View className="gap-3 p-3.5">
+      <View className="flex-row items-center justify-between gap-2">
+        <NavButton
+          icon="back"
+          label={t('booking_prev_days')}
           disabled={from <= first}
           onPress={() => move(-BOOKING_WINDOW_DAYS)}
         />
-        <Text variant="footnote" tone="muted">
+        <Text variant="callout" className="flex-1 text-center font-semibold" numberOfLines={1}>
           {formatDayLabel(from, lang, { day: 'numeric', month: 'short' })} –{' '}
           {formatDayLabel(to, lang, { day: 'numeric', month: 'short' })}
         </Text>
-        <Button
-          variant="ghost"
-          title={t('booking_next_days')}
+        <NavButton
+          icon="forward"
+          label={t('booking_next_days')}
           disabled={addDaysIso(from, BOOKING_WINDOW_DAYS) > last}
           onPress={() => move(BOOKING_WINDOW_DAYS)}
         />
@@ -568,30 +589,41 @@ function SlotPicker({
       ) : q.error ? (
         <ErrorState error={q.error} onRetry={() => void q.refetch()} />
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-1.5">
           {days.map((d) => {
             const state = dayState(d);
             const bookable = state === 'bookable';
             const on = d.date === day;
+            const noteTone = on
+              ? 'text-primary-foreground'
+              : bookable
+                ? 'text-success'
+                : state === 'full'
+                  ? 'text-destructive'
+                  : 'text-muted-foreground';
             return (
               <Pressable
                 key={d.date}
                 accessibilityRole="button"
+                accessibilityLabel={formatDayLabel(d.date, lang, { weekday: 'long', day: 'numeric', month: 'long' })}
                 accessibilityState={{ selected: on, disabled: !bookable }}
                 disabled={!bookable}
                 onPress={() => onDay(d.date)}
                 className={cn(
-                  'min-h-[76px] w-[84px] items-center justify-center gap-0.5 rounded-lg border px-2',
-                  on ? 'border-primary bg-primary' : 'border-border bg-card',
-                  !bookable && 'opacity-50',
-                )}>
-                <Text variant="caption" className={cn(on && 'text-primary-foreground')}>
+                  'w-[62px] items-center gap-0.5 rounded-[14px] border px-1 py-2.5',
+                  on ? 'border-primary bg-primary' : 'border-border bg-muted',
+                  !bookable && 'opacity-55',
+                )}
+                style={{ borderCurve: 'continuous' }}>
+                <Text
+                  variant="caption"
+                  className={cn('text-[10px] font-bold leading-[12px]', on ? 'text-primary-foreground' : 'text-muted-foreground')}>
                   {formatDayLabel(d.date, lang, { weekday: 'short' })}
                 </Text>
-                <Text variant="headline" className={cn(on && 'text-primary-foreground')}>
-                  {formatDayLabel(d.date, lang, { day: 'numeric', month: 'short' })}
+                <Text className={cn('text-[19px] font-extrabold leading-[24px] tabular-nums', on && 'text-primary-foreground')}>
+                  {formatDayLabel(d.date, lang, { day: 'numeric' })}
                 </Text>
-                <Text variant="caption" className={cn(on && 'text-primary-foreground')} numberOfLines={1}>
+                <Text className={cn('text-[10px] font-bold leading-[12px]', noteTone)} numberOfLines={1}>
                   {bookable ? t('booking_day_free', { count: d.remaining_capacity }) : notes[state]}
                 </Text>
               </Pressable>
@@ -601,10 +633,13 @@ function SlotPicker({
       )}
 
       {selected && dayState(selected) === 'bookable' ? (
-        <View className="gap-2">
-          <Text variant="footnote" tone="muted" className="font-medium">
-            {tz ? t('booking_pick_time_zone', { zone: tz }) : t('booking_pick_time')}
-          </Text>
+        <View className="gap-2.5">
+          <View className="flex-row items-center gap-1.5">
+            <Icon name="clock" tone="muted-foreground" size={14} />
+            <Text variant="footnote" tone="muted" className="flex-1">
+              {tz ? t('booking_pick_time_zone', { zone: tz }) : t('booking_pick_time')}
+            </Text>
+          </View>
           <View className="flex-row flex-wrap gap-2">
             {selected.slots.map((s) => {
               const on = slot?.start === s.start;
@@ -615,9 +650,10 @@ function SlotPicker({
                   accessibilityState={{ selected: on }}
                   onPress={() => onSlot(s)}
                   className={cn(
-                    'min-h-11 min-w-[72px] items-center justify-center rounded-md border px-3',
-                    on ? 'border-primary bg-primary' : 'border-border bg-card',
-                  )}>
+                    'min-h-11 min-w-[72px] grow basis-[22%] items-center justify-center rounded-md border px-3',
+                    on ? 'border-primary bg-primary' : 'border-border bg-muted',
+                  )}
+                  style={{ borderCurve: 'continuous' }}>
                   <Text variant="callout" className={cn('font-semibold', on && 'text-primary-foreground')}>
                     {formatSlotTime(s.start, lang, tz)}
                   </Text>
@@ -632,5 +668,35 @@ function SlotPicker({
         </Text>
       ) : null}
     </View>
+  );
+}
+
+/** Square arrow button of the day window (previous / next days). */
+function NavButton({
+  icon,
+  label,
+  disabled,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      hitSlop={4}
+      onPress={onPress}
+      className={cn(
+        'size-9 items-center justify-center rounded-[11px] border border-border bg-muted active:opacity-80',
+        disabled && 'opacity-40',
+      )}
+      style={{ borderCurve: 'continuous' }}>
+      <Icon name={icon} tone="foreground" size={18} />
+    </Pressable>
   );
 }

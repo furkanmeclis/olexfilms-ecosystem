@@ -10,6 +10,7 @@ import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
+import { Chip, ChipRow, IconTile, Panel, TintIcon } from './cards';
 import { portalFiles, useDirectDownload } from './files';
 import { PAGE_SIZE, usePortalPages } from './lib';
 
@@ -19,43 +20,44 @@ function ContractRow({ c, busy, onOpen }: { c: Contract; busy: boolean; onOpen: 
   const { t, i18n } = useTranslation('customer');
   const vehicle = [c.plate, vehicleLabel(c.car_brand_name, c.car_model_name, c.model_year)].filter(Boolean).join(' · ');
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('contract_open')}
-      disabled={!c.pdf_ready || busy}
-      onPress={onOpen}
-      className="gap-1 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
+    <Panel>
       <View className="flex-row items-center gap-3">
-        <View className="size-10 items-center justify-center rounded-md bg-secondary">
-          <Icon name="report" tone="primary" size={20} />
-        </View>
-        <View className="flex-1 gap-0.5">
-          <Text variant="headline" numberOfLines={1}>
+        <IconTile icon="report" size="lg" />
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="headline" className="text-[16px] leading-[21px]" numberOfLines={1}>
             {t('contract_no', { no: c.contract_no })}
           </Text>
           <Text variant="footnote" tone="muted" numberOfLines={1}>
             {[c.organization?.name, formatDate(c.executed_at ?? c.created_at, i18n.language)].filter(Boolean).join(' · ')}
           </Text>
         </View>
-        {busy ? (
-          <ActivityIndicator />
-        ) : c.pdf_ready ? (
-          <Icon name="share" tone="primary" size={20} />
-        ) : (
-          <Text variant="footnote" tone="muted">
+      </View>
+      <ChipRow>
+        {vehicle ? <Chip icon="vehicle" label={vehicle} /> : null}
+        <Chip icon="service" label={t('contract_service', { no: c.service.service_no })} />
+      </ChipRow>
+      {c.pdf_ready ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('contract_open')}
+          accessibilityState={{ busy }}
+          disabled={busy}
+          onPress={onOpen}
+          className="min-h-[42px] flex-row items-center justify-center gap-2 rounded-md bg-secondary px-4 active:opacity-80">
+          {busy ? <ActivityIndicator /> : <Icon name="share" tone="primary" size={17} />}
+          <Text variant="callout" tone="primary" className="text-[14px] font-semibold">
+            {t('contract_open')}
+          </Text>
+        </Pressable>
+      ) : (
+        <View className="min-h-[42px] flex-row items-center justify-center gap-2 rounded-md bg-warning/10 px-4">
+          <TintIcon name="clock" tint="warning" size={17} />
+          <Text variant="callout" className="text-[14px] font-semibold text-warning">
             {t('contract_not_ready')}
           </Text>
-        )}
-      </View>
-      {vehicle ? (
-        <Text variant="footnote" tone="muted" numberOfLines={1}>
-          {vehicle}
-        </Text>
-      ) : null}
-      <Text variant="footnote" tone="muted" numberOfLines={1}>
-        {t('contract_service', { no: c.service.service_no })}
-      </Text>
-    </Pressable>
+        </View>
+      )}
+    </Panel>
   );
 }
 

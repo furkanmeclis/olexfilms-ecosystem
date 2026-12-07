@@ -8,7 +8,8 @@ import { api, unwrap } from '@/core/api/client';
 import { isApiError } from '@/core/api/errors';
 import { errorMessage } from '@/core/i18n';
 import { formatDateTime } from '@/features/services/lib';
-import { Chips, ListBody, ListFooter } from '@/features/services/ui';
+import { ListBody, ListFooter } from '@/features/services/ui';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
@@ -85,14 +86,17 @@ export function CustomerAppointmentsScreen() {
         keyExtractor={(a) => a.uuid}
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
-        contentContainerClassName="gap-2.5 px-4 pb-10"
+        contentContainerClassName="gap-3 px-4 pb-10"
         ListHeaderComponent={
-          <View className="gap-2 pb-1 pt-2">
-            <Chips options={chips} value={period} onChange={setPeriod} />
+          <View className="gap-3 pb-0.5 pt-2">
+            <Segmented options={chips} value={period} onChange={setPeriod} />
             {period === 'upcoming' && list.items.length > 0 ? (
-              <Text variant="footnote" tone="muted">
-                {t('appointment_cancel_hint')}
-              </Text>
+              <View className="flex-row items-center gap-2 px-1">
+                <Icon name="info" tone="muted-foreground" size={15} />
+                <Text variant="footnote" tone="muted" className="flex-1">
+                  {t('appointment_cancel_hint')}
+                </Text>
+              </View>
             ) : null}
           </View>
         }
@@ -130,5 +134,43 @@ export function CustomerAppointmentsScreen() {
         }
       />
     </>
+  );
+}
+
+/** Two-way switch of the list (upcoming / past) in the redesign's segmented look. */
+function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View
+      accessibilityRole="tablist"
+      className="flex-row rounded-[14px] border border-border bg-card p-[3px]"
+      style={{ borderCurve: 'continuous' }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.value)}
+            className={cn('min-h-[38px] flex-1 items-center justify-center rounded-[11px] px-2', on && 'bg-primary')}
+            style={{ borderCurve: 'continuous' }}>
+            <Text
+              variant="footnote"
+              className={cn('font-semibold', on ? 'font-bold text-primary-foreground' : 'text-secondary-foreground')}
+              numberOfLines={1}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
