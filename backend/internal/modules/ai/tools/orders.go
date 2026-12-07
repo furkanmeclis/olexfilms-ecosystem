@@ -7,6 +7,7 @@ import (
 	"time"
 
 	ordersuc "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/orders/usecase"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/features"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/rbac"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/scopefilter"
@@ -166,11 +167,11 @@ type orderLine struct {
 	Meters   *string `json:"meters,omitempty"`
 	// SaleMeasure and LineCredits (TEC-1244): box or meter; the usage
 	// credits of each cut piece of a meter line.
-	SaleMeasure string `json:"sale_measure"`
-	LineCredits *int32 `json:"line_credits,omitempty"`
-	Assigned    string `json:"assigned"`
-	UnitPrice   string `json:"unit_price,omitempty"`
-	LineTotal   string `json:"line_total,omitempty"`
+	SaleMeasure string            `json:"sale_measure"`
+	LineCredits *creditamt.Amount `json:"line_credits,omitempty"`
+	Assigned    string            `json:"assigned"`
+	UnitPrice   string            `json:"unit_price,omitempty"`
+	LineTotal   string            `json:"line_total,omitempty"`
 }
 
 type orderStatusLog struct {

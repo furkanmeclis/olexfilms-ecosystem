@@ -1052,7 +1052,7 @@ func TestPhotoStandardGrants(t *testing.T) {
 	}
 	// Append-only: TEC-1008 stock.bulk and TEC-1351 integration API keys
 	// follow it.
-	if prev := Permissions[len(Permissions)-3]; prev.Slug != PermPhotoStandardOverride {
+	if prev := Permissions[len(Permissions)-4]; prev.Slug != PermPhotoStandardOverride {
 		t.Fatalf("catalog is append-only; before the last = %s", prev.Slug)
 	}
 	want := map[string]map[string]Scope{
@@ -1110,7 +1110,7 @@ func TestStockBulkGrant(t *testing.T) {
 		t.Fatalf("stock.bulk def = %+v", def)
 	}
 	// Append-only: TEC-1351 integration API keys follow it.
-	if prev := Permissions[len(Permissions)-2]; prev.Slug != PermStockBulk {
+	if prev := Permissions[len(Permissions)-3]; prev.Slug != PermStockBulk {
 		t.Fatalf("catalog is append-only; before the last = %s", prev.Slug)
 	}
 	for _, r := range Roles {
@@ -1133,8 +1133,9 @@ func TestIntegrationAPIKeysGrant(t *testing.T) {
 	if !ok || !def.SuperAdminOnly || !def.Sensitive || def.Module != "integrations" {
 		t.Fatalf("api keys def = %+v", def)
 	}
-	if last := Permissions[len(Permissions)-1]; last.Slug != PermPlatformIntegrationAPIKeysManage {
-		t.Fatalf("catalog is append-only; last = %s", last.Slug)
+	// Append-only: the credit rules permission follows it.
+	if prev := Permissions[len(Permissions)-2]; prev.Slug != PermPlatformIntegrationAPIKeysManage {
+		t.Fatalf("catalog is append-only; before the last = %s", prev.Slug)
 	}
 	for _, r := range Roles {
 		if r.Slug == RoleSuperAdmin {
@@ -1252,5 +1253,34 @@ func TestStaffSeeNoPrices(t *testing.T) {
 	wh, _ := RoleBySlug(RoleDistributorWarehouseStaff)
 	if wh.Grants[PermOrganizationsRead] != ScopeSubtree || wh.Grants[PermOrganizationsWrite] != "" {
 		t.Fatalf("distributor_warehouse_staff organizations = %q/%q", wh.Grants[PermOrganizationsRead], wh.Grants[PermOrganizationsWrite])
+	}
+}
+
+// Kredi tanımları (000210): credit_rules.manage is last in the catalog,
+// held by super_admin (all) and the center owner (brand) only.
+func TestCreditRulesManageGrant(t *testing.T) {
+	def, ok := PermissionBySlug(PermCreditRulesManage)
+	if !ok || def.Module != "credit_rules" || def.SuperAdminOnly || !def.Allows(ScopeBrand) || !def.Allows(ScopeAll) {
+		t.Fatalf("credit_rules.manage def = %+v", def)
+	}
+	if last := Permissions[len(Permissions)-1]; last.Slug != PermCreditRulesManage {
+		t.Fatalf("catalog is append-only; last = %s", last.Slug)
+	}
+	for _, r := range Roles {
+		got, held := RoleGrants(r)[PermCreditRulesManage]
+		switch r.Slug {
+		case RoleSuperAdmin:
+			if got != ScopeAll {
+				t.Fatalf("super_admin credit_rules.manage = %q", got)
+			}
+		case RoleCenterOwner:
+			if got != ScopeBrand {
+				t.Fatalf("center_owner credit_rules.manage = %q", got)
+			}
+		default:
+			if held {
+				t.Fatalf("%s must not hold %s", r.Slug, PermCreditRulesManage)
+			}
+		}
 	}
 }

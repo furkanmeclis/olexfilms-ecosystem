@@ -26,6 +26,9 @@ export type VehicleCreateInput = Schemas["VehicleCreateInput"];
 export type ServiceItem = Schemas["ServiceItem"];
 export type ServiceItemInput = Schemas["ServiceItemInput"];
 export type ServiceStockUnit = Schemas["ServiceStockUnit"];
+/** Kredi tanımları: credits an item would take (POST /v1/credit-rules/quote). */
+export type CreditQuote = Schemas["CreditQuote"];
+export type CreditQuoteInput = Schemas["CreditQuoteInput"];
 export type ServiceStatus = Schemas["ServiceStatus"];
 export type ServiceStatusLog = Schemas["ServiceStatusLog"];
 export type ServiceImage = Schemas["ServiceImage"];
@@ -124,6 +127,15 @@ export const serviceWizardService = {
       `/v1/services/${enc(uuid)}/stock-units`,
       { query: { limit: 20, offset: 0, ...params } },
     );
+  },
+  /**
+   * Kredi tanımları: the credits the unit would take for the parts on the
+   * service's vehicle (same resolution and tolerance as addItem).
+   */
+  quoteCredits(body: CreditQuoteInput) {
+    return platformRequest<CreditQuote>("POST", "/v1/credit-rules/quote", {
+      body,
+    });
   },
   addItem(uuid: string, body: ServiceItemInput) {
     return platformRequest<Service>("POST", `/v1/services/${enc(uuid)}/items`, {

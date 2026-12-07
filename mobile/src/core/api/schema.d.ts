@@ -13841,7 +13841,7 @@ export interface paths {
         put?: never;
         /**
          * Add a stock unit to a service (by barcode)
-         * @description Only while the service is draft, pending or processing (409 SERVICE_NOT_EDITABLE). The unit must be held by the service organization (serial: available or placed; fixed barcode: enough pieces on hand), else 409 SERVICE_UNIT_NOT_AVAILABLE. A serial unit already in an open service (this one included) is 409 SERVICE_UNIT_IN_USE; a roll may be cut (partial, meters) for several services but a whole roll excludes other uses. applied_parts must be in the product category's available_parts. TEC-1221 (kredili kod): a serial piece unit takes one usage credit per service (finish_product takes all the rest) and may sit in several open services while it has credits; with none left it is 409 UNIT_CREDITS_EXHAUSTED, twice in the same service 409 SERVICE_UNIT_IN_USE. Removing the item or cancelling the service gives the credits back; completion consumes the unit only when its last credit is used and no other open service holds it. TEC-1230: a partial cut shorter than the product's `min_cut_meters` answers 422 SERVICE_ITEM_BELOW_MIN_CUT unless it takes the whole rest of the roll (a remnant). TEC-1242 (K4): a cut piece shipped on a meter line carries that line's credits (`credits` in the stock picker) and is used like a credit piece — kind full, one credit per service, its meters are never cut; kind partial on it is 400 (field kind). A roll without line credits keeps the meter consumption.
+         * @description Only while the service is draft, pending or processing (409 SERVICE_NOT_EDITABLE). The unit must be held by the service organization (serial: available or placed; fixed barcode: enough pieces on hand), else 409 SERVICE_UNIT_NOT_AVAILABLE. A serial unit already in an open service (this one included) is 409 SERVICE_UNIT_IN_USE; a roll may be cut (partial, meters) for several services but a whole roll excludes other uses. applied_parts must be in the product category's available_parts. TEC-1221 (kredili kod): a serial piece unit takes the usage credits the selected parts need (kredi tanımları: per part credit rules of the product, car_model > body_type > car_brand > default; no rule = 1 credit) and finish_product takes all the rest. The server computes the amount; within the brand tolerance (yellow / orange) the item takes what is left and the remaining credits drop to 0; beyond it the answer is 409 UNIT_CREDITS_INSUFFICIENT (details and data: required, remaining, level). The item records credits_required, credits_charged and credit_level. Twice in the same service is 409 SERVICE_UNIT_IN_USE. Removing the item or cancelling the service gives the credits back; completion consumes the unit only when its last credit is used and no other open service holds it. Every refund gives back exactly what the item took. TEC-1230: a partial cut shorter than the product's `min_cut_meters` answers 422 SERVICE_ITEM_BELOW_MIN_CUT unless it takes the whole rest of the roll (a remnant). TEC-1242 (K4): a cut piece shipped on a meter line carries that line's credits (`credits` in the stock picker) and is used like a credit piece — kind full, one credit per service, its meters are never cut; kind partial on it is 400 (field kind). A roll without line credits keeps the meter consumption.
          */
         post: operations["addServiceItem"];
         delete?: never;
@@ -18994,6 +18994,142 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/credit-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the credit rules of the brand
+         * @description Kredi tanımları. Per product usage credits of every part of the product category's available_parts, for a scope: default (all models, one per product), car_brand, body_type or car_model. Needs credit_rules.manage or services.write. Default sort `scope` puts the default rules first; sort whitelist product, scope, target, updated_at (id tiebreak).
+         */
+        get: operations["listCreditRules"];
+        put?: never;
+        /**
+         * Create or update credit rules (products × targets)
+         * @description Needs credit_rules.manage (super admin, center owner). One rule per product × target is created, or its part values replaced when it exists (upsert). Every part of each product's category needs a value (0 is a value); a part no selected product has is 400. `targets` is empty for scope default, else only the list of the scope (car_brand_uuids, car_model_uuids or body_types from GET /v1/car-body-types). Credits have at most 2 decimals, 0..1000.
+         */
+        post: operations["upsertCreditRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/credit-rules/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview the credits a service item would take
+         * @description The same resolution and tolerance as adding the item to a service (POST /v1/services/{uuid}/items). Per part: car_model > body_type (the model's body type) > car_brand > default; no applicable rule (or no part) = the legacy 1 credit (`legacy` true, parts with source legacy). Tolerance with R = remaining and overage = required − R: ok (overage ≤ 0), yellow (≤ R × tolerance_pct / 100), orange (≤ that + extra_credits), red (refused, the item answers 409 UNIT_CREDITS_INSUFFICIENT). Yellow / orange charge R (remaining drops to 0). The unit is given by unit_uuid or barcode, the vehicle by car_model_uuid, service_uuid or car_brand_uuid (none: default rules only). Needs services.write or credit_rules.manage.
+         */
+        post: operations["quoteCreditRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/credit-rules/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        /** Read a credit rule */
+        get: operations["getCreditRule"];
+        /**
+         * Replace the part values of a credit rule
+         * @description Needs credit_rules.manage. Every part of the product's category needs a value.
+         */
+        put: operations["updateCreditRule"];
+        post?: never;
+        /**
+         * Delete a credit rule
+         * @description Needs credit_rules.manage. A default rule cannot be deleted (409 CREDIT_RULE_DEFAULT); a car_brand, body_type or car_model rule can.
+         */
+        delete: operations["deleteCreditRule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/car-body-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Body types of the vehicle catalog
+         * @description The distinct body types of the active car models (view car_body_types), sorted.
+         */
+        get: operations["listCarBodyTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/credit-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the brand credit tolerance
+         * @description Zero values when never set. Needs credit_rules.manage or services.write.
+         */
+        get: operations["getCreditSettings"];
+        /**
+         * Set the brand credit tolerance
+         * @description Needs credit_rules.manage. tolerance_pct 0..100, extra_credits 0..1000 (2 decimals).
+         */
+        put: operations["updateCreditSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/usage-credits/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the default usage credits of many products
+         * @description Needs credit_rules.manage. Sets products.usage_credits of the given products (or of every product of the brand with `all`) in one statement; the client asks for confirmation first.
+         */
+        post: operations["bulkUpdateProductUsageCredits"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/platform/part-consumption-expectations": {
         parameters: {
             query?: never;
@@ -20493,6 +20629,8 @@ export interface components {
              * @example FORBIDDEN
              * @example NOT_FOUND
              * @example CONFLICT
+             * @example UNIT_CREDITS_INSUFFICIENT
+             * @example CREDIT_RULE_DEFAULT
              * @example PASSWORD_RESET_FAILED
              * @example INTERNAL_ERROR
              */
@@ -29668,6 +29806,193 @@ export interface components {
             finished_product?: boolean;
             /** @description TEC-1221 current credits of the unit; null for a roll or a fixed barcode. */
             credits?: components["schemas"]["UnitCreditsSummary"] | null;
+            /** @description Kredi tanımları — credits the item needed (sum of its parts; null for a unit without credits or an older item). */
+            credits_required?: number | null;
+            /** @description Credits the item took (the required ones, or within the tolerance all that was left). */
+            credits_charged?: number | null;
+            /**
+             * @description Tolerance level the item was saved at.
+             * @enum {string|null}
+             */
+            credit_level?: "ok" | "yellow" | "orange" | null;
+        };
+        /**
+         * @description Kredi tanımları scope: default = all models (one per product).
+         * @enum {string}
+         */
+        CreditRuleScope: "default" | "car_brand" | "body_type" | "car_model";
+        CreditPartValue: {
+            part_key: string;
+            /** @description At most 2 decimals */
+            credits: number;
+        };
+        CreditCarBrandRef: {
+            /** Format: uuid */
+            uuid: string;
+            name: string;
+            /** @description Stable public logo URL */
+            logo_url: string;
+        };
+        CreditRule: {
+            /** Format: uuid */
+            uuid: string;
+            product: {
+                /** Format: uuid */
+                uuid: string;
+                name: string;
+                sku: string;
+                /** @description The product's default usage credits */
+                usage_credits: number;
+            };
+            scope: components["schemas"]["CreditRuleScope"];
+            /** @description Target of a car_brand rule; null otherwise. */
+            car_brand: components["schemas"]["CreditCarBrandRef"] | null;
+            /** @description Target of a car_model rule (with its brand); null otherwise. */
+            car_model: {
+                /** Format: uuid */
+                uuid: string;
+                name: string;
+                car_brand: components["schemas"]["CreditCarBrandRef"] | null;
+            } | null;
+            /** @description Target of a body_type rule */
+            body_type: string | null;
+            parts: components["schemas"]["CreditPartValue"][];
+            /** @description Sum of the part values */
+            total: number;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        CreditRulePage: {
+            items: components["schemas"]["CreditRule"][];
+            /** Format: int64 */
+            total: number;
+            limit: number;
+            offset: number;
+        };
+        EnvelopeCreditRulePage: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["CreditRulePage"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        EnvelopeCreditRule: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["CreditRule"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        CreditRuleUpsertInput: {
+            product_uuids: string[];
+            scope: components["schemas"]["CreditRuleScope"];
+            /** @description Empty for default; otherwise only the list of the scope. */
+            targets?: {
+                car_brand_uuids?: string[];
+                car_model_uuids?: string[];
+                body_types?: string[];
+            };
+            parts: components["schemas"]["CreditPartValue"][];
+        };
+        CreditRuleUpdateInput: {
+            parts: components["schemas"]["CreditPartValue"][];
+        };
+        CreditRuleUpsertResult: {
+            items: components["schemas"]["CreditRule"][];
+            created: number;
+            updated: number;
+        };
+        EnvelopeCreditRuleUpsertResult: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["CreditRuleUpsertResult"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /**
+         * @description Tolerance level: ok (enough credits), yellow (within tolerance_pct of the remaining), orange (within tolerance_pct + extra_credits), red (refused, 409 UNIT_CREDITS_INSUFFICIENT).
+         * @enum {string}
+         */
+        CreditLevel: "ok" | "yellow" | "orange" | "red";
+        /** @description Give unit_uuid or barcode; the vehicle by car_model_uuid, service_uuid or car_brand_uuid. */
+        CreditQuoteInput: {
+            /** Format: uuid */
+            unit_uuid?: string;
+            barcode?: string;
+            /** Format: uuid */
+            car_model_uuid?: string;
+            /** Format: uuid */
+            car_brand_uuid?: string;
+            /** Format: uuid */
+            service_uuid?: string;
+            parts?: string[];
+        };
+        CreditQuote: {
+            /** @description false for a unit without credits (roll, fixed barcode); then required/remaining/charged are 0 and level ok. */
+            credit_unit: boolean;
+            /** @description Credits the parts need (N) */
+            required: number;
+            /** @description The unit's remaining credits (R) */
+            remaining: number;
+            /** @description What the item would take (N, or R within the tolerance, 0 when red) */
+            charged: number;
+            level: components["schemas"]["CreditLevel"];
+            /** @description No rule applied; the legacy 1 credit per service */
+            legacy: boolean;
+            parts: {
+                part_key: string;
+                credits: number;
+                /** @enum {string} */
+                source: "car_model" | "body_type" | "car_brand" | "default" | "legacy";
+            }[];
+        };
+        EnvelopeCreditQuote: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["CreditQuote"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        CreditSettings: {
+            /** @description Percent of the remaining credits */
+            tolerance_pct: number;
+            /** @description Absolute extra credits */
+            extra_credits: number;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        CreditSettingsInput: {
+            tolerance_pct: number;
+            extra_credits: number;
+        };
+        EnvelopeCreditSettings: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["CreditSettings"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ProductUsageCreditsBulkInput: {
+            product_uuids?: string[];
+            /** @description Every product of the brand (product_uuids ignored) */
+            all?: boolean;
+            credits: number;
+        };
+        EnvelopeProductUsageCreditsBulkResult: {
+            /** @enum {boolean} */
+            success: true;
+            data: {
+                /** Format: int64 */
+                updated: number;
+            };
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** @description 409 UNIT_CREDITS_INSUFFICIENT: the unit has fewer credits than the service item needs, beyond the brand tolerance. error.details carry fields required, remaining and level (message = the value); data carries them as numbers. */
+        UnitCreditsInsufficientError: {
+            /** @enum {boolean} */
+            success: false;
+            error: components["schemas"]["ErrorBody"];
+            data?: {
+                required: number;
+                remaining: number;
+                level: components["schemas"]["CreditLevel"];
+            };
+            meta: components["schemas"]["ResponseMeta"];
         };
         UnitCreditsSummary: {
             credits_total: number;
@@ -30044,7 +30369,7 @@ export interface components {
             meters?: number;
             applied_parts?: string[];
             notes?: string;
-            /** @description TEC-1221 "ürünü bitirdim": the item takes every remaining credit of the unit (serial piece units only). A unit without credits answers 409 UNIT_CREDITS_EXHAUSTED. */
+            /** @description TEC-1221 "ürünü bitirdim": the item takes every remaining credit of the unit (serial piece units only). A unit without enough credits (beyond the tolerance) answers 409 UNIT_CREDITS_INSUFFICIENT. */
             finish_product?: boolean;
         };
         ServiceTransitionInput: {
@@ -61151,7 +61476,15 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            /** @description Conflict: SERVICE_NOT_EDITABLE, SERVICE_UNIT_NOT_AVAILABLE, SERVICE_UNIT_IN_USE or UNIT_CREDITS_INSUFFICIENT (data: required, remaining, level). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitCreditsInsufficientError"] | components["schemas"]["Error"];
+                };
+            };
         };
     };
     removeServiceItem: {
@@ -70710,6 +71043,280 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listCreditRules: {
+        parameters: {
+            query?: {
+                /** @description Product filter; several values as CSV. */
+                product_uuid?: string;
+                /** @description Scope filter; CSV of default, car_brand, body_type, car_model. */
+                scope?: string;
+                q?: components["parameters"]["Q"];
+                limit?: components["parameters"]["Limit"];
+                offset?: components["parameters"]["Offset"];
+                /** @description One primary sort field from the endpoint whitelist; prefix `-` for descending. Extra comma-separated fields are validated but ignored. Unknown field → 400 VALIDATION_ERROR. See docs/list-contract.md. */
+                sort?: components["parameters"]["Sort"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Credit rules page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCreditRulePage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    upsertCreditRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditRuleUpsertInput"];
+            };
+        };
+        responses: {
+            /** @description The rules written */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCreditRuleUpsertResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    quoteCreditRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditQuoteInput"];
+            };
+        };
+        responses: {
+            /** @description The credit summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCreditQuote"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getCreditRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCreditRule"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateCreditRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditRuleUpdateInput"];
+            };
+        };
+        responses: {
+            /** @description The rule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCreditRule"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteCreditRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listCarBodyTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Body types */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        data: string[];
+                        meta: components["schemas"]["ResponseMeta"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getCreditSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tolerance */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCreditSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateCreditSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreditSettingsInput"];
+            };
+        };
+        responses: {
+            /** @description The tolerance */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCreditSettings"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    bulkUpdateProductUsageCredits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductUsageCreditsBulkInput"];
+            };
+        };
+        responses: {
+            /** @description Products updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeProductUsageCreditsBulkResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     listPartConsumptionExpectations: {

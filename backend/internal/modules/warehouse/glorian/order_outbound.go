@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -453,7 +454,7 @@ func (o *OrderOutbounder) createInput(ctx context.Context, ob db.OrderOutbound, 
 		}
 		piece := OrderPiece{Barcode: u.Barcode, Meters: json.Number(u.PieceMeters), SourceBarcode: strings.TrimSpace(u.SourceBarcode)}
 		if u.PieceCredits.Valid {
-			c := u.PieceCredits.Int32
+			c := creditamt.Of(u.PieceCredits).Round() // the hub takes whole credits
 			piece.Credits = &c
 			if items[i].BarcodeCredits == nil {
 				items[i].BarcodeCredits = map[string]int32{}
@@ -492,7 +493,7 @@ func lineInput(u db.ListGlorianOrderUnitsRow) OrderItemInput {
 	in.SaleMeasure = SaleMeasureMeter
 	in.Meters = json.Number(u.LineMeters)
 	if u.LineCredits.Valid {
-		c := u.LineCredits.Int32
+		c := creditamt.Of(u.LineCredits).Round() // the hub takes whole credits
 		in.LineCredits = &c
 	}
 	in.Plotter = u.PlotterCut

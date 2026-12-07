@@ -85,8 +85,9 @@ export const STOCK_ERROR_CODES = [
   "CONTRACT_REQUIRED",
   // TEC-499: a required intake photo angle is missing (photo standard).
   "PHOTO_STANDARD_INCOMPLETE",
-  // TEC-1221: the barcode has no usage credits left.
-  "UNIT_CREDITS_EXHAUSTED",
+  // Kredi tanımları: the barcode has fewer credits than the parts need,
+  // beyond the brand tolerance (red level).
+  "UNIT_CREDITS_INSUFFICIENT",
 ] as const;
 
 export function stockErrorKey(code: string | undefined): string {

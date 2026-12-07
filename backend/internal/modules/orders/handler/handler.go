@@ -8,6 +8,7 @@ import (
 
 	ord "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/orders/usecase"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/authctx"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/orgctx"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/scopefilter"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/pkg/apiquery"
@@ -188,11 +189,11 @@ type itemBody struct {
 	// PlotterCut: the "sent plotter cut" mark (TEC-1058).
 	PlotterCut *bool `json:"plotter_cut"`
 	// PlotterCredits (TEC-1221): credits of a plotter cut line (0 clears).
-	PlotterCredits *int32 `json:"plotter_credits"`
+	PlotterCredits *creditamt.Amount `json:"plotter_credits"`
 	// SaleMeasure (TEC-1238): box or meter (default: meter with meters).
 	SaleMeasure *string `json:"sale_measure"`
 	// LineCredits (TEC-1238, K3): credits of a meter line's cut pieces.
-	LineCredits *int32 `json:"line_credits"`
+	LineCredits *creditamt.Amount `json:"line_credits"`
 }
 
 func toItems(in []itemBody) []ord.ItemInput {
@@ -405,10 +406,10 @@ type assignBody struct {
 	Meters         *json.Number `json:"meters"`
 	IdempotencyKey string       `json:"idempotency_key"`
 	// TEC-1241: cut lines.
-	OpenBox bool   `json:"open_box"`
-	Partial bool   `json:"partial"`
-	Note    string `json:"note"`
-	Credits *int64 `json:"credits"`
+	OpenBox bool              `json:"open_box"`
+	Partial bool              `json:"partial"`
+	Note    string            `json:"note"`
+	Credits *creditamt.Amount `json:"credits"`
 }
 
 type markInvoicedBody struct {
@@ -547,7 +548,7 @@ func (h *Handler) UnassignUnit(w http.ResponseWriter, r *http.Request) {
 type itemPatchBody struct {
 	PlotterCut *bool `json:"plotter_cut"`
 	// PlotterCredits (TEC-1221): optional, 0 clears.
-	PlotterCredits *int32 `json:"plotter_credits"`
+	PlotterCredits *creditamt.Amount `json:"plotter_credits"`
 }
 
 // PatchItem (PATCH /v1/orders/{uuid}/items/{item_uuid}): the plotter mark

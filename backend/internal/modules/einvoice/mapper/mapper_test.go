@@ -11,6 +11,7 @@ import (
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/einvoice/ubl"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 )
 
 func num(s string) pgtype.Numeric {
@@ -311,7 +312,7 @@ func TestFromOrderBoxAndMeterLines(t *testing.T) {
 	in := order()
 	in.Lines = []OrderLine{
 		{Item: db.OrderItem{Quantity: pgtype.Int4{Int32: 1, Valid: true}, UnitPrice: num("400.0000")}, Product: film},
-		{Item: db.OrderItem{Meters: num("3.50"), UnitPrice: num("26.6667"), LineCredits: pgtype.Int4{Int32: 5, Valid: true}}, Product: film},
+		{Item: db.OrderItem{Meters: num("3.50"), UnitPrice: num("26.6667"), LineCredits: creditamt.FromInt(5).Numeric()}, Product: film},
 	}
 	doc, err := FromOrder(in)
 	if err != nil {

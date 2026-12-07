@@ -211,7 +211,7 @@ func TestIntegrationServicesFlow(t *testing.T) {
 	// is 409 in a second one (and twice in the same service too).
 	s2, _ := it.svcCall("POST", "/v1/services", aTok, body, http.StatusCreated)
 	if _, ec := it.svcCall("POST", "/v1/services/"+s2.UUID+"/items", aTok,
-		map[string]any{"barcode": units[0].Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_EXHAUSTED" {
+		map[string]any{"barcode": units[0].Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_INSUFFICIENT" {
 		t.Fatalf("double unit = %s", ec)
 	}
 	if _, ec := it.svcCall("POST", "/v1/services/"+s1.UUID+"/items", aTok,

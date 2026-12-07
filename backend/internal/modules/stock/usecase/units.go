@@ -16,6 +16,7 @@ import (
 	pricingusecase "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/pricing/usecase"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/model"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/authctx"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/orgctx"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/rbac"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/scopefilter"
@@ -151,8 +152,8 @@ func unitRow(r db.ListOrganizationStockUnitRowsRow) model.StockUnitRow {
 	if r.LocationUuid.Valid {
 		row.Location = &model.LocationRef{UUID: uuid.UUID(r.LocationUuid.Bytes), Code: r.LocationCode.String, Name: r.LocationName.String}
 	}
-	if r.CreditsTotal >= 0 {
-		total, remaining, used := r.CreditsTotal, r.CreditsRemaining, r.CreditsUsed
+	if creditamt.Of(r.CreditsTotal) >= 0 {
+		total, remaining, used := creditamt.Of(r.CreditsTotal), creditamt.Of(r.CreditsRemaining), r.CreditsUsed
 		row.CreditsTotal, row.CreditsRemaining, row.CreditsUsed = &total, &remaining, &used
 	}
 	return row

@@ -62,6 +62,9 @@ import (
 	contractshandler "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/contracts/handler"
 	contractsrepo "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/contracts/repository"
 	contractsusecase "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/contracts/usecase"
+	creditrulesmodule "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/creditrules"
+	creditruleshandler "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/creditrules/handler"
+	creditrulesusecase "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/creditrules/usecase"
 	customershandler "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/customers/handler"
 	customersusecase "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/customers/usecase"
 	dealeraccountingmodule "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/dealeraccounting"
@@ -617,6 +620,8 @@ func New(cfg config.Config, log *slog.Logger, deps Deps) (*Server, error) {
 	servicesH := serviceshandler.New(servicesSvc, deps.Storage)
 	servicesmodule.RegisterRoutes(mux, servicesH, tokens, loader, deps.Queries, featureSvc)
 	photostandardmodule.RegisterRoutes(mux, photostandardhandler.New(photoStandardSvc, deps.Storage), tokens, loader, deps.Queries, featureSvc)
+	// Kredi tanımları: per part credit rules, tolerance, quote.
+	creditrulesmodule.RegisterRoutes(mux, creditruleshandler.New(creditrulesusecase.New(deps.DB, deps.Queries)), tokens, loader, deps.Queries)
 	certificatesmodule.RegisterRoutes(mux, certificateshandler.New(certificatesSvc, deps.Queries), tokens, loader, deps.Queries, featureSvc)
 	// TEC-234: old hub mobile app aliases, /v1/mobile/legacy/* (MOBILE_LEGACY_ALIASES; F5'te kaldırılır).
 	legacymobile.RegisterRoutes(mux, cfg.Mobile.LegacyAliases, legacymobile.Handlers{

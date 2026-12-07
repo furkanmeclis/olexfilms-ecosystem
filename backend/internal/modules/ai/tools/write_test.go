@@ -16,6 +16,7 @@ import (
 	ordersuc "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/orders/usecase"
 	svcuc "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/services/usecase"
 	tasksuc "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/tasks/usecase"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/i18n"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/orgctx"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/rbac"
@@ -485,7 +486,7 @@ func TestCreateOrderDraftMeasures(t *testing.T) {
 		t.Fatalf("box line = %+v", box)
 	}
 	if meter.SaleMeasure == nil || *meter.SaleMeasure != ordersuc.MeasureMeter || meter.Meters == nil || *meter.Meters != "3.50" ||
-		meter.Quantity != nil || meter.LineCredits == nil || *meter.LineCredits != 7 {
+		meter.Quantity != nil || meter.LineCredits == nil || *meter.LineCredits != creditamt.FromInt(7) {
 		t.Fatalf("meter line = %+v", meter)
 	}
 }

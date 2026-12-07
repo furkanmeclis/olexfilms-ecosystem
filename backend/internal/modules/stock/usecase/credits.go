@@ -14,6 +14,7 @@ import (
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/credits"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/model"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/activity"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
@@ -51,7 +52,7 @@ func unitCredits(ctx context.Context, q *db.Queries, u db.Unit, reaches func(org
 		}
 		cs := model.CreditService{
 			UUID: sv.Uuid, ServiceNo: sv.ServiceNo, Status: sv.Status, FinishedProduct: sv.FinishedProduct,
-			CreditsTaken: sv.CreditsTaken, CreatedAt: sv.CreatedAt.Time,
+			CreditsTaken: creditamt.Of(sv.CreditsTaken), CreatedAt: sv.CreatedAt.Time,
 		}
 		if sv.CompletedAt.Valid {
 			t := sv.CompletedAt.Time
@@ -65,7 +66,7 @@ func unitCredits(ctx context.Context, q *db.Queries, u db.Unit, reaches func(org
 	}
 	for _, m := range mvs {
 		cm := model.CreditMovement{
-			UUID: m.Uuid, Type: m.Type, TotalDelta: m.TotalDelta, RemainingDelta: m.RemainingDelta,
+			UUID: m.Uuid, Type: m.Type, TotalDelta: creditamt.Of(m.TotalDelta), RemainingDelta: creditamt.Of(m.RemainingDelta),
 			CreatedAt: m.CreatedAt.Time,
 		}
 		if m.Reason.Valid {
@@ -102,7 +103,7 @@ func NewUnitCredits(pool TxBeginner, q *db.Queries) *UnitCredits {
 
 // IncreaseInput adds Amount credits to the unit with a reason.
 type IncreaseInput struct {
-	Amount  int32
+	Amount  creditamt.Amount
 	Reason  string
 	ActorID *int64
 	Meta    activity.Meta
@@ -115,8 +116,8 @@ func (s *UnitCredits) Increase(ctx context.Context, unitUUID uuid.UUID, in Incre
 	if reason == "" || utf8.RuneCountInString(reason) > MaxCreditReasonLength {
 		return nil, &ValidationError{Field: "reason", Message: fmt.Sprintf("is required (at most %d characters)", MaxCreditReasonLength)}
 	}
-	if in.Amount <= 0 || in.Amount > credits.MaxCredits {
-		return nil, &ValidationError{Field: "amount", Message: fmt.Sprintf("must be between 1 and %d", credits.MaxCredits)}
+	if in.Amount <= 0 || in.Amount > credits.MaxAmount {
+		return nil, &ValidationError{Field: "amount", Message: fmt.Sprintf("must be greater than 0 and at most %d", credits.MaxCredits)}
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {

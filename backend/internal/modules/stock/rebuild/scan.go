@@ -10,6 +10,7 @@ import (
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/ledger"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -108,9 +109,10 @@ func (sc *scanResult) credits(ctx context.Context, q *db.Queries, orgID int64) e
 			sc.anomalies = append(sc.anomalies, fmt.Sprintf("unit %d (%s): credit balance without credit movements", r.UnitID, r.Barcode))
 			continue
 		}
-		if r.ExpectedTotal < 0 || r.ExpectedRemaining < 0 || r.ExpectedRemaining > r.ExpectedTotal || r.ExpectedUsed < 0 {
-			sc.anomalies = append(sc.anomalies, fmt.Sprintf("unit %d (%s): credit movements sum to total %d, remaining %d, used %d",
-				r.UnitID, r.Barcode, r.ExpectedTotal, r.ExpectedRemaining, r.ExpectedUsed))
+		expTotal, expRemaining := creditamt.Of(r.ExpectedTotal), creditamt.Of(r.ExpectedRemaining)
+		if expTotal < 0 || expRemaining < 0 || expRemaining > expTotal || r.ExpectedUsed < 0 {
+			sc.anomalies = append(sc.anomalies, fmt.Sprintf("unit %d (%s): credit movements sum to total %s, remaining %s, used %d",
+				r.UnitID, r.Barcode, expTotal, expRemaining, r.ExpectedUsed))
 			continue
 		}
 		base := Diff{Table: TableCreditBalances, Key: key, UnitID: r.UnitID, Barcode: r.Barcode}
@@ -121,16 +123,16 @@ func (sc *scanResult) credits(ctx context.Context, q *db.Queries, orgID int64) e
 		} else {
 			for _, f := range []struct {
 				field     string
-				exp, have int64
+				exp, have string
 			}{
-				{"credits_total", int64(r.ExpectedTotal), int64(r.ActualTotal)},
-				{"credits_remaining", int64(r.ExpectedRemaining), int64(r.ActualRemaining)},
-				{"used_count", int64(r.ExpectedUsed), int64(r.ActualUsed)},
-				{"last_movement_id", r.ExpectedLastMovementID, r.ActualLastMovementID},
+				{"credits_total", expTotal.Fixed(), creditamt.Of(r.ActualTotal).Fixed()},
+				{"credits_remaining", expRemaining.Fixed(), creditamt.Of(r.ActualRemaining).Fixed()},
+				{"used_count", strconv.FormatInt(int64(r.ExpectedUsed), 10), strconv.FormatInt(int64(r.ActualUsed), 10)},
+				{"last_movement_id", strconv.FormatInt(r.ExpectedLastMovementID, 10), strconv.FormatInt(r.ActualLastMovementID, 10)},
 			} {
 				if f.exp != f.have {
 					d := base
-					d.Field, d.Expected, d.Actual = f.field, strconv.FormatInt(f.exp, 10), strconv.FormatInt(f.have, 10)
+					d.Field, d.Expected, d.Actual = f.field, f.exp, f.have
 					sc.diff(d)
 				}
 			}

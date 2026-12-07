@@ -15,6 +15,7 @@ import (
 	exportusecase "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/exports/usecase"
 	psmodel "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/photostandard/model"
 	svcuc "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/services/usecase"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/credits"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/activity"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/authctx"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/ioengine"
@@ -33,7 +34,7 @@ const (
 	CodeServiceNoTaken              = "SERVICE_NO_TAKEN"
 	CodeServiceNoLocked             = "SERVICE_NO_LOCKED"
 	CodeUnitInUse                   = "SERVICE_UNIT_IN_USE"
-	CodeUnitCreditsExhausted        = "UNIT_CREDITS_EXHAUSTED"
+	CodeUnitCreditsInsufficient     = "UNIT_CREDITS_INSUFFICIENT"
 	CodeUnitNotAvailable            = "SERVICE_UNIT_NOT_AVAILABLE"
 	CodeTooManyImages               = "SERVICE_TOO_MANY_IMAGES"
 	CodeContractRequired            = "CONTRACT_REQUIRED"
@@ -75,10 +76,25 @@ func caller(r *http.Request) svcuc.Caller {
 	return svcuc.Caller{Principal: authctx.MustPrincipal(r.Context()), Org: orgctx.MustScope(r.Context()), Filter: f}
 }
 
+// writeInsufficient answers 409 UNIT_CREDITS_INSUFFICIENT (kredi
+// tanımları, red level): the details and the data carry the required and
+// remaining credits and the level.
+func writeInsufficient(w http.ResponseWriter, r *http.Request, e *credits.InsufficientError) {
+	response.ErrorWithData(w, r, http.StatusConflict, CodeUnitCreditsInsufficient,
+		"The unit has fewer usage credits than the service needs",
+		[]response.Detail{
+			{Field: "required", Message: e.Required.String()},
+			{Field: "remaining", Message: e.Remaining.String()},
+			{Field: "level", Message: e.Level},
+		},
+		map[string]any{"required": e.Required, "remaining": e.Remaining, "level": e.Level})
+}
+
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	var ve *svcuc.ValidationError
 	var qe *apiquery.ValidationError
 	var incomplete *psmodel.IncompleteError
+	var insufficient *credits.InsufficientError
 	switch {
 	case errors.As(err, &qe):
 		details := make([]response.Detail, 0, len(qe.Details))
@@ -100,8 +116,8 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 		response.Conflict(w, r, CodeServiceNoLocked, "The service number cannot change after completion")
 	case errors.Is(err, svcuc.ErrNotEditable):
 		response.Conflict(w, r, CodeNotEditable, "The service status does not allow this change")
-	case errors.Is(err, svcuc.ErrUnitCreditsExhausted):
-		response.Conflict(w, r, CodeUnitCreditsExhausted, "The unit has no usage credits left")
+	case errors.As(err, &insufficient):
+		writeInsufficient(w, r, insufficient)
 	case errors.Is(err, svcuc.ErrBelowMinCut):
 		response.Error(w, r, http.StatusUnprocessableEntity, CodeBelowMinCut, "The cut is shorter than the product's minimum cut")
 	case errors.Is(err, svcuc.ErrUnitInUse):

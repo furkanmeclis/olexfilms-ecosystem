@@ -19,6 +19,7 @@ import cms from "./cms.json";
 import common from "./common.json";
 import contractTemplates from "./contract_templates.json";
 import conversations from "./conversations.json";
+import creditRules from "./credit_rules.json";
 import customers from "./customers.json";
 import dashboard from "./dashboard.json";
 import dealerSales from "./dealer_sales.json";
@@ -91,6 +92,7 @@ const catalog: LocaleCatalog = {
   common,
   contract_templates: contractTemplates,
   conversations,
+  credit_rules: creditRules,
   customers,
   dashboard,
   dealer_sales: dealerSales,

@@ -1,8 +1,9 @@
 /**
  * TEC-1221 (kredili kod): usage credits of a serial piece unit (barcode).
- * Every selection in a service takes one credit, "ürünü bitirdim" takes the
- * rest; rolls and fixed barcodes carry no credits (null). No `@/` imports:
- * node --test runs this file directly.
+ * A service item takes the credits its parts need (kredi tanımları; no rule =
+ * 1 credit), "ürünü bitirdim" takes the rest; rolls and fixed barcodes carry
+ * no credits (null). Credits are decimals with at most 2 digits. No `@/`
+ * imports: node --test runs this file directly.
  */
 
 /** API bound of a credit amount (product default, plotter line, super admin increase). */
@@ -10,9 +11,24 @@ export const MAX_CREDITS = 1000;
 
 export type CreditsSummary = { credits_total: number; credits_remaining: number };
 
+/**
+ * A credit amount for display in the locale's number format: a whole number
+ * without decimals ("2"), else with two ("1.25", "1.50"). `locale` is an
+ * Intl locale (intlLocale(i18n.language)); undefined = the runtime default.
+ */
+export function formatCredits(n: number | string | null | undefined, locale?: string): string {
+  if (n === null || n === undefined || n === '') return '';
+  const v = typeof n === 'string' ? Number(n) : n;
+  if (!Number.isFinite(v)) return String(n);
+  // Round to the API's 2 digits first: 1.999 is "2", not "2.00".
+  const r = Math.round(v * 100) / 100;
+  const digits = Number.isInteger(r) ? 0 : 2;
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(r);
+}
+
 /** "remaining / total" of a unit, or null when the unit carries no credits. */
-export function creditsText(c: CreditsSummary | null | undefined): string | null {
-  return c ? `${c.credits_remaining} / ${c.credits_total}` : null;
+export function creditsText(c: CreditsSummary | null | undefined, locale?: string): string | null {
+  return c ? `${formatCredits(c.credits_remaining, locale)} / ${formatCredits(c.credits_total, locale)}` : null;
 }
 
 /** Whether the unit can still be selected in a service (a unit without credits always can). */

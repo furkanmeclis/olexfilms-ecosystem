@@ -562,8 +562,8 @@ type CreateOrderItemParams struct {
 	DiscountPct              pgtype.Numeric `json:"discount_pct"`
 	IsGift                   pgtype.Bool    `json:"is_gift"`
 	PlotterCut               bool           `json:"plotter_cut"`
-	PlotterCredits           pgtype.Int4    `json:"plotter_credits"`
-	LineCredits              pgtype.Int4    `json:"line_credits"`
+	PlotterCredits           pgtype.Numeric `json:"plotter_credits"`
+	LineCredits              pgtype.Numeric `json:"line_credits"`
 	OrderID                  int64          `json:"order_id"`
 }
 
@@ -640,7 +640,7 @@ type CreateOrderItemUnitParams struct {
 	ReservationID    pgtype.Int8    `json:"reservation_id"`
 	MovementID       pgtype.Int8    `json:"movement_id"`
 	AssignedByUserID pgtype.Int8    `json:"assigned_by_user_id"`
-	Credits          pgtype.Int4    `json:"credits"`
+	Credits          pgtype.Numeric `json:"credits"`
 	PieceNote        pgtype.Text    `json:"piece_note"`
 	OrderItemID      int64          `json:"order_item_id"`
 }
@@ -1722,7 +1722,7 @@ type ListOrderItemUnitsByOrderRow struct {
 	AssignedAt       pgtype.Timestamptz `json:"assigned_at"`
 	CreatedAt        pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
-	Credits          pgtype.Int4        `json:"credits"`
+	Credits          pgtype.Numeric     `json:"credits"`
 	PieceNote        pgtype.Text        `json:"piece_note"`
 	Barcode          string             `json:"barcode"`
 	UnitKind         string             `json:"unit_kind"`
@@ -3060,8 +3060,8 @@ RETURNING id, uuid, order_id, organization_id, brand_id, product_id, quantity, m
 `
 
 type SetOrderItemLineCreditsParams struct {
-	LineCredits pgtype.Int4 `json:"line_credits"`
-	ID          int64       `json:"id"`
+	LineCredits pgtype.Numeric `json:"line_credits"`
+	ID          int64          `json:"id"`
 }
 
 // TEC-1238 (K3/K12): the credits of a meter line (shared with its plotter
@@ -3102,15 +3102,15 @@ const setOrderItemPlotterCut = `-- name: SetOrderItemPlotterCut :one
 UPDATE order_items
 SET plotter_cut = $1,
     -- TEC-1221: the custom credits live only on a plotter cut line.
-    plotter_credits = CASE WHEN $1::bool THEN $2::int END
+    plotter_credits = CASE WHEN $1::bool THEN $2::numeric END
 WHERE id = $3
 RETURNING id, uuid, order_id, organization_id, brand_id, product_id, quantity, meters, unit_price, price_source, recommended_price_snapshot, line_total, note, created_at, updated_at, list_unit_price, discount_pct, is_gift, plotter_cut, plotter_credits, sale_measure, line_credits, excess_billing, ordered_meters
 `
 
 type SetOrderItemPlotterCutParams struct {
-	PlotterCut     bool        `json:"plotter_cut"`
-	PlotterCredits pgtype.Int4 `json:"plotter_credits"`
-	ID             int64       `json:"id"`
+	PlotterCut     bool           `json:"plotter_cut"`
+	PlotterCredits pgtype.Numeric `json:"plotter_credits"`
+	ID             int64          `json:"id"`
 }
 
 // TEC-1058: the information-only "sent plotter cut" mark of a line.

@@ -36,6 +36,7 @@ import (
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/ledger"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/events"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/rbac"
 	"github.com/google/uuid"
@@ -100,7 +101,7 @@ type AssignInput struct {
 	OpenBox bool
 	Partial bool
 	Note    string
-	Credits *int64
+	Credits *creditamt.Amount
 }
 
 // MaxAssignKeyLen bounds AssignInput.IdempotencyKey.

@@ -543,6 +543,10 @@ type CampaignUserOptOutState struct {
 	ChangedAt   pgtype.Timestamptz `json:"changed_at"`
 }
 
+type CarBodyType struct {
+	BodyType string `json:"body_type"`
+}
+
 type CarBrand struct {
 	ID            int64              `json:"id"`
 	Uuid          uuid.UUID          `json:"uuid"`
@@ -874,6 +878,44 @@ type Country struct {
 	DefaultLocale   pgtype.Text        `json:"default_locale"`
 	Timezone        pgtype.Text        `json:"timezone"`
 	IsActive        bool               `json:"is_active"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+}
+
+type CreditRule struct {
+	ID              int64              `json:"id"`
+	Uuid            uuid.UUID          `json:"uuid"`
+	OrganizationID  int64              `json:"organization_id"`
+	BrandID         int64              `json:"brand_id"`
+	ProductID       int64              `json:"product_id"`
+	Scope           string             `json:"scope"`
+	CarBrandID      pgtype.Int8        `json:"car_brand_id"`
+	CarModelID      pgtype.Int8        `json:"car_model_id"`
+	BodyType        pgtype.Text        `json:"body_type"`
+	CreatedByUserID pgtype.Int8        `json:"created_by_user_id"`
+	UpdatedByUserID pgtype.Int8        `json:"updated_by_user_id"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+}
+
+type CreditRulePart struct {
+	ID             int64              `json:"id"`
+	CreditRuleID   int64              `json:"credit_rule_id"`
+	OrganizationID int64              `json:"organization_id"`
+	BrandID        int64              `json:"brand_id"`
+	PartKey        string             `json:"part_key"`
+	Credits        pgtype.Numeric     `json:"credits"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+type CreditSetting struct {
+	ID              int64              `json:"id"`
+	OrganizationID  int64              `json:"organization_id"`
+	BrandID         int64              `json:"brand_id"`
+	TolerancePct    pgtype.Numeric     `json:"tolerance_pct"`
+	ExtraCredits    pgtype.Numeric     `json:"extra_credits"`
+	UpdatedByUserID pgtype.Int8        `json:"updated_by_user_id"`
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
 }
@@ -2220,9 +2262,9 @@ type OrderItem struct {
 	DiscountPct              pgtype.Numeric     `json:"discount_pct"`
 	IsGift                   bool               `json:"is_gift"`
 	PlotterCut               bool               `json:"plotter_cut"`
-	PlotterCredits           pgtype.Int4        `json:"plotter_credits"`
+	PlotterCredits           pgtype.Numeric     `json:"plotter_credits"`
 	SaleMeasure              pgtype.Text        `json:"sale_measure"`
-	LineCredits              pgtype.Int4        `json:"line_credits"`
+	LineCredits              pgtype.Numeric     `json:"line_credits"`
 	ExcessBilling            pgtype.Text        `json:"excess_billing"`
 	OrderedMeters            pgtype.Numeric     `json:"ordered_meters"`
 }
@@ -2241,7 +2283,7 @@ type OrderItemUnit struct {
 	AssignedAt       pgtype.Timestamptz `json:"assigned_at"`
 	CreatedAt        pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
-	Credits          pgtype.Int4        `json:"credits"`
+	Credits          pgtype.Numeric     `json:"credits"`
 	PieceNote        pgtype.Text        `json:"piece_note"`
 }
 
@@ -2622,7 +2664,7 @@ type Product struct {
 	MinCutMeters           pgtype.Numeric     `json:"min_cut_meters"`
 	WastePct               pgtype.Numeric     `json:"waste_pct"`
 	DealerOrderable        bool               `json:"dealer_orderable"`
-	UsageCredits           int32              `json:"usage_credits"`
+	UsageCredits           pgtype.Numeric     `json:"usage_credits"`
 	SellableByMeter        bool               `json:"sellable_by_meter"`
 }
 
@@ -3100,6 +3142,9 @@ type ServiceItem struct {
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
 	FinishedProduct bool               `json:"finished_product"`
+	CreditsRequired pgtype.Numeric     `json:"credits_required"`
+	CreditsCharged  pgtype.Numeric     `json:"credits_charged"`
+	CreditLevel     pgtype.Text        `json:"credit_level"`
 }
 
 type ServiceItemCorrection struct {
@@ -4004,8 +4049,8 @@ type UnitCreditBalance struct {
 	UnitID           int64              `json:"unit_id"`
 	OrganizationID   int64              `json:"organization_id"`
 	BrandID          int64              `json:"brand_id"`
-	CreditsTotal     int32              `json:"credits_total"`
-	CreditsRemaining int32              `json:"credits_remaining"`
+	CreditsTotal     pgtype.Numeric     `json:"credits_total"`
+	CreditsRemaining pgtype.Numeric     `json:"credits_remaining"`
 	UsedCount        int32              `json:"used_count"`
 	LastMovementID   pgtype.Int8        `json:"last_movement_id"`
 	CreatedAt        pgtype.Timestamptz `json:"created_at"`
@@ -4019,8 +4064,8 @@ type UnitCreditMovement struct {
 	BrandID        int64              `json:"brand_id"`
 	UnitID         int64              `json:"unit_id"`
 	Type           string             `json:"type"`
-	TotalDelta     int32              `json:"total_delta"`
-	RemainingDelta int32              `json:"remaining_delta"`
+	TotalDelta     pgtype.Numeric     `json:"total_delta"`
+	RemainingDelta pgtype.Numeric     `json:"remaining_delta"`
 	UsesDelta      int32              `json:"uses_delta"`
 	ServiceID      pgtype.Int8        `json:"service_id"`
 	ServiceItemID  pgtype.Int8        `json:"service_item_id"`

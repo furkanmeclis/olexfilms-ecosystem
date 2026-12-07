@@ -22,6 +22,7 @@ import (
 	"sort"
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/rbac"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -174,10 +175,10 @@ func (s *Service) editSellerLines(ctx context.Context, q *db.Queries, c Caller, 
 		if p := items[i].PlotterCut; p != nil {
 			cut = *p
 		}
-		var credits pgtype.Int4
+		var credits pgtype.Numeric
 		if l.creditLine() {
 			// K12: the meter line's credits are the plotter credits.
-			if l.lineCredits != it.LineCredits {
+			if !creditamt.Equal(l.lineCredits, it.LineCredits) {
 				if _, err := q.SetOrderItemLineCredits(ctx, db.SetOrderItemLineCreditsParams{
 					ID: it.ID, LineCredits: l.lineCredits,
 				}); err != nil {
@@ -188,7 +189,7 @@ func (s *Service) editSellerLines(ctx context.Context, q *db.Queries, c Caller, 
 		} else if credits, err = plotterCredits(fmt.Sprintf("items[%d].plotter_credits", i), cut, it.PlotterCredits, items[i].PlotterCredits); err != nil {
 			return false, err
 		}
-		if cut != it.PlotterCut || credits != it.PlotterCredits {
+		if cut != it.PlotterCut || !creditamt.Equal(credits, it.PlotterCredits) {
 			if _, err := q.SetOrderItemPlotterCut(ctx, db.SetOrderItemPlotterCutParams{
 				ID: it.ID, PlotterCut: cut, PlotterCredits: credits,
 			}); err != nil {

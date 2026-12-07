@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { FlatList, View } from 'react-native';
 
 import { useSession } from '@/core/auth/session';
+import { intlLocale } from '@/core/digits';
 import { Icon } from '@/ui/icon';
 import { IconTile, TintPill, toneTint } from '@/features/center-ops/parts';
 import { cn } from '@/ui/cn';
@@ -71,14 +72,14 @@ export function StockProductScreen({ base }: { base: string }) {
  * the pills move down next to the location.
  */
 export function UnitRow({ unit, onPress, showProduct }: { unit: StockUnitRow; onPress: () => void; showProduct?: boolean }) {
-  const { t } = useTranslation('warehouse');
+  const { t, i18n } = useTranslation('warehouse');
   // TEC-1221 / TEC-1242: a credit unit (a piece or a cut piece) counts in credits.
   const credits =
     unit.credits_total != null && unit.credits_remaining != null
       ? { credits_total: unit.credits_total, credits_remaining: unit.credits_remaining }
       : null;
   const amount = credits
-    ? t('stock.credits.short', { value: creditsText(credits) })
+    ? t('stock.credits.short', { value: creditsText(credits, intlLocale(i18n.language)) })
     : unit.remaining_meters !== null
       ? `${formatNumber(unit.remaining_meters, 2)} m`
       : unit.unit_kind === 'fixed'

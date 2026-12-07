@@ -1,11 +1,14 @@
 // Package credits is the TEC-1221 unit usage credit ledger (kredili kod,
 // karar TEC-1084).
 //
-// A serial piece unit (a barcode without meters) can be used in as many
-// services as it has credits; rolls and fixed barcodes carry none. A cut
-// piece shipped on a meter line carries that line's credits (TEC-1238,
-// K3/K4) and is used the same way: one credit per service, its meters are
-// never cut (TEC-1242). Every
+// A serial piece unit (a barcode without meters) can be used in services
+// while it has credits; rolls and fixed barcodes carry none. A cut piece
+// shipped on a meter line carries that line's credits (TEC-1238, K3/K4)
+// and is used the same way; its meters are never cut (TEC-1242). Credits
+// are decimal (two places, creditamt). A service takes the credits its
+// selected parts need under the product's credit rules (kredi tanımları,
+// rules.go), one credit without rules; the brand tolerance lets a service
+// that needs a little more than what is left take the rest. Every
 // change is an append-only unit_credit_movements row and the current value
 // is the unit_credit_balances projection, written in the caller's
 // transaction:
@@ -13,7 +16,8 @@
 //   - opening: the first credit event of a unit opens its balance with
 //     unit_credit_default (the plotter credits of the line it was shipped
 //     on, else the product's usage_credits);
-//   - service_use: selecting the unit in a service takes one credit;
+//   - service_use: selecting the unit in a service takes the required
+//     credits (or, within the tolerance, all that is left);
 //   - service_finish: "ürünü bitirdim" takes all the remaining credits;
 //   - service_refund: removing the item or cancelling the service gives
 //     back what the item took;
@@ -31,6 +35,7 @@ import (
 	"strconv"
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -49,10 +54,15 @@ const (
 // MaxCredits bounds a product default, a plotter override and an increase.
 const MaxCredits = 1000
 
+// MaxAmount is MaxCredits as an amount.
+const MaxAmount = creditamt.Amount(MaxCredits * 100)
+
 // Errors.
 var (
-	// ErrExhausted: the unit has no credits left (UNIT_CREDITS_EXHAUSTED).
-	ErrExhausted = errors.New("credits: unit credits exhausted")
+	// ErrInsufficient: the unit has fewer credits than the service needs,
+	// beyond the brand tolerance (UNIT_CREDITS_INSUFFICIENT). The error
+	// returned is an *InsufficientError.
+	ErrInsufficient = errors.New("credits: unit credits insufficient")
 	// ErrNotApplicable: the unit carries no credits (roll or fixed barcode).
 	ErrNotApplicable = errors.New("credits: unit carries no credits")
 	// ErrInvalidAmount: an increase outside 1..MaxCredits.
@@ -91,16 +101,16 @@ func Carries(ctx context.Context, q *db.Queries, u db.Unit) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("credits: default: %w", err)
 	}
-	return def >= 0, nil
+	return def.Valid && creditamt.Of(def) >= 0, nil
 }
 
 // Balance is the credit state of a unit. Opened is false while the unit has
 // had no credit event (the values are then the default).
 type Balance struct {
-	Total     int32 `json:"credits_total"`
-	Remaining int32 `json:"credits_remaining"`
-	Used      int32 `json:"used_count"`
-	Opened    bool  `json:"-"`
+	Total     creditamt.Amount `json:"credits_total"`
+	Remaining creditamt.Amount `json:"credits_remaining"`
+	Used      int32            `json:"used_count"`
+	Opened    bool             `json:"-"`
 }
 
 // Exhausted reports whether no credit is left.
@@ -114,7 +124,7 @@ func Get(ctx context.Context, q *db.Queries, u db.Unit) (Balance, bool, error) {
 	}
 	b, err := q.GetUnitCreditBalance(ctx, u.ID)
 	if err == nil {
-		return Balance{Total: b.CreditsTotal, Remaining: b.CreditsRemaining, Used: b.UsedCount, Opened: true}, true, nil
+		return view(b), true, nil
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return Balance{}, false, fmt.Errorf("credits: balance: %w", err)
@@ -123,10 +133,11 @@ func Get(ctx context.Context, q *db.Queries, u db.Unit) (Balance, bool, error) {
 	if err != nil {
 		return Balance{}, false, fmt.Errorf("credits: default: %w", err)
 	}
-	if def < 0 {
+	d, ok := creditamt.FromNumeric(def)
+	if !ok || d < 0 {
 		return Balance{}, false, nil
 	}
-	return Balance{Total: def, Remaining: def}, true, nil
+	return Balance{Total: d, Remaining: d}, true, nil
 }
 
 // Actor is who writes a movement and for which organization.
@@ -143,12 +154,13 @@ type Ref struct {
 }
 
 type entry struct {
-	typ                   string
-	total, remaining, use int32
-	ref                   *Ref
-	reason                string
-	key                   string
-	meta                  map[string]any
+	typ              string
+	total, remaining creditamt.Amount
+	use              int32
+	ref              *Ref
+	reason           string
+	key              string
+	meta             map[string]any
 }
 
 // open locks (or opens) the balance of a credit unit.
@@ -167,11 +179,12 @@ func open(ctx context.Context, q *db.Queries, u db.Unit, a Actor) (db.UnitCredit
 	if err != nil {
 		return db.UnitCreditBalance{}, fmt.Errorf("credits: default: %w", err)
 	}
-	if def < 0 {
+	d, ok := creditamt.FromNumeric(def)
+	if !ok || d < 0 {
 		return db.UnitCreditBalance{}, ErrNotApplicable
 	}
 	mv, err := insert(ctx, q, u, a, entry{
-		typ: TypeOpening, total: def, remaining: def,
+		typ: TypeOpening, total: d, remaining: d,
 		key: "credit:unit:" + strconv.FormatInt(u.ID, 10) + ":opening",
 	})
 	if err != nil {
@@ -179,7 +192,7 @@ func open(ctx context.Context, q *db.Queries, u db.Unit, a Actor) (db.UnitCredit
 	}
 	b, err = q.InsertUnitCreditBalance(ctx, db.InsertUnitCreditBalanceParams{
 		UnitID: u.ID, OrganizationID: u.OrganizationID, BrandID: u.BrandID,
-		CreditsTotal: def, CreditsRemaining: def, LastMovementID: pgtype.Int8{Int64: mv.ID, Valid: true},
+		CreditsTotal: d.Numeric(), CreditsRemaining: d.Numeric(), LastMovementID: pgtype.Int8{Int64: mv.ID, Valid: true},
 	})
 	if err != nil {
 		return db.UnitCreditBalance{}, fmt.Errorf("credits: open balance: %w", err)
@@ -202,7 +215,7 @@ func insert(ctx context.Context, q *db.Queries, u db.Unit, a Actor, e entry) (db
 	}
 	p := db.InsertUnitCreditMovementParams{
 		OrganizationID: org, BrandID: u.BrandID, UnitID: u.ID, Type: e.typ,
-		TotalDelta: e.total, RemainingDelta: e.remaining, UsesDelta: e.use,
+		TotalDelta: e.total.Numeric(), RemainingDelta: e.remaining.Numeric(), UsesDelta: e.use,
 		Metadata: raw, IdempotencyKey: e.key,
 	}
 	if e.ref != nil {
@@ -233,7 +246,7 @@ func post(ctx context.Context, q *db.Queries, u db.Unit, a Actor, e entry) (db.U
 		return db.UnitCreditBalance{}, err
 	}
 	b, err := q.ApplyUnitCreditMovement(ctx, db.ApplyUnitCreditMovementParams{
-		TotalDelta: e.total, RemainingDelta: e.remaining, UsesDelta: e.use,
+		TotalDelta: e.total.Numeric(), RemainingDelta: e.remaining.Numeric(), UsesDelta: e.use,
 		MovementID: pgtype.Int8{Int64: mv.ID, Valid: true}, UnitID: u.ID,
 	})
 	if err != nil {
@@ -250,32 +263,60 @@ func refMeta(ref Ref) map[string]any {
 	return map[string]any{"service_no": ref.ServiceNo}
 }
 
-// UseForItem takes one credit of the unit for a new service item and, when
-// finish is set ("ürünü bitirdim"), all the credits left after it. A unit
-// with no credit left answers ErrExhausted.
-func UseForItem(ctx context.Context, q *db.Queries, u db.Unit, a Actor, ref Ref, finish bool) (Balance, error) {
+// Need is what a new service item asks of a credit unit: the credits its
+// parts require (Resolve) and the brand tolerance.
+type Need struct {
+	Required  creditamt.Amount
+	Tolerance Tolerance
+}
+
+// Charge is what a service item took: the required credits, the credits
+// charged (the required ones, or within the tolerance all that was left)
+// and the tolerance level (ok, yellow or orange).
+type Charge struct {
+	Required creditamt.Amount `json:"credits_required"`
+	Charged  creditamt.Amount `json:"credits_charged"`
+	Level    string           `json:"credit_level"`
+}
+
+// UseForItem takes the credits the new service item needs of the unit
+// and, when finish is set ("ürünü bitirdim"), all the credits left after
+// it. Within the tolerance (yellow / orange) the item takes what is left
+// and the remaining credits drop to zero; beyond it the answer is an
+// *InsufficientError (ErrInsufficient).
+func UseForItem(ctx context.Context, q *db.Queries, u db.Unit, a Actor, ref Ref, need Need, finish bool) (Balance, Charge, error) {
 	b, err := open(ctx, q, u, a)
 	if err != nil {
-		return Balance{}, err
+		return Balance{}, Charge{}, err
 	}
-	if b.CreditsRemaining <= 0 {
-		return Balance{}, ErrExhausted
+	remaining := creditamt.Of(b.CreditsRemaining)
+	charged, level := Evaluate(need.Required, remaining, need.Tolerance)
+	if level == LevelRed {
+		return Balance{}, Charge{}, &InsufficientError{Required: need.Required, Remaining: remaining, Level: level}
+	}
+	ch := Charge{Required: need.Required, Charged: charged, Level: level}
+	meta := refMeta(ref)
+	meta["required"] = need.Required.String()
+	meta["charged"] = charged.String()
+	meta["level"] = level
+	if over := need.Required - charged; over > 0 {
+		meta["overage"] = over.String()
 	}
 	if b, err = post(ctx, q, u, a, entry{
-		typ: TypeServiceUse, remaining: -1, use: 1, ref: &ref,
-		key: itemKey(ref, "use"), meta: refMeta(ref),
+		typ: TypeServiceUse, remaining: -charged, use: 1, ref: &ref,
+		key: itemKey(ref, "use"), meta: meta,
 	}); err != nil {
-		return Balance{}, err
+		return Balance{}, Charge{}, err
 	}
-	if finish && b.CreditsRemaining > 0 {
+	if left := creditamt.Of(b.CreditsRemaining); finish && left > 0 {
 		if b, err = post(ctx, q, u, a, entry{
-			typ: TypeServiceFinish, remaining: -b.CreditsRemaining, ref: &ref,
+			typ: TypeServiceFinish, remaining: -left, ref: &ref,
 			key: itemKey(ref, "finish"), meta: refMeta(ref),
 		}); err != nil {
-			return Balance{}, err
+			return Balance{}, Charge{}, err
 		}
 	}
-	return view(b), nil
+	return view(b), ch, nil
 }
 
 // RefundItem gives back what the service item took (its use and finish).
@@ -290,7 +331,8 @@ func RefundItem(ctx context.Context, q *db.Queries, u db.Unit, a Actor, ref Ref,
 	if err != nil {
 		return Balance{}, false, fmt.Errorf("credits: item sum: %w", err)
 	}
-	if sum.RemainingDelta >= 0 && sum.UsesDelta <= 0 {
+	back, uses, ok := refundOf(creditamt.Of(sum.RemainingDelta), sum.UsesDelta)
+	if !ok {
 		bal, _, err := Get(ctx, q, u)
 		return bal, false, err
 	}
@@ -299,13 +341,25 @@ func RefundItem(ctx context.Context, q *db.Queries, u db.Unit, a Actor, ref Ref,
 	}
 	meta := refMeta(ref)
 	b, err := post(ctx, q, u, a, entry{
-		typ: TypeServiceRefund, remaining: -sum.RemainingDelta, use: -sum.UsesDelta, ref: &ref,
+		typ: TypeServiceRefund, remaining: back, use: uses, ref: &ref,
 		reason: reason, key: itemKey(ref, "refund"), meta: meta,
 	})
 	if err != nil {
 		return Balance{}, false, err
 	}
 	return view(b), true, nil
+}
+
+// refundOf is the refund of a service item from the net of its movements
+// (netRemaining is negative for what it took): the credits given back
+// (exactly what was charged, a tolerance charge included) and the uses
+// undone. ok is false when the item holds nothing (it took nothing, or
+// was already refunded).
+func refundOf(netRemaining creditamt.Amount, netUses int32) (creditamt.Amount, int32, bool) {
+	if netRemaining >= 0 && netUses <= 0 {
+		return 0, 0, false
+	}
+	return -netRemaining, -netUses, true
 }
 
 // TookCredits reports whether the item holds credits (it was selected
@@ -320,8 +374,8 @@ func TookCredits(ctx context.Context, q *db.Queries, itemID int64) (bool, error)
 
 // Increase adds amount credits to the unit's total and remaining (super
 // admin; the reason is required by the caller).
-func Increase(ctx context.Context, q *db.Queries, u db.Unit, a Actor, amount int32, reason string) (Balance, error) {
-	if amount <= 0 || amount > MaxCredits {
+func Increase(ctx context.Context, q *db.Queries, u db.Unit, a Actor, amount creditamt.Amount, reason string) (Balance, error) {
+	if amount <= 0 || amount > MaxAmount {
 		return Balance{}, ErrInvalidAmount
 	}
 	if _, err := open(ctx, q, u, a); err != nil {
@@ -338,7 +392,7 @@ func Increase(ctx context.Context, q *db.Queries, u db.Unit, a Actor, amount int
 }
 
 // Remaining reads the locked balance's remaining credits (opened or not).
-func Remaining(ctx context.Context, q *db.Queries, u db.Unit) (int32, error) {
+func Remaining(ctx context.Context, q *db.Queries, u db.Unit) (creditamt.Amount, error) {
 	b, ok, err := Get(ctx, q, u)
 	if err != nil || !ok {
 		return 0, err
@@ -347,5 +401,8 @@ func Remaining(ctx context.Context, q *db.Queries, u db.Unit) (int32, error) {
 }
 
 func view(b db.UnitCreditBalance) Balance {
-	return Balance{Total: b.CreditsTotal, Remaining: b.CreditsRemaining, Used: b.UsedCount, Opened: true}
+	return Balance{
+		Total: creditamt.Of(b.CreditsTotal), Remaining: creditamt.Of(b.CreditsRemaining),
+		Used: b.UsedCount, Opened: true,
+	}
 }

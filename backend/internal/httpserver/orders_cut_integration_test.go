@@ -26,8 +26,8 @@ type cutPreview struct {
 	MinCutMeters    *string `json:"min_cut_meters"`
 	MissingMeters   string  `json:"missing_meters"`
 	Partial         bool    `json:"partial"`
-	Credits         int32   `json:"credits"`
-	LineCredits     int32   `json:"line_credits"`
+	Credits         float64 `json:"credits"`
+	LineCredits     float64 `json:"line_credits"`
 	UnitPrice       *string `json:"unit_price"`
 }
 
@@ -47,10 +47,10 @@ type cutAssign struct {
 		MinCutMeters *string `json:"min_cut_meters"`
 		UnitPrice    *string `json:"unit_price"`
 		Units        []struct {
-			Barcode   string  `json:"barcode"`
-			Meters    *string `json:"meters"`
-			Credits   *int32  `json:"credits"`
-			PieceNote *string `json:"piece_note"`
+			Barcode   string   `json:"barcode"`
+			Meters    *string  `json:"meters"`
+			Credits   *float64 `json:"credits"`
+			PieceNote *string  `json:"piece_note"`
 		} `json:"units"`
 	} `json:"items"`
 	DetachedCutPieces []struct {
@@ -252,7 +252,7 @@ func TestIntegrationOrdersCutMeterLine(t *testing.T) {
 		t.Fatalf("partial below the minimum cut = %d %s", code, ec)
 	}
 	code, ec, p = preview(o4.UUID, l4, boxB.Barcode, "4")
-	if code != http.StatusOK || !p.Partial || p.Credits != 3 {
+	if code != http.StatusOK || !p.Partial || p.Credits != 3.33 {
 		t.Fatalf("partial preview = %d %s %+v", code, ec, p)
 	}
 	if code, ec, _ := assign(o4.UUID, l4, map[string]any{"barcode": boxB.Barcode, "meters": "4", "partial": true, "note": "iki parça", "credits": 6}); code != http.StatusBadRequest {
@@ -260,13 +260,13 @@ func TestIntegrationOrdersCutMeterLine(t *testing.T) {
 	}
 	code, ec, a = assign(o4.UUID, l4, map[string]any{"barcode": boxB.Barcode, "meters": "4", "partial": true, "note": "iki parça"})
 	if code != http.StatusOK || a.Items[0].Assigned != "4.00" || len(a.Items[0].Units) != 1 ||
-		a.Items[0].Units[0].Credits == nil || *a.Items[0].Units[0].Credits != 3 ||
+		a.Items[0].Units[0].Credits == nil || *a.Items[0].Units[0].Credits != 3.33 ||
 		a.Items[0].Units[0].PieceNote == nil || *a.Items[0].Units[0].PieceNote != "iki parça" {
 		t.Fatalf("first partial piece = %d %s %+v", code, ec, a.Items)
 	}
 	code, ec, a = assign(o4.UUID, l4, map[string]any{"barcode": boxB.Barcode})
 	if code != http.StatusOK || a.Items[0].Assigned != "6.00" || len(a.Items[0].Units) != 2 ||
-		a.Items[0].Units[1].Credits == nil || *a.Items[0].Units[1].Credits != 2 {
+		a.Items[0].Units[1].Credits == nil || *a.Items[0].Units[1].Credits != 1.67 {
 		t.Fatalf("completing piece = %d %s %+v", code, ec, a.Items)
 	}
 

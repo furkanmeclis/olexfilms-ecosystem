@@ -128,17 +128,17 @@ ORDER BY i.id, oiu.id
 `
 
 type ListGlorianOrderUnitsRow struct {
-	OrderItemID       int64       `json:"order_item_id"`
-	ConnectionID      int64       `json:"connection_id"`
-	ProductExternalID string      `json:"product_external_id"`
-	Barcode           string      `json:"barcode"`
-	SaleMeasure       string      `json:"sale_measure"`
-	LineMeters        string      `json:"line_meters"`
-	LineCredits       pgtype.Int4 `json:"line_credits"`
-	PlotterCut        bool        `json:"plotter_cut"`
-	PieceMeters       string      `json:"piece_meters"`
-	PieceCredits      pgtype.Int4 `json:"piece_credits"`
-	SourceBarcode     string      `json:"source_barcode"`
+	OrderItemID       int64          `json:"order_item_id"`
+	ConnectionID      int64          `json:"connection_id"`
+	ProductExternalID string         `json:"product_external_id"`
+	Barcode           string         `json:"barcode"`
+	SaleMeasure       string         `json:"sale_measure"`
+	LineMeters        string         `json:"line_meters"`
+	LineCredits       pgtype.Numeric `json:"line_credits"`
+	PlotterCut        bool           `json:"plotter_cut"`
+	PieceMeters       string         `json:"piece_meters"`
+	PieceCredits      pgtype.Numeric `json:"piece_credits"`
+	SourceBarcode     string         `json:"source_barcode"`
 }
 
 // Serial units assigned to the order's lines whose product is synced from

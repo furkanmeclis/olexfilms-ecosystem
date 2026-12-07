@@ -17,6 +17,7 @@ import (
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/catalog/model"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/orgctx"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/pkg/apiquery"
 	"github.com/google/uuid"
@@ -386,7 +387,7 @@ func (s *Service) CreateProduct(ctx context.Context, org orgctx.Scope, in model.
 		WarrantyDurationMonths: int4Arg(p.Warranty), MicronThickness: numericArg(p.Micron),
 		Images: images, UnitType: p.UnitType, UsesFixedBarcode: p.UsesFixedBarcode, Active: p.Active,
 		DealerOrderable: pgtype.Bool{Bool: p.DealerOrderable, Valid: true},
-		UsageCredits:    pgtype.Int4{Int32: p.UsageCredits, Valid: true},
+		UsageCredits:    p.UsageCredits.Numeric(),
 	})
 	if err != nil {
 		return model.Product{}, mapDBError(err)
@@ -608,14 +609,14 @@ type productFields struct {
 	UnitType                 string
 	UsesFixedBarcode, Active bool
 	DealerOrderable          bool
-	UsageCredits             int32
+	UsageCredits             creditamt.Amount
 }
 
 // DefaultUsageCredits is the usage credit default of a new product
 // (TEC-1221) and MaxUsageCredits its upper bound.
 const (
-	DefaultUsageCredits = 5
-	MaxUsageCredits     = 1000
+	DefaultUsageCredits = creditamt.Amount(500)
+	MaxUsageCredits     = creditamt.Amount(100000)
 )
 
 func fieldsOf(row db.Product) productFields {
@@ -624,7 +625,7 @@ func fieldsOf(row db.Product) productFields {
 		Warranty: int4Ptr(row.WarrantyDurationMonths), Micron: numericPtr(row.MicronThickness),
 		Images: decodeImages(row.Images), UnitType: row.UnitType,
 		UsesFixedBarcode: row.UsesFixedBarcode, Active: row.Active,
-		DealerOrderable: row.DealerOrderable, UsageCredits: row.UsageCredits,
+		DealerOrderable: row.DealerOrderable, UsageCredits: creditamt.Of(row.UsageCredits),
 	}
 }
 
@@ -671,7 +672,7 @@ func (p productFields) updateParams(id, brandID, categoryID int64) db.UpdateProd
 		Sku: p.SKU, Name: p.Name, DescriptionMd: p.DescriptionMD,
 		WarrantyDurationMonths: int4Arg(p.Warranty), MicronThickness: numericArg(p.Micron),
 		Images: images, UnitType: p.UnitType, UsesFixedBarcode: p.UsesFixedBarcode, Active: p.Active,
-		DealerOrderable: p.DealerOrderable, UsageCredits: p.UsageCredits,
+		DealerOrderable: p.DealerOrderable, UsageCredits: p.UsageCredits.Numeric(),
 	}
 }
 
@@ -729,8 +730,8 @@ func (s *Service) validateProduct(ctx context.Context, brandID int64, p *product
 	if p.UsageCredits == 0 {
 		p.UsageCredits = DefaultUsageCredits
 	}
-	if p.UsageCredits < 1 || p.UsageCredits > MaxUsageCredits {
-		verr.add("usage_credits", "out_of_range", fmt.Sprintf("usage_credits must be between 1 and %d", MaxUsageCredits))
+	if p.UsageCredits <= 0 || p.UsageCredits > MaxUsageCredits {
+		verr.add("usage_credits", "out_of_range", fmt.Sprintf("usage_credits must be greater than 0 and at most %s", MaxUsageCredits))
 	}
 	if utf8.RuneCountInString(p.DescriptionMD) > maxDescriptionLen {
 		verr.add("description_md", "too_long", fmt.Sprintf("description is longer than %d characters", maxDescriptionLen))
@@ -801,7 +802,7 @@ func productView(r db.Product, cat db.ProductCategory) model.Product {
 		SKU: r.Sku, Name: r.Name, DescriptionMD: r.DescriptionMd,
 		WarrantyDurationMonths: int4Ptr(r.WarrantyDurationMonths), MicronThickness: numericPtr(r.MicronThickness),
 		Images: decodeImages(r.Images), UnitType: r.UnitType, UsesFixedBarcode: r.UsesFixedBarcode,
-		Active: r.Active, DealerOrderable: r.DealerOrderable, UsageCredits: r.UsageCredits,
+		Active: r.Active, DealerOrderable: r.DealerOrderable, UsageCredits: creditamt.Of(r.UsageCredits),
 		ExternalID: ext, LockedFields: locked,
 		Roll: model.RollSettings{
 			DefaultMeters: numericPtr(r.DefaultRollMeters), WidthCm: numericPtr(r.RollWidthCm),

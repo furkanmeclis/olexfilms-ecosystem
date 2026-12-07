@@ -9,6 +9,7 @@ import (
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/ledger"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/warehouse/glorian"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/warehouse/glorian/fake"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -21,7 +22,7 @@ func (f *pullFixture) meterLine(t *testing.T, c orderCase) db.Unit {
 	_ = price.Scan("30.0000")
 	_ = total.Scan("105.00")
 	item, err := f.q.CreateOrderItem(f.ctx, db.CreateOrderItemParams{
-		OrderID: c.order.ID, ProductID: c.units.product.ID, Meters: m, LineCredits: pgtype.Int4{Int32: 5, Valid: true},
+		OrderID: c.order.ID, ProductID: c.units.product.ID, Meters: m, LineCredits: creditamt.FromInt(5).Numeric(),
 		UnitPrice: price, PriceSource: "list", LineTotal: total,
 	})
 	if err != nil {

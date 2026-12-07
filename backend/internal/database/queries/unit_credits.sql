@@ -3,7 +3,7 @@
 
 -- name: GetUnitCreditDefault :one
 -- -1: the unit carries no credits (fixed barcode or roll).
-SELECT COALESCE(unit_credit_default(sqlc.arg(unit_id)::bigint), -1)::int AS credits;
+SELECT COALESCE(unit_credit_default(sqlc.arg(unit_id)::bigint), -1)::numeric AS credits;
 
 -- name: GetUnitCreditBalance :one
 SELECT * FROM unit_credit_balances WHERE unit_id = sqlc.arg(unit_id);
@@ -35,8 +35,8 @@ RETURNING *;
 
 -- name: ApplyUnitCreditMovement :one
 UPDATE unit_credit_balances
-SET credits_total = credits_total + sqlc.arg(total_delta)::int,
-    credits_remaining = credits_remaining + sqlc.arg(remaining_delta)::int,
+SET credits_total = credits_total + sqlc.arg(total_delta)::numeric,
+    credits_remaining = credits_remaining + sqlc.arg(remaining_delta)::numeric,
     used_count = used_count + sqlc.arg(uses_delta)::int,
     last_movement_id = sqlc.arg(movement_id)
 WHERE unit_id = sqlc.arg(unit_id)
@@ -45,7 +45,7 @@ RETURNING *;
 -- name: SumUnitCreditsByItem :one
 -- Net credits a service item holds: remaining_delta is negative for what
 -- it took, uses_delta the uses it counts.
-SELECT COALESCE(SUM(remaining_delta), 0)::int AS remaining_delta,
+SELECT COALESCE(SUM(remaining_delta), 0)::numeric AS remaining_delta,
        COALESCE(SUM(uses_delta), 0)::int AS uses_delta,
        COUNT(*)::int AS movements
 FROM unit_credit_movements
@@ -67,7 +67,7 @@ LIMIT 200;
 SELECT s.id, s.uuid, s.service_no, s.status, s.organization_id, s.created_at, s.completed_at,
        i.uuid AS item_uuid, i.finished_product,
        COALESCE((SELECT -SUM(m.remaining_delta) FROM unit_credit_movements m
-                 WHERE m.service_item_id = i.id), 0)::int AS credits_taken
+                 WHERE m.service_item_id = i.id), 0)::numeric AS credits_taken
 FROM service_items i
 JOIN services s ON s.id = i.service_id
 WHERE i.unit_id = sqlc.arg(unit_id)
@@ -90,7 +90,7 @@ WITH scope AS (
     WHERE sqlc.arg(organization_id)::bigint = 0 OR organization_id = sqlc.arg(organization_id)::bigint
 ), exp AS (
     SELECT m.unit_id,
-           SUM(m.total_delta)::int AS total, SUM(m.remaining_delta)::int AS remaining,
+           SUM(m.total_delta)::numeric AS total, SUM(m.remaining_delta)::numeric AS remaining,
            SUM(m.uses_delta)::int AS used, MAX(m.id)::bigint AS last_movement_id,
            (ARRAY_AGG(m.organization_id ORDER BY m.id))[1]::bigint AS organization_id,
            MAX(m.brand_id)::bigint AS brand_id
@@ -101,13 +101,13 @@ WITH scope AS (
 SELECT s.unit_id::bigint AS unit_id, u.barcode, u.brand_id AS unit_brand_id,
        (e.unit_id IS NOT NULL)::bool AS has_expected,
        (b.unit_id IS NOT NULL)::bool AS has_actual,
-       COALESCE(e.total, 0)::int AS expected_total,
-       COALESCE(e.remaining, 0)::int AS expected_remaining,
+       COALESCE(e.total, 0)::numeric AS expected_total,
+       COALESCE(e.remaining, 0)::numeric AS expected_remaining,
        COALESCE(e.used, 0)::int AS expected_used,
        COALESCE(e.last_movement_id, 0)::bigint AS expected_last_movement_id,
        COALESCE(e.organization_id, b.organization_id, u.organization_id)::bigint AS organization_id,
-       COALESCE(b.credits_total, 0)::int AS actual_total,
-       COALESCE(b.credits_remaining, 0)::int AS actual_remaining,
+       COALESCE(b.credits_total, 0)::numeric AS actual_total,
+       COALESCE(b.credits_remaining, 0)::numeric AS actual_remaining,
        COALESCE(b.used_count, 0)::int AS actual_used,
        COALESCE(b.last_movement_id, 0)::bigint AS actual_last_movement_id
 FROM scope s

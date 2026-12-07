@@ -824,6 +824,15 @@ var Permissions = []PermissionDef{
 		Scopes: scopesAll, Sensitive: true, SuperAdminOnly: true,
 		Description: "Create, list and revoke the machine-to-machine API keys of external integrations (service number check).",
 	},
+
+	// Kredi tanımları: credit rules, tolerance and bulk default credits.
+	// Appended last; migration 000210 seeds it (super_admin all,
+	// center_owner brand).
+	{
+		Slug: PermCreditRulesManage, Name: "Manage credit rules", Module: "credit_rules",
+		Scopes:      []Scope{ScopeBrand, ScopeAll},
+		Description: "Create and update per part usage credit rules, the credit tolerance and product default credits.",
+	},
 }
 
 // BrandIndependentGrants lists the grants a non-super_admin role may hold at
@@ -1644,6 +1653,8 @@ var CenterOwnerMembers = []string{
 var CenterOwnerExtras = map[string]Scope{
 	PermMembersWrite:       ScopeBrand,
 	PermOrganizationsWrite: ScopeBrand,
+	// Kredi tanımları (000210): the center owner manages the credit rules.
+	PermCreditRulesManage: ScopeBrand,
 }
 
 func init() {

@@ -170,7 +170,7 @@ VALUES (
     -- TEC-1061: NULL keeps the column default (open to dealer orders).
     COALESCE($16::bool, true),
     -- TEC-1221: NULL keeps the column default (5).
-    COALESCE($17::int, 5)
+    COALESCE($17::numeric, 5)
 )
 RETURNING id, uuid, organization_id, brand_id, category_id, sku, name, description_md, warranty_duration_months, micron_thickness, images, unit_type, uses_fixed_barcode, active, external_id, connection_id, locked_fields, created_at, updated_at, default_roll_meters, roll_width_cm, min_cut_meters, waste_pct, dealer_orderable, usage_credits, sellable_by_meter
 `
@@ -192,7 +192,7 @@ type CreateProductParams struct {
 	ConnectionID           pgtype.Int8    `json:"connection_id"`
 	LockedFields           []string       `json:"locked_fields"`
 	DealerOrderable        pgtype.Bool    `json:"dealer_orderable"`
-	UsageCredits           pgtype.Int4    `json:"usage_credits"`
+	UsageCredits           pgtype.Numeric `json:"usage_credits"`
 }
 
 func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (Product, error) {
@@ -1346,7 +1346,7 @@ type UpdateProductParams struct {
 	UsesFixedBarcode       bool           `json:"uses_fixed_barcode"`
 	Active                 bool           `json:"active"`
 	DealerOrderable        bool           `json:"dealer_orderable"`
-	UsageCredits           int32          `json:"usage_credits"`
+	UsageCredits           pgtype.Numeric `json:"usage_credits"`
 	ID                     int64          `json:"id"`
 	BrandID                int64          `json:"brand_id"`
 }

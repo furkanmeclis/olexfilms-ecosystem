@@ -232,9 +232,9 @@ SELECT u.id, u.uuid, u.barcode, u.unit_kind, u.status,
        -- TEC-1242: a cut piece shows the credits of its meter line
        -- (unit_credit_default is NULL for a roll without one).
        COALESCE(cb.credits_total, CASE WHEN u.unit_kind = 'serial'
-                THEN unit_credit_default(u.id) END, -1)::int AS credits_total,
+                THEN unit_credit_default(u.id) END, -1)::numeric AS credits_total,
        COALESCE(cb.credits_remaining, CASE WHEN u.unit_kind = 'serial'
-                THEN unit_credit_default(u.id) END, -1)::int AS credits_remaining,
+                THEN unit_credit_default(u.id) END, -1)::numeric AS credits_remaining,
        COALESCE(cb.used_count, 0)::int AS credits_used
 FROM held
 JOIN units u ON u.id = held.unit_id

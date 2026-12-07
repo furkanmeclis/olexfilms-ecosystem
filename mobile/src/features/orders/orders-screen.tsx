@@ -39,6 +39,7 @@ import {
   TotalFigure,
 } from '@/features/dealer-sales/trade-ui';
 import { OrderReturnsSection } from '@/features/transfers/order-returns';
+import { creditsLabel } from '@/features/warehouse/format';
 import { confirmAction } from '@/ui/confirm';
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
@@ -468,7 +469,7 @@ export function OrderDetailScreen() {
                           {it.product.sku} ·{' '}
                           {it.meters !== null ? t('orders.meters', { value: f.number(it.meters, 2) }) : t('orders.pieces', { count: it.quantity ?? 0 })}
                           {/* TEC-1240 (K3): the usage credits each cut piece of a meter line carries. */}
-                          {it.line_credits != null ? ` · ${t('orders:measure.credits_value', { value: it.line_credits })}` : ''}
+                          {it.line_credits != null ? ` · ${t('orders:measure.credits_value', { value: creditsLabel(it.line_credits) })}` : ''}
                         </Text>
                       </View>
                       {prices && hasAmount(it.line_total) ? (
