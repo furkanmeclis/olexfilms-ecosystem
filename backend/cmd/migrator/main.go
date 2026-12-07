@@ -259,21 +259,15 @@ func openTarget(ctx context.Context) (*pgxpool.Pool, func(), error) {
 // (migrator.LegacyDSNEnv).
 var openLegacy = migrator.OpenLegacyFromEnv
 
-// openMedia returns the legacy hub storage directory and the object store
-// the media steps copy into (TEC-256). Both stay nil when
-// LEGACY_HUB_STORAGE_DIR is unset; the steps then report the media they
-// could not copy.
+// openMedia returns the legacy hub media source and the object store the
+// media steps copy into (TEC-256). The source is the legacy S3 bucket when
+// LEGACY_HUB_S3_* is set (read-only, migrator.LegacyS3FS), else the
+// LEGACY_HUB_STORAGE_DIR directory. Both stay nil when neither is set; the
+// steps then report the media they could not copy.
 func openMedia(ctx context.Context) (fs.FS, storage.Driver, error) {
-	dir := strings.TrimSpace(os.Getenv("LEGACY_HUB_STORAGE_DIR"))
-	if dir == "" {
-		return nil, nil, nil
-	}
-	st, err := os.Stat(dir)
-	if err != nil {
-		return nil, nil, fmt.Errorf("LEGACY_HUB_STORAGE_DIR: %w", err)
-	}
-	if !st.IsDir() {
-		return nil, nil, fmt.Errorf("LEGACY_HUB_STORAGE_DIR %q is not a directory", dir)
+	files, err := openLegacyFiles(ctx)
+	if err != nil || files == nil {
+		return nil, nil, err
 	}
 	cfg, err := config.Load()
 	if err != nil {
@@ -283,7 +277,31 @@ func openMedia(ctx context.Context) (fs.FS, storage.Driver, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("storage: %w", err)
 	}
-	return os.DirFS(dir), store, nil
+	return files, store, nil
+}
+
+// openLegacyFiles picks the legacy media source: S3 first, then the local
+// directory, nil when neither is configured.
+func openLegacyFiles(ctx context.Context) (fs.FS, error) {
+	s3cfg, ok, err := migrator.LegacyS3ConfigFromEnv()
+	if err != nil {
+		return nil, err
+	}
+	if ok {
+		return migrator.NewLegacyS3FS(ctx, s3cfg), nil
+	}
+	dir := strings.TrimSpace(os.Getenv("LEGACY_HUB_STORAGE_DIR"))
+	if dir == "" {
+		return nil, nil
+	}
+	st, err := os.Stat(dir)
+	if err != nil {
+		return nil, fmt.Errorf("LEGACY_HUB_STORAGE_DIR: %w", err)
+	}
+	if !st.IsDir() {
+		return nil, fmt.Errorf("LEGACY_HUB_STORAGE_DIR %q is not a directory", dir)
+	}
+	return os.DirFS(dir), nil
 }
 
 func envOr(key, def string) string {

@@ -72,3 +72,40 @@ func TestReportCommand(t *testing.T) {
 		}
 	}
 }
+
+// Legacy media: S3 wins over the local directory, a partial S3 config is an
+// error, and with neither set there is no source.
+func TestOpenLegacyFiles(t *testing.T) {
+	ctx := context.Background()
+	for _, k := range []string{migrator.LegacyS3EndpointEnv, migrator.LegacyS3RegionEnv, migrator.LegacyS3BucketEnv,
+		migrator.LegacyS3AccessKeyEnv, migrator.LegacyS3SecretKeyEnv, migrator.LegacyS3PathStyleEnv,
+		migrator.LegacyS3PrefixEnv, "LEGACY_HUB_STORAGE_DIR"} {
+		t.Setenv(k, "")
+	}
+	if f, err := openLegacyFiles(ctx); f != nil || err != nil {
+		t.Fatalf("unset = %v, %v", f, err)
+	}
+
+	t.Setenv("LEGACY_HUB_STORAGE_DIR", t.TempDir())
+	if f, err := openLegacyFiles(ctx); err != nil || f == nil {
+		t.Fatalf("dir = %v, %v", f, err)
+	} else if _, isS3 := f.(*migrator.LegacyS3FS); isS3 {
+		t.Fatal("dir resolved to S3")
+	}
+
+	t.Setenv(migrator.LegacyS3BucketEnv, "legacy")
+	if _, err := openLegacyFiles(ctx); err == nil {
+		t.Fatal("partial S3 config accepted")
+	}
+
+	t.Setenv(migrator.LegacyS3EndpointEnv, "https://fra1.example.com")
+	t.Setenv(migrator.LegacyS3AccessKeyEnv, "ak")
+	t.Setenv(migrator.LegacyS3SecretKeyEnv, "sk")
+	f, err := openLegacyFiles(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, isS3 := f.(*migrator.LegacyS3FS); !isS3 {
+		t.Fatalf("S3 config resolved to %T", f)
+	}
+}
