@@ -79,22 +79,30 @@ export function CodeInput({
   };
 
   const active = Math.min(value.length, length - 1);
-  const half = length % 2 === 0 ? length / 2 : -1;
 
   return (
     <Pressable onPress={() => input.current?.focus()} accessible={false}>
       {/* Digits read left to right in every language. */}
-      <Animated.View style={[{ direction: 'ltr' }, rowStyle]} className="flex-row items-center justify-center gap-2">
+      <Animated.View style={[{ direction: 'ltr' }, rowStyle]} className="flex-row items-center gap-2">
         {Array.from({ length }, (_, i) => {
           const digit = value[i];
           const current = focused && !disabled && i === active && value.length < length;
           return (
-            <View key={i} className="flex-row items-center gap-2">
-              {i === half ? <View className="h-0.5 w-2.5 rounded-full bg-border" /> : null}
+            <View
+              key={i}
+              // The box in focus wears a soft ring of the primary color.
+              className={cn('flex-1 rounded-[17px] p-[3px]', current && !error ? 'bg-primary/15' : null)}
+              style={{ margin: -3 }}>
               <View
                 className={cn(
-                  'h-14 w-11 items-center justify-center rounded-2xl border-2 bg-card',
-                  error ? 'border-destructive' : current ? 'border-primary' : digit ? 'border-foreground/25' : 'border-border',
+                  'h-[60px] items-center justify-center rounded-[14px]',
+                  error
+                    ? 'border-[1.5px] border-destructive bg-card'
+                    : current
+                      ? 'border-2 border-primary bg-card'
+                      : digit
+                        ? 'border-[1.5px] border-foreground/25 bg-card'
+                        : 'border-[1.5px] border-dashed border-border bg-muted/50',
                 )}
                 style={{ borderCurve: 'continuous' }}>
                 {digit ? (

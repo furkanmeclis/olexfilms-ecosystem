@@ -26,6 +26,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { formatDigits } from '@/core/digits';
 import { useOnboarding } from '@/core/onboarding';
 import { BrandLogo } from '@/ui/brand-logo';
+import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 
@@ -173,14 +174,15 @@ export function OnboardingScreen({ mode }: { mode: Mode }) {
       </Animated.View>
 
       {/* Story bars, logo and skip float over the photo. */}
-      <View pointerEvents="box-none" className="absolute inset-x-0 gap-3 px-5" style={{ top }}>
-        <View className="flex-row gap-1.5" style={{ direction: 'ltr' }}>
-          {pages.map((p, i) => (
-            <Segment key={p.key} index={i} progress={progress} />
-          ))}
-        </View>
-        <View pointerEvents="box-none" className="h-11 flex-row items-center justify-between">
-          <BrandLogo variant="logo" tone="dark" height={26} label={t('common:app_name')} />
+      <View pointerEvents="box-none" className="absolute inset-x-0 px-5" style={{ top }}>
+        <View pointerEvents="box-none" className="h-11 flex-row items-center gap-3">
+          <BrandLogo variant="logo" tone="dark" height={22} label={t('common:app_name')} />
+          {/* Story bars between the logo and skip; the open page's bar is the wider one. */}
+          <View className="flex-1 flex-row gap-1" style={{ direction: 'ltr' }}>
+            {pages.map((p, i) => (
+              <Segment key={p.key} index={i} progress={progress} wide={i === page} />
+            ))}
+          </View>
           {mode === 'replay' ? (
             <Pressable
               accessibilityRole="button"
@@ -195,8 +197,8 @@ export function OnboardingScreen({ mode }: { mode: Mode }) {
               accessibilityRole="button"
               hitSlop={12}
               onPress={() => signIn('phone')}
-              className="min-h-9 justify-center rounded-full bg-on-media/15 px-4 active:opacity-60">
-              <Text variant="footnote" className="font-semibold text-on-media">
+              className="min-h-9 justify-center rounded-full border border-on-media/20 bg-on-media/10 px-3.5 active:opacity-60">
+              <Text variant="footnote" className="font-bold text-on-media">
                 {t('skip')}
               </Text>
             </Pressable>
@@ -238,21 +240,23 @@ function FilmButton({ title, onPress }: { title: string; onPress: () => void }) 
       accessibilityRole="button"
       onPressIn={() => void Haptics.selectionAsync()}
       onPress={onPress}
-      className="min-h-14 flex-row items-center justify-center gap-2 rounded-full bg-on-media px-6 active:opacity-85">
-      <Text className="text-[17px] font-semibold" style={{ color: FILM_BG }}>
+      className="min-h-14 flex-row items-center justify-center gap-2 rounded-[18px] bg-on-media px-6 active:opacity-85"
+      style={{ borderCurve: 'continuous' }}>
+      <Text className="text-[17px] font-bold" style={{ color: FILM_BG }}>
         {title}
       </Text>
+      <Icon name="forward" color={FILM_BG} size={18} weight="semibold" />
     </Pressable>
   );
 }
 
-/** One story bar: fills as its page scrolls in, stays full once passed. */
-function Segment({ index, progress }: { index: number; progress: SharedValue<number> }) {
+/** One story bar: fills as its page scrolls in, stays full once passed; `wide`: the open page. */
+function Segment({ index, progress, wide }: { index: number; progress: SharedValue<number>; wide: boolean }) {
   const fill = useAnimatedStyle(() => ({
     width: `${interpolate(progress.value, [index - 1, index], [0, 100], Extrapolation.CLAMP)}%`,
   }));
   return (
-    <View className="h-[3px] flex-1 overflow-hidden rounded-full bg-on-media/25">
+    <View className={cn('h-1 overflow-hidden rounded-full bg-on-media/20', wide ? 'flex-[2.2]' : 'flex-1')}>
       <Animated.View style={fill} className="h-full rounded-full bg-on-media" />
     </View>
   );

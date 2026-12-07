@@ -163,25 +163,29 @@ export function OnboardingPage({
       <Animated.View
         style={[{ position: 'absolute', left: 0, right: 0, top: photoHeight - 72 }, textStyle]}
         className="gap-3 px-7">
-        <Text variant="caption" className="font-semibold tracking-[2px] text-brand">
-          {eyebrow}
-        </Text>
-        <Text variant="largeTitle" className="text-on-media">
+        <View className="flex-row items-center gap-1.5 self-start rounded-full border border-brand/35 bg-brand/15 px-2.5 py-1.5">
+          <Icon name="star" tone="brand" size={12} weight="semibold" />
+          <Text variant="caption" className="font-bold tracking-[1.6px] text-brand">
+            {eyebrow}
+          </Text>
+        </View>
+        <Text variant="largeTitle" className="text-[32px] leading-[38px] font-extrabold tracking-[-0.5px] text-on-media">
           {title}
         </Text>
         {body ? (
-          <Text variant="body" className="text-on-media/70">
+          <Text className="text-[15px] leading-[22px] text-on-media/70">
             {body}
           </Text>
         ) : null}
         {stats ? (
-          <View className="mt-2 flex-row gap-6">
+          <View className="mt-2 flex-row gap-2">
             {stats.map((s) => (
-              <View key={s.label} className="gap-0.5">
-                <Text variant="title" className="tabular-nums text-on-media">
-                  {s.value}
-                </Text>
-                <Text variant="footnote" className="text-on-media/60">
+              <View
+                key={s.label}
+                className="flex-1 gap-0.5 rounded-[14px] border border-on-media/10 bg-on-media/5 px-3 py-2.5"
+                style={{ borderCurve: 'continuous' }}>
+                <Text className="text-[22px] leading-[28px] font-extrabold tabular-nums text-brand">{s.value}</Text>
+                <Text className="text-[12px] leading-[16px] text-on-media/65" numberOfLines={2}>
                   {s.label}
                 </Text>
               </View>

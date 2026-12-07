@@ -5,10 +5,10 @@ import { Pressable, View } from 'react-native';
 
 import { useSession } from '@/core/auth/session';
 import { activeMembership, useCan } from '@/core/spaces';
-import { HomeHeaderLeft, HomeHeaderRight } from '@/features/shell/header-actions';
+import { HomeHero } from '@/features/shell/home-hero';
+import { Grid3, type Tint, TintTile } from '@/features/shell/tint';
 import { EmptyState } from '@/ui/empty-state';
 import { Icon } from '@/ui/icon';
-import { KpiCard, KpiGrid } from '@/ui/kpi';
 import { SectionHeader } from '@/ui/list';
 import { Screen } from '@/ui/screen';
 import { Skeleton } from '@/ui/skeleton';
@@ -34,6 +34,9 @@ function greetingKey(hour: number) {
   if (hour < 18) return 'home:greeting_day';
   return 'home:greeting_evening';
 }
+
+/** Tile tint of each counter. */
+const COUNTER_TINT: Record<string, Tint> = { open: 'info', new: 'warning', transfers: 'info', entries: 'highlight' };
 
 /** Orders shown on the home before "see all". */
 const HOME_ORDERS = 5;
@@ -108,14 +111,10 @@ export function WarehouseHome() {
 
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: t(greetingKey(new Date().getHours()), { name: me?.user.name ?? '' }),
-          headerLeft: () => <HomeHeaderLeft />,
-          headerRight: () => <HomeHeaderRight />,
-        }}
-      />
+      {/* The hero replaces the header; the title stays as the back label of the screens pushed here. */}
+      <Stack.Screen options={{ title: t(greetingKey(new Date().getHours()), { name: me?.user.name ?? '' }) }} />
       <Screen
+        className="pt-0"
         refreshControl={
           <PullRefresh
             busy={summary.isRefetching}
@@ -131,8 +130,9 @@ export function WarehouseHome() {
             }}
           />
         }>
+        <HomeHero icon="warehouse" role={t('spaces:kind.depo')} />
         {isLoading ? (
-          <Skeleton className="h-20 rounded-lg" />
+          <Skeleton className="h-20 rounded-xl" />
         ) : isError && !warehouse ? (
           <ErrorState error={null} onRetry={refetch} />
         ) : !warehouse ? (
@@ -146,37 +146,68 @@ export function WarehouseHome() {
           <Pressable
             accessibilityRole="button"
             onPress={() => setPicking(true)}
-            className="flex-row items-center gap-3 rounded-lg border border-border bg-card p-4 active:opacity-80">
-            <View className="size-11 items-center justify-center rounded-md bg-secondary">
-              <Icon name="warehouse" tone="primary" />
-            </View>
-            <View className="flex-1 gap-0.5">
+            className="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
+            style={{ borderCurve: 'continuous' }}>
+            <TintTile icon="warehouse" size={48} iconSize={24} radius={14} />
+            <View className="min-w-0 flex-1 gap-1">
               <Text variant="caption" tone="muted">
                 {t('fields.warehouse')}
               </Text>
-              <Text variant="headline" numberOfLines={1}>
+              <Text className="text-[18px] leading-[22px] font-bold" numberOfLines={1}>
                 {warehouse.name}
               </Text>
-              <Text variant="footnote" tone="muted" numberOfLines={1}>
-                {[warehouse.code, warehouse.address].filter(Boolean).join(' · ')}
-              </Text>
+              {warehouse.code || warehouse.address ? (
+                <View className="flex-row flex-wrap gap-1.5">
+                  {warehouse.code ? (
+                    <View className="rounded-md bg-muted px-2 py-0.5">
+                      <Text className="text-[12px] leading-[16px]">{warehouse.code}</Text>
+                    </View>
+                  ) : null}
+                  {warehouse.address ? (
+                    <View className="max-w-full flex-row items-center gap-1 rounded-md bg-muted px-2 py-0.5">
+                      <Icon name="location" tone="muted-foreground" size={12} />
+                      <Text className="shrink text-[12px] leading-[16px]" numberOfLines={1}>
+                        {warehouse.address}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
-            {warehouses.length > 1 ? <Icon name="chevronDown" tone="muted-foreground" size={18} /> : null}
+            {warehouses.length > 1 ? (
+              <View className="size-8 items-center justify-center rounded-[10px] bg-muted">
+                <Icon name="chevronDown" tone="muted-foreground" size={16} />
+              </View>
+            ) : null}
           </Pressable>
         )}
 
-        <KpiGrid>
+        <View className="flex-row gap-2.5">
           {counters.map((c) => (
-            <KpiCard
+            <Pressable
               key={c.key}
-              icon={c.icon}
-              label={c.label}
-              value={c.value == null ? '–' : String(c.value)}
-              loading={c.loading}
+              accessibilityRole="button"
+              accessibilityLabel={`${c.label}: ${c.value == null ? '–' : String(c.value)}`}
               onPress={() => go(`/depo/jobs?tab=${c.tab}`)}
-            />
+              className="flex-1 gap-2.5 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
+              style={{ borderCurve: 'continuous' }}>
+              <View className="flex-row items-center justify-between">
+                <TintTile icon={c.icon} tint={COUNTER_TINT[c.key] ?? 'primary'} />
+                <Icon name="forward" tone="muted-foreground" size={16} />
+              </View>
+              {c.loading ? (
+                <Skeleton className="h-9 w-14 rounded-md" />
+              ) : (
+                <Text className="text-[32px] leading-[36px] font-bold tracking-[-0.6px] tabular-nums">
+                  {c.value == null ? '–' : String(c.value)}
+                </Text>
+              )}
+              <Text className="text-[13px] leading-[18px] text-muted-foreground" numberOfLines={2}>
+                {c.label}
+              </Text>
+            </Pressable>
           ))}
-        </KpiGrid>
+        </View>
         {orders && orderCounts.error && !orderCounts.data ? (
           <ErrorState error={orderCounts.error} onRetry={() => void orderCounts.refetch()} />
         ) : null}
@@ -184,12 +215,19 @@ export function WarehouseHome() {
 
         {orders ? (
           <>
-            <View className="flex-row items-center justify-between">
-              <SectionHeader title={t('orders:warehouse_home.list')} />
-              <Pressable accessibilityRole="button" hitSlop={8} onPress={() => go('/depo/jobs?tab=orders')} className="pe-1 pt-4">
-                <Text variant="footnote" tone="primary">
+            <View className="-mb-1.5 flex-row items-center justify-between pt-1">
+              <Text className="text-[18px] leading-[24px] font-bold" accessibilityRole="header">
+                {t('orders:warehouse_home.list')}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => go('/depo/jobs?tab=orders')}
+                className="flex-row items-center gap-1">
+                <Text variant="footnote" tone="primary" className="font-semibold">
                   {t('orders:warehouse_home.see_all')}
                 </Text>
+                <Icon name="forward" tone="primary" size={14} />
               </Pressable>
             </View>
             {recent.isLoading ? (
@@ -223,8 +261,10 @@ export function WarehouseHome() {
           </>
         ) : null}
 
-        <SectionHeader title={t('home:quick_actions')} />
-        <View className="flex-row flex-wrap gap-2.5">
+        <Text className="-mb-1.5 pt-1 text-[18px] leading-[24px] font-bold" accessibilityRole="header">
+          {t('home:quick_actions')}
+        </Text>
+        <Grid3 gap="gap-2">
           {actions
             .filter((a) => a.show)
             .map((a) => (
@@ -232,21 +272,20 @@ export function WarehouseHome() {
                 key={a.key}
                 accessibilityRole="button"
                 onPress={() => go(a.path)}
-                className="min-h-24 grow basis-[46%] justify-between rounded-lg border border-border bg-card p-3.5 active:opacity-80">
-                <View className="flex-row items-start justify-between">
-                  <View className="size-9 items-center justify-center rounded-md bg-secondary">
-                    <Icon name={a.icon} tone="primary" size={20} />
+                className="min-h-[92px] items-center justify-center gap-2 rounded-2xl border border-border bg-card px-1.5 py-2.5 active:opacity-80"
+                style={{ borderCurve: 'continuous' }}>
+                <TintTile icon={a.icon} size={40} iconSize={21} radius={13} />
+                <Text className="text-center text-[12px] leading-[15px] font-semibold" numberOfLines={2}>
+                  {a.label}
+                </Text>
+                {a.count ? (
+                  <View className="absolute end-2 top-2 h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5">
+                    <Text className="text-[11px] leading-[14px] font-bold tabular-nums text-brand-detail">{String(a.count)}</Text>
                   </View>
-                  {a.count ? (
-                    <Text variant="footnote" tone="muted" className="font-semibold tabular-nums">
-                      {String(a.count)}
-                    </Text>
-                  ) : null}
-                </View>
-                <Text variant="headline">{a.label}</Text>
+                ) : null}
               </Pressable>
             ))}
-        </View>
+        </Grid3>
       </Screen>
       <WarehousePickerSheet withSetup visible={picking} onClose={() => setPicking(false)} value={warehouse?.uuid} onPick={(w) => select(w.uuid)} />
     </>

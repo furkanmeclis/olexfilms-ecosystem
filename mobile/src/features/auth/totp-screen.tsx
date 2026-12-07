@@ -33,7 +33,7 @@ export function TotpScreen() {
 
   return (
     <>
-      <AuthStep title={t('totp_title')} subtitle={t('totp_hint')}>
+      <AuthStep title={t('totp_title')} subtitle={t('totp_hint')} icon="shield" tint="info">
         <View className="gap-4">
           <CodeInput
             value={code}
@@ -50,12 +50,12 @@ export function TotpScreen() {
           />
           <View className="min-h-6 flex-row items-center justify-center gap-2" accessibilityLiveRegion="polite">
             {login.isPending ? (
-              <>
-                <ActivityIndicator size="small" colorClassName="accent-muted-foreground" />
-                <Text variant="footnote" tone="muted">
+              <View className="flex-row items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2">
+                <ActivityIndicator size="small" colorClassName="accent-primary" />
+                <Text variant="footnote" className="text-secondary-foreground">
                   {t('code_verifying')}
                 </Text>
-              </>
+              </View>
             ) : error ? (
               <>
                 <Icon name="alert" tone="destructive" size={14} weight="medium" />

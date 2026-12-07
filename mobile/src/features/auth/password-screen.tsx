@@ -11,7 +11,7 @@ import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 
 import { AuthField } from './auth-field';
-import { AuthStep } from './auth-layout';
+import { AccountPill, AuthStep } from './auth-layout';
 import { usePendingLogin } from './pending-login';
 import { useLogin } from './use-login';
 
@@ -54,32 +54,19 @@ export function PasswordScreen() {
   };
 
   return (
-    <AuthStep title={t('password_title')}>
-      <View className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3" style={{ borderCurve: 'continuous' }}>
-        <View className="size-11 items-center justify-center rounded-full bg-primary/10">
-          <Text variant="headline" tone="primary">
-            {email.charAt(0).toLocaleUpperCase()}
-          </Text>
-        </View>
-        <View className="flex-1 gap-0.5">
-          <Text variant="footnote" tone="muted">
-            {t('password_account')}
-          </Text>
-          <Text variant="headline" numberOfLines={1}>
-            {email}
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('password_change_a11y')}
-          hitSlop={8}
-          onPress={() => router.back()}
-          className="rounded-full px-3 py-2 active:opacity-60">
-          <Text variant="callout" tone="primary" className="font-semibold">
-            {t('change')}
-          </Text>
-        </Pressable>
-      </View>
+    <AuthStep title={t('password_title')} icon="password">
+      <AccountPill
+        leading={
+          <View className="size-9 items-center justify-center rounded-full bg-accent">
+            <Text className="text-[15px] font-extrabold text-primary">{email.charAt(0).toLocaleUpperCase()}</Text>
+          </View>
+        }
+        label={t('password_account')}
+        value={email}
+        changeLabel={t('change')}
+        changeA11y={t('password_change_a11y')}
+        onChange={() => router.back()}
+      />
 
       <View className="gap-4">
         <Animated.View style={shakeStyle}>
@@ -100,14 +87,20 @@ export function PasswordScreen() {
             textContentType="password"
             returnKeyType="go"
             onSubmitEditing={submit}
+            divider={false}
+            leading={
+              <View className="ps-3.5">
+                <Icon name="password" tone="muted-foreground" size={18} />
+              </View>
+            }
             trailing={
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t(visible ? 'password_hide' : 'password_show')}
-                hitSlop={8}
+                hitSlop={4}
                 onPress={() => setVisible((v) => !v)}
-                className="min-h-14 justify-center pe-4 ps-2 active:opacity-60">
-                <Icon name={visible ? 'hide' : 'show'} tone="muted-foreground" size={20} />
+                className="me-1.5 size-11 items-center justify-center rounded-md bg-muted active:opacity-60">
+                <Icon name={visible ? 'hide' : 'show'} tone="secondary-foreground" size={20} />
               </Pressable>
             }
           />
@@ -115,9 +108,9 @@ export function PasswordScreen() {
         <Button title={t('sign_in')} size="lg" loading={login.isPending} disabled={!password.trim()} onPress={submit} />
       </View>
 
-      <View className="flex-row items-start justify-center gap-2 px-2">
-        <Icon name="info" tone="muted-foreground" size={14} />
-        <Text variant="footnote" tone="muted" className="shrink">
+      <View className="flex-row items-center gap-2.5 rounded-lg border border-dashed border-border bg-card p-3">
+        <Icon name="info" tone="muted-foreground" size={16} />
+        <Text variant="footnote" className="shrink text-secondary-foreground">
           {t('forgot_password')}
         </Text>
       </View>

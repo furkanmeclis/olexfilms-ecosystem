@@ -13,6 +13,8 @@ import { compactPlate } from '@/features/plate-scan/lib';
 import { PlateScanButton } from '@/features/plate-scan/plate-scan-button';
 import { useDebounced } from '@/features/services/lib';
 import { errorText, SearchField } from '@/features/services/ui';
+import { formatDigits } from '@/core/digits';
+import { type Tint, TintTile } from '@/features/shell/tint';
 import { EmptyState } from '@/ui/empty-state';
 import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
@@ -36,6 +38,19 @@ const RESULT_ICONS: Record<string, IconName> = {
   products: 'package',
 };
 
+/** Tile tint of each result group. */
+const RESULT_TINTS: Record<string, Tint> = {
+  customers: 'primary',
+  vehicles: 'info',
+  services: 'highlight',
+  warranties: 'brand',
+  orders: 'warning',
+  organizations: 'success',
+  stock_units: 'info',
+  leads: 'highlight',
+  products: 'warning',
+};
+
 function remember(q: string) {
   const list = (readJSON<string[]>(RECENT_KEY) ?? []).filter((x) => x.toLowerCase() !== q.toLowerCase());
   writeJSON(RECENT_KEY, [q, ...list].slice(0, MAX_RECENT));
@@ -47,7 +62,7 @@ function remember(q: string) {
  * current space (the modal closes first).
  */
 export function SearchScreen() {
-  const { t } = useTranslation('search');
+  const { t, i18n } = useTranslation('search');
   const hrefOf = useEntityHrefs();
   /** Detail route of a hit in the space the user is in (shared registry, TEC-1219); null when the app has no screen for it. */
   const hrefFor = (spec: string, id: string): Href | null => {
@@ -148,7 +163,11 @@ export function SearchScreen() {
               </View>
             </View>
           ) : (
-            <EmptyState icon="search" title={t('hint_title')} body={t('hint_body')} />
+            <View className="mt-2 items-center gap-2.5 rounded-[20px] border-[1.5px] border-dashed border-border p-[22px]">
+              <TintTile icon="search" size={60} iconSize={28} radius={18} />
+              <Text className="text-center text-[18px] leading-[24px] font-extrabold">{t('hint_title')}</Text>
+              <Text className="text-center text-[14px] leading-[20px] text-muted-foreground">{t('hint_body')}</Text>
+            </View>
           )
         ) : res.isPending ? (
           <ActivityIndicator className="py-8" />
@@ -162,33 +181,50 @@ export function SearchScreen() {
           groups.map((g) => {
             const canOpen = openable(g.spec);
             return (
-              <View key={g.spec} className="gap-1.5">
-                <Text variant="caption" tone="muted" className="px-1">
-                  {t(`group.${g.spec}`, { defaultValue: g.spec })}
-                </Text>
-                <View className="overflow-hidden rounded-lg border border-border bg-card">
-                  {g.items.map((h, i) => (
-                    <Pressable
-                      key={h.id}
-                      accessibilityRole="button"
-                      disabled={!canOpen || opening !== null}
-                      onPress={() => void open(h)}
-                      className={`min-h-12 flex-row items-center gap-3 px-4 py-2.5 active:bg-muted ${i < g.items.length - 1 ? 'border-b border-border' : ''}`}>
-                      <Icon name={RESULT_ICONS[g.spec] ?? 'search'} tone={canOpen ? 'primary' : 'muted-foreground'} size={18} />
-                      <View className="flex-1 gap-0.5">
-                        <Text variant="body" numberOfLines={1}>
-                          {h.title}
-                        </Text>
-                        {h.subtitle ? (
-                          <Text variant="footnote" tone="muted" numberOfLines={1}>
-                            {h.subtitle}
-                          </Text>
-                        ) : null}
-                      </View>
-                      {opening === h.id ? <ActivityIndicator /> : null}
-                    </Pressable>
-                  ))}
+              <View key={g.spec} className="gap-2">
+                <View className="flex-row items-center gap-2 px-1">
+                  <Text accessibilityRole="header" className="text-[13px] leading-[18px] font-bold text-secondary-foreground">
+                    {t(`group.${g.spec}`, { defaultValue: g.spec })}
+                  </Text>
+                  <View className="rounded-full bg-muted px-[7px] py-px">
+                    <Text className="text-[11px] leading-[14px] tabular-nums text-muted-foreground">
+                      {formatDigits(g.items.length, i18n.language)}
+                    </Text>
+                  </View>
                 </View>
+                {g.items.map((h) => (
+                  <Pressable
+                    key={h.id}
+                    accessibilityRole="button"
+                    disabled={!canOpen || opening !== null}
+                    onPress={() => void open(h)}
+                    className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-3 active:opacity-80"
+                    style={{ borderCurve: 'continuous' }}>
+                    <TintTile
+                      icon={RESULT_ICONS[g.spec] ?? 'search'}
+                      tint={canOpen ? (RESULT_TINTS[g.spec] ?? 'primary') : 'primary'}
+                      size={42}
+                      iconSize={20}
+                      radius={13}
+                      className={canOpen ? undefined : 'opacity-50'}
+                    />
+                    <View className="min-w-0 flex-1 gap-[3px]">
+                      <Text className="text-[16px] leading-[21px] font-bold tracking-[0.4px]" numberOfLines={1}>
+                        {h.title}
+                      </Text>
+                      {h.subtitle ? (
+                        <Text className="text-[12px] leading-[16px] text-muted-foreground" numberOfLines={1}>
+                          {h.subtitle}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {opening === h.id ? (
+                      <ActivityIndicator />
+                    ) : canOpen ? (
+                      <Icon name="forward" tone="muted-foreground" size={16} />
+                    ) : null}
+                  </Pressable>
+                ))}
               </View>
             );
           })
