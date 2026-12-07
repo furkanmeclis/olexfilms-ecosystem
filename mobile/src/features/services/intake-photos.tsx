@@ -13,12 +13,12 @@ import type { components } from '@/core/api/schema';
 import { getTokens } from '@/core/auth/tokens';
 import { API_URL, MOBILE_API_VERSION } from '@/core/config';
 import { Button } from '@/ui/button';
-import { cn } from '@/ui/cn';
 import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
 import { toast } from '@/ui/toast';
 
-import { errorText, Section } from './ui';
+import { DetailCard } from './detail-parts';
+import { errorText } from './ui';
 
 type Angle = components['schemas']['IntakePhotoAngle'];
 
@@ -57,13 +57,13 @@ export function IntakePhotos({ uuid, canCapture }: { uuid: string; canCapture: b
   if (!q.data) {
     if (q.isPending) return null;
     return (
-      <Section title={t('photos')}>
-        <Pressable accessibilityRole="button" onPress={() => void q.refetch()} className="px-4 py-3">
+      <DetailCard title={t('photos')} icon="camera">
+        <Pressable accessibilityRole="button" onPress={() => void q.refetch()} className="px-3.5 py-2.5">
           <Text variant="callout" tone="danger">
             {errorText(q.error)}
           </Text>
         </Pressable>
-      </Section>
+      </DetailCard>
     );
   }
 
@@ -74,14 +74,15 @@ export function IntakePhotos({ uuid, canCapture }: { uuid: string; canCapture: b
 
   return (
     <>
-      <Section
+      <DetailCard
         title={t('photos')}
+        icon="camera"
         right={
           <Text variant="footnote" tone={done === required.length ? 'primary' : 'muted'} className="font-semibold">
             {t('photos_progress', { done, total: required.length })}
           </Text>
         }>
-        <View className="h-1 bg-muted">
+        <View className="mx-3.5 my-1.5 h-1 overflow-hidden rounded-full bg-muted">
           <View className="h-1 bg-primary" style={{ width: `${required.length ? (done / required.length) * 100 : 100}%` }} />
         </View>
         {angles.map((a, i) => (
@@ -90,16 +91,16 @@ export function IntakePhotos({ uuid, canCapture }: { uuid: string; canCapture: b
             accessibilityRole="button"
             disabled={!canCapture}
             onPress={() => setAngle(a)}
-            className={cn('flex-row items-center gap-3 px-4 py-2.5 active:bg-muted', i < angles.length - 1 && 'border-b border-border')}>
+            className="flex-row items-center gap-3 px-3.5 py-2.5 active:bg-muted">
             {a.photo ? (
-              <Image source={apiImage(a.photo.url)} style={{ width: 52, height: 40, borderRadius: 6 }} contentFit="cover" />
+              <Image source={apiImage(a.photo.url)} style={{ width: 52, height: 40, borderRadius: 10 }} contentFit="cover" />
             ) : (
-              <View className="h-10 w-[52px] items-center justify-center rounded-md bg-secondary">
+              <View className="h-10 w-[52px] items-center justify-center rounded-[10px] bg-muted">
                 <Icon name="camera" tone={a.required ? 'primary' : 'muted-foreground'} size={18} />
               </View>
             )}
             <View className="flex-1 gap-0.5">
-              <Text variant="body" numberOfLines={1}>
+              <Text variant="callout" className="font-semibold" numberOfLines={1}>
                 {label(a.angle.name, i18n.language, a.angle.key)}
               </Text>
               <Text variant="footnote" tone={a.missing ? 'danger' : 'muted'} numberOfLines={1}>
@@ -109,7 +110,7 @@ export function IntakePhotos({ uuid, canCapture }: { uuid: string; canCapture: b
             {a.photo ? <Icon name="check" tone="primary" size={18} /> : null}
           </Pressable>
         ))}
-      </Section>
+      </DetailCard>
       {angle ? (
         <CaptureModal
           serviceUuid={uuid}

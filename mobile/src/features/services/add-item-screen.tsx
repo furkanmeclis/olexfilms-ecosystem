@@ -20,6 +20,9 @@ import { Input } from '@/ui/input';
 import { Text } from '@/ui/text';
 import { toast } from '@/ui/toast';
 
+import type { IconName } from '@/ui/icons';
+
+import { IconTile, Tag, type Tint } from './detail-parts';
 import { type ServiceStockUnit, useDebounced } from './lib';
 import { useServiceWrite } from './service-detail-screen';
 import { Chips, ListBody, SearchField } from './ui';
@@ -117,8 +120,12 @@ export function AddItemScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t('scan_barcode')}
                   onPress={() => setScanning((v) => !v)}
-                  className={cn('size-11 items-center justify-center rounded-lg', scanning ? 'bg-primary' : 'bg-secondary')}>
-                  <Icon name="camera" tone={scanning ? 'primary-foreground' : 'primary'} size={20} />
+                  className={cn(
+                    'size-12 items-center justify-center rounded-[14px] active:opacity-80',
+                    scanning ? 'border border-primary bg-accent' : 'bg-primary',
+                  )}
+                  style={{ borderCurve: 'continuous' }}>
+                  <Icon name={scanning ? 'close' : 'scan'} tone={scanning ? 'primary' : 'primary-foreground'} size={20} />
                 </Pressable>
               </View>
               {scanning ? (
@@ -141,38 +148,56 @@ export function AddItemScreen() {
               empty={{ icon: 'stock', title: t('stock_empty'), body: t('stock_empty_body') }}
             />
           }
-          renderItem={({ item: u }) => (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setPicked(u)}
-              className="flex-row items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-              <Icon name="barcode" tone="muted-foreground" size={20} />
-              <View className="flex-1 gap-0.5">
-                <Text variant="body" numberOfLines={2}>
-                  {u.product.name}
-                </Text>
-                <Text variant="footnote" tone="muted" numberOfLines={1}>
-                  {[
-                    u.barcode,
-                    u.unit_kind === 'fixed'
-                      ? t('on_hand', { count: u.quantity_on_hand })
-                      : isCutPiece(u)
-                        ? t('cut_piece', { value: u.remaining_meters })
-                        : u.remaining_meters
-                          ? t('meters_left', { value: u.remaining_meters })
-                          : null,
-                    u.credits ? t('credits.left', { value: creditsText(u.credits) }) : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
-              </View>
-            </Pressable>
-          )}
+          renderItem={({ item: u }) => {
+            const look = unitLook(u);
+            const left = unitLeft(u, t);
+            return (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setPicked(u)}
+                className="flex-row items-center gap-3 rounded-[18px] border border-border bg-card p-3 active:opacity-80"
+                style={{ borderCurve: 'continuous' }}>
+                <IconTile icon={look.icon} tint={look.tint} size="lg" />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text variant="callout" className="font-bold" numberOfLines={1}>
+                    {u.product.name}
+                  </Text>
+                  <View className="flex-row flex-wrap gap-1">
+                    <Tag label={u.barcode} />
+                    {left.map((x) => (
+                      <Tag key={x} label={x} tint={look.tint} />
+                    ))}
+                  </View>
+                </View>
+                <IconTile icon="add" size="sm" />
+              </Pressable>
+            );
+          }}
         />
       )}
     </>
   );
+}
+
+/** Icon and tint of a stock unit: a roll (primary), a cut piece (brand), a counted product (info). */
+function unitLook(u: ServiceStockUnit): { icon: IconName; tint: Tint } {
+  if (u.unit_kind === 'fixed') return { icon: 'package', tint: 'info' };
+  if (isCutPiece(u)) return { icon: 'barcode', tint: 'brand' };
+  return { icon: 'barcode', tint: 'primary' };
+}
+
+/** What is left of a unit, as short facts (on hand / meters, credits). */
+function unitLeft(u: ServiceStockUnit, t: (k: string, o?: Record<string, unknown>) => string): string[] {
+  return [
+    u.unit_kind === 'fixed'
+      ? t('on_hand', { count: u.quantity_on_hand })
+      : isCutPiece(u)
+        ? t('cut_piece', { value: u.remaining_meters })
+        : u.remaining_meters
+          ? t('meters_left', { value: u.remaining_meters })
+          : null,
+    u.credits ? t('credits.left', { value: creditsText(u.credits) }) : null,
+  ].filter((x): x is string => !!x);
 }
 
 const SCAN_TYPES = ['qr', 'datamatrix', 'code128', 'code39', 'ean13', 'ean8'] as const;
@@ -275,26 +300,26 @@ function UnitForm({
       keyboardShouldPersistTaps="handled"
       className="flex-1 bg-background"
       contentContainerClassName="gap-4 px-4 pb-12 pt-2">
-      <View className="gap-1 rounded-lg border border-border bg-card p-4">
-        <Text variant="headline">{unit.product.name}</Text>
-        <Text variant="footnote" tone="muted">
-          {unit.barcode}
-        </Text>
-        {unit.credits ? (
-          <Text variant="footnote" tone="muted">
-            {t('credits.left', { value: creditsText(unit.credits) })}
+      <View className="flex-row items-center gap-3 rounded-[20px] border border-border bg-card p-4" style={{ borderCurve: 'continuous' }}>
+        <IconTile icon={unitLook(unit).icon} tint={unitLook(unit).tint} size="lg" />
+        <View className="min-w-0 flex-1 gap-0.5">
+          <Text variant="callout" className="text-[16px] leading-[21px] font-bold">
+            {unit.product.name}
           </Text>
-        ) : null}
-        {cut ? (
-          <Text variant="footnote" tone="muted">
-            {t('cut_piece_info', { value: unit.remaining_meters })}
+          <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+            {[unit.barcode, ...unitLeft(unit, t)].join(' · ')}
           </Text>
-        ) : null}
+          {cut ? (
+            <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+              {t('cut_piece_info', { value: unit.remaining_meters })}
+            </Text>
+          ) : null}
+        </View>
       </View>
 
       {/* TEC-1221: a credit unit takes one credit; "finish product" takes all that are left. */}
       {unit.credits ? (
-        <View className="gap-1 rounded-lg border border-border bg-card px-4 py-3">
+        <View className="gap-1 rounded-[18px] border border-border bg-card px-4 py-3" style={{ borderCurve: 'continuous' }}>
           <View className="min-h-11 flex-row items-center justify-between gap-3">
             <Text variant="callout" className="flex-1">
               {t('credits.finish')}
@@ -396,8 +421,10 @@ function UnitForm({
         </Text>
       ) : null}
 
-      <Button title={t('item_add')} size="lg" loading={busy} onPress={submit} />
-      <Button title={t('common:back')} variant="ghost" onPress={onCancel} disabled={busy} />
+      <View className="flex-row gap-2.5">
+        <Button title={t('common:back')} variant="outline" size="lg" onPress={onCancel} disabled={busy} className="flex-1 rounded-[14px]" />
+        <Button title={t('item_add')} size="lg" loading={busy} onPress={submit} className="flex-[2] rounded-[14px]" />
+      </View>
     </ScrollView>
   );
 }

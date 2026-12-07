@@ -31,6 +31,7 @@
   "transition_confirm_body": "يُسجَّل التغيير في سجل الخدمة.",
   "action_failed": "تعذّر الحفظ",
   "created_at": "فُتحت في {{date}}",
+  "opened_at": "تاريخ الفتح",
   "completed_at": "اكتملت في {{date}}",
   "cancel_reason": "سبب الإلغاء: {{reason}}",
   "warranty_reapply": "إعادة تطبيق من مطالبة ضمان",

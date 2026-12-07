@@ -31,6 +31,7 @@
   "transition_confirm_body": "The change is recorded in the service history.",
   "action_failed": "Could not save",
   "created_at": "Opened {{date}}",
+  "opened_at": "Opened",
   "completed_at": "completed {{date}}",
   "cancel_reason": "Cancel reason: {{reason}}",
   "warranty_reapply": "Re-application from a warranty claim",
