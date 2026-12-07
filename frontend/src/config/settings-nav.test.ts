@@ -98,7 +98,7 @@ describe("settings area (TEC-771)", () => {
 });
 
 describe("center catalogs in tenant settings (TEC-1033)", () => {
-  it("lists the five brand catalogs for center organizations", () => {
+  it("lists the brand catalogs for center organizations", () => {
     const group = tenantSettingsNav("acme").groups.find(
       (g) => g.id === "center-catalogs",
     );
@@ -107,6 +107,7 @@ describe("center catalogs in tenant settings (TEC-1033)", () => {
       "certificate_types.manage",
       "photo_standard.manage",
       "efficiency.expectations.manage",
+      "credit_rules.manage",
       "reviews.questions.manage",
       "contracts.templates.manage",
     ]);

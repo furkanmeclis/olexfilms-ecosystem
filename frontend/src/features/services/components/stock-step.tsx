@@ -1,6 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { Info, ScanBarcode, Search, Trash2 } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
@@ -10,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { LEVEL_CLASSES } from "@/features/credit-rules/lib/credit-rules";
 import { CarPartDrawing } from "@/features/services/components/car-part-picker";
 import {
   isKnownPart,
@@ -26,6 +32,7 @@ import {
 import {
   serviceWizardKeys,
   serviceWizardService,
+  type CreditQuote,
   type Service,
   type ServiceItem,
   type ServiceItemInput,
@@ -56,6 +63,94 @@ function useErrorText() {
     t(stockErrorKey(isApiError(error) ? error.code : undefined));
 }
 
+type Translate = ReturnType<typeof useLocale>["t"];
+
+/** Credits with at most 2 decimals in the active locale (1.25, 3). */
+function useCreditsText() {
+  const { format } = useLocale();
+  return (value: number) => format.number(value, { maximumFractionDigits: 2 });
+}
+
+function partName(part: string, t: Translate) {
+  return isKnownPart(part) ? t(`services.parts.names.${part}`) : part;
+}
+
+/**
+ * Kredi tanımları: what the item takes for the picked parts on the
+ * service's vehicle (server computed; the dealer cannot change it). Level
+ * colours: ok neutral green, yellow / orange within the tolerance (the
+ * remaining credits drop to 0), red refused.
+ */
+function CreditQuoteSummary({
+  quote,
+  loading,
+}: {
+  quote: CreditQuote | undefined;
+  loading: boolean;
+}) {
+  const { t } = useLocale();
+  const num = useCreditsText();
+  if (!quote) {
+    return loading ? (
+      <p className="text-muted-foreground text-sm">
+        {t("services.stock.quote.loading")}
+      </p>
+    ) : null;
+  }
+  return (
+    <div
+      className={cn(
+        "space-y-2 rounded-md border p-3 text-sm",
+        LEVEL_CLASSES[quote.level],
+      )}
+      data-testid="credit-quote"
+      data-level={quote.level}
+      aria-live="polite"
+    >
+      <p className="font-medium">
+        {t(`services.stock.quote.level.${quote.level}`)}
+      </p>
+      <dl className="grid grid-cols-3 gap-2 tabular-nums">
+        <div>
+          <dt className="text-xs opacity-80">
+            {t("services.stock.quote.required")}
+          </dt>
+          <dd data-testid="quote-required">{num(quote.required)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs opacity-80">
+            {t("services.stock.quote.remaining")}
+          </dt>
+          <dd data-testid="quote-remaining">{num(quote.remaining)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs opacity-80">
+            {t("services.stock.quote.charged")}
+          </dt>
+          <dd data-testid="quote-charged">
+            {quote.level === "red" ? "—" : num(quote.charged)}
+          </dd>
+        </div>
+      </dl>
+      {quote.legacy ? (
+        <p className="text-xs opacity-80">{t("services.stock.quote.legacy")}</p>
+      ) : quote.parts.length > 0 ? (
+        <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+          {quote.parts.map((p) => (
+            <li key={p.part_key} className="whitespace-nowrap">
+              {partName(p.part_key, t)}{" "}
+              <span className="tabular-nums">{num(p.credits)}</span>{" "}
+              <span className="opacity-70">
+                ({t(`services.stock.quote.source.${p.source}`)})
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 function AddUnitForm({
   service,
   unit,
@@ -70,6 +165,7 @@ function AddUnitForm({
   onCancel: () => void;
 }) {
   const { t } = useLocale();
+  const num = useCreditsText();
   const errorText = useErrorText();
   const id = useId();
   const mode = unitMode(unit);
@@ -97,6 +193,27 @@ function AddUnitForm({
   const togglePartOf = (part: string) => {
     if (allowed.includes(part)) setParts((prev) => togglePart(prev, part));
   };
+  // Kredi tanımları: the server computes the credits of the picked parts.
+  const quote = useQuery({
+    // Under the stock prefix: refreshStock re-quotes after a change.
+    queryKey: [
+      "service-wizard",
+      "stock",
+      service.uuid,
+      "credit-quote",
+      unit.uuid,
+      [...parts].sort(),
+    ],
+    queryFn: () =>
+      serviceWizardService.quoteCredits({
+        unit_uuid: unit.uuid,
+        service_uuid: service.uuid,
+        parts,
+      }),
+    enabled: Boolean(unit.credits),
+    placeholderData: keepPreviousData,
+  });
+  const quoteRed = quote.data?.level === "red";
   // Exceeding the stock is shown as soon as it is typed.
   const showMeters =
     metersError && (submitted || metersError === "exceeds")
@@ -137,6 +254,8 @@ function AddUnitForm({
           setServerError(t("services.stock.quantity_errors.server"));
           return;
         }
+        // The credits changed meanwhile: show the current summary.
+        if (error.code === "UNIT_CREDITS_INSUFFICIENT") void quote.refetch();
       }
       setServerError(errorText(error));
     },
@@ -146,7 +265,7 @@ function AddUnitForm({
     e.preventDefault();
     setSubmitted(true);
     setServerError(null);
-    if (metersError || quantityError) return;
+    if (metersError || quantityError || quoteRed) return;
     add.mutate();
   };
 
@@ -273,11 +392,11 @@ function AddUnitForm({
         <div className="space-y-2" data-testid="unit-credits">
           <p className="text-muted-foreground text-sm">
             {t("services.stock.credits", {
-              remaining: unit.credits.credits_remaining,
-              total: unit.credits.credits_total,
-            })}{" "}
-            {t("services.stock.credit_take")}
+              remaining: num(unit.credits.credits_remaining),
+              total: num(unit.credits.credits_total),
+            })}
           </p>
+          <CreditQuoteSummary quote={quote.data} loading={quote.isFetching} />
           <div className="flex items-center gap-2">
             <Checkbox
               id={`${id}-finish`}
@@ -292,7 +411,7 @@ function AddUnitForm({
           {finish ? (
             <p className="text-muted-foreground text-xs">
               {t("services.stock.finish_product_hint", {
-                count: unit.credits.credits_remaining,
+                count: num(unit.credits.credits_remaining),
               })}
             </p>
           ) : null}
@@ -369,6 +488,7 @@ function AddUnitForm({
           data-testid="add-unit-submit"
           disabled={
             add.isPending ||
+            quoteRed ||
             showMeters === "exceeds" ||
             showQuantity === "exceeds"
           }
@@ -392,6 +512,7 @@ export function ItemRow({
   removing?: boolean;
 }) {
   const { t } = useLocale();
+  const num = useCreditsText();
   const amount =
     item.kind === "partial" && item.meters
       ? t("services.stock.amount_meters", { meters: item.meters })
@@ -414,8 +535,22 @@ export function ItemRow({
           {item.credits ? (
             <span className="ms-2" data-testid="item-credits">
               {t("services.stock.credits", {
-                remaining: item.credits.credits_remaining,
-                total: item.credits.credits_total,
+                remaining: num(item.credits.credits_remaining),
+                total: num(item.credits.credits_total),
+              })}
+            </span>
+          ) : null}
+          {typeof item.credits_charged === "number" ? (
+            <span
+              className={cn(
+                "ms-2 rounded border px-1",
+                item.credit_level ? LEVEL_CLASSES[item.credit_level] : null,
+              )}
+              data-testid="item-credits-charged"
+            >
+              {t("services.stock.quote.item_charged", {
+                charged: num(item.credits_charged),
+                required: num(item.credits_required ?? item.credits_charged),
               })}
             </span>
           ) : null}
@@ -469,6 +604,7 @@ export function StockStep({
   onNext,
 }: StockStepProps) {
   const { t } = useLocale();
+  const num = useCreditsText();
   const queryClient = useQueryClient();
   const errorText = useErrorText();
   const scanId = useId();
@@ -669,8 +805,8 @@ export function StockStep({
                         {u.credits ? (
                           <span className="ms-2" data-testid="unit-row-credits">
                             {t("services.stock.credits", {
-                              remaining: u.credits.credits_remaining,
-                              total: u.credits.credits_total,
+                              remaining: num(u.credits.credits_remaining),
+                              total: num(u.credits.credits_total),
                             })}
                           </span>
                         ) : null}
