@@ -261,11 +261,22 @@ func (s *Service) AddItem(ctx context.Context, c Caller, id uuid.UUID, in ItemIn
 			return fmt.Errorf("services: create item: %w", err)
 		}
 		if creditUnit {
-			if _, err := credits.UseForItem(ctx, q, unit, creditActor(c, svc), creditRef(svc, item.ID), in.FinishProduct); err != nil {
-				if errors.Is(err, credits.ErrExhausted) {
-					return ErrUnitCreditsExhausted
-				}
+			// Kredi tanımları: the server works out what the selected parts
+			// need (credit rules, else one credit) and applies the brand
+			// tolerance; a red level answers UNIT_CREDITS_INSUFFICIENT.
+			need, err := creditNeed(ctx, q, svc, product.ID, parts)
+			if err != nil {
 				return err
+			}
+			_, ch, err := credits.UseForItem(ctx, q, unit, creditActor(c, svc), creditRef(svc, item.ID), need, in.FinishProduct)
+			if err != nil {
+				return err
+			}
+			if err := q.SetServiceItemCredits(ctx, db.SetServiceItemCreditsParams{
+				ID: item.ID, CreditsRequired: ch.Required.Numeric(), CreditsCharged: ch.Charged.Numeric(),
+				CreditLevel: pgtype.Text{String: ch.Level, Valid: true},
+			}); err != nil {
+				return fmt.Errorf("services: item credits: %w", err)
 			}
 		}
 		if err := s.evaluateCertificatePolicy(ctx, q, tx, svc, c); err != nil {
@@ -404,6 +415,22 @@ func mustJSON(v any) []byte {
 // a service action.
 func creditActor(c Caller, svc db.Service) credits.Actor {
 	return credits.Actor{OrgID: svc.OrganizationID, UserID: actorPtr(c)}
+}
+
+// creditNeed is what a new item of the product asks of a credit unit in
+// the service: the credits its parts resolve to on the service's vehicle
+// (kredi tanımları) and the brand tolerance.
+func creditNeed(ctx context.Context, q *db.Queries, svc db.Service, productID int64, parts []string) (credits.Need, error) {
+	res, err := credits.ResolveFor(ctx, q, svc.BrandID, productID,
+		credits.Vehicle{CarBrandID: svc.CarBrandID, CarModelID: svc.CarModelID}, parts)
+	if err != nil {
+		return credits.Need{}, err
+	}
+	tol, err := credits.LoadTolerance(ctx, q, svc.BrandID)
+	if err != nil {
+		return credits.Need{}, err
+	}
+	return credits.Need{Required: res.Required, Tolerance: tol}, nil
 }
 
 func creditRef(svc db.Service, itemID int64) credits.Ref {

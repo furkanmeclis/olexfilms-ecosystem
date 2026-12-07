@@ -10,6 +10,7 @@ import (
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/ledger"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/events"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/rbac"
 )
@@ -38,7 +39,7 @@ func (it *itest) unitStateOf(unitID int64) (status, ownerType string, ownerID in
 
 // TEC-1221 acceptance (kredili kod): a unit of a product with the default
 // 5 credits is used in 5 services and refused in the 6th
-// (UNIT_CREDITS_EXHAUSTED); the unit stays in the dealer's stock until its
+// (UNIT_CREDITS_INSUFFICIENT); the unit stays in the dealer's stock until its
 // last credit is used; every service gets its own warranty; cancelling a
 // completed service gives the credit back (and the unit back to stock);
 // "ürünü bitirdim" ends the credits, removing the item gives them back; the
@@ -54,8 +55,8 @@ func TestIntegrationUnitCredits(t *testing.T) {
 	it.member(dealer, owner, "owner")
 
 	piece := it.product(center, "T1221P")
-	if piece.UsageCredits != 5 {
-		t.Fatalf("product default credits = %d, want 5", piece.UsageCredits)
+	if creditamt.Of(piece.UsageCredits) != creditamt.FromInt(5) {
+		t.Fatalf("product default credits = %s, want 5", creditamt.Of(piece.UsageCredits))
 	}
 	it.setWarrantyMonths(piece, 12)
 	c := it.stockChain()
@@ -103,7 +104,7 @@ func TestIntegrationUnitCredits(t *testing.T) {
 	}
 	// 2. The 6th service is refused; the picker hides the exhausted unit.
 	if _, ec := it.svcCall("POST", "/v1/services/"+svcs[5].UUID+"/items", tok,
-		map[string]any{"barcode": u1.Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_EXHAUSTED" {
+		map[string]any{"barcode": u1.Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_INSUFFICIENT" {
 		t.Fatalf("6th service = %s", ec)
 	}
 	if p := it.stockUnits(tok, svcs[5].UUID, url.Values{"barcode": {u1.Barcode}}, http.StatusOK); len(p.Items) != 0 {
@@ -164,7 +165,7 @@ func TestIntegrationUnitCredits(t *testing.T) {
 	}
 	s8 := newSvc(8)
 	if _, ec := it.svcCall("POST", "/v1/services/"+s8.UUID+"/items", tok,
-		map[string]any{"barcode": u2.Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_EXHAUSTED" {
+		map[string]any{"barcode": u2.Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_INSUFFICIENT" {
 		t.Fatalf("after finish = %s", ec)
 	}
 	it.svcCall("DELETE", "/v1/services/"+s7.UUID+"/items/"+v.Items[0].UUID, tok, nil, http.StatusOK)

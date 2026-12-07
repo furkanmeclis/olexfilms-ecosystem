@@ -507,7 +507,7 @@ SELECT s.id, s.organization_id, s.brand_id, $1, $2, $3,
        $8
 FROM services s
 WHERE s.id = $9
-RETURNING id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product
+RETURNING id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product, credits_required, credits_charged, credit_level
 `
 
 type CreateServiceItemParams struct {
@@ -555,6 +555,9 @@ func (q *Queries) CreateServiceItem(ctx context.Context, arg CreateServiceItemPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FinishedProduct,
+		&i.CreditsRequired,
+		&i.CreditsCharged,
+		&i.CreditLevel,
 	)
 	return i, err
 }
@@ -953,7 +956,7 @@ func (q *Queries) GetServiceImage(ctx context.Context, arg GetServiceImageParams
 }
 
 const getServiceItem = `-- name: GetServiceItem :one
-SELECT id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product FROM service_items
+SELECT id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product, credits_required, credits_charged, credit_level FROM service_items
 WHERE id = $1 AND service_id = $2
 `
 
@@ -982,12 +985,15 @@ func (q *Queries) GetServiceItem(ctx context.Context, arg GetServiceItemParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FinishedProduct,
+		&i.CreditsRequired,
+		&i.CreditsCharged,
+		&i.CreditLevel,
 	)
 	return i, err
 }
 
 const getServiceItemByUUID = `-- name: GetServiceItemByUUID :one
-SELECT id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product FROM service_items
+SELECT id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product, credits_required, credits_charged, credit_level FROM service_items
 WHERE uuid = $1 AND service_id = $2
 `
 
@@ -1016,6 +1022,9 @@ func (q *Queries) GetServiceItemByUUID(ctx context.Context, arg GetServiceItemBy
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FinishedProduct,
+		&i.CreditsRequired,
+		&i.CreditsCharged,
+		&i.CreditLevel,
 	)
 	return i, err
 }
@@ -1401,7 +1410,7 @@ func (q *Queries) ListServiceItemCorrections(ctx context.Context, serviceID int6
 }
 
 const listServiceItems = `-- name: ListServiceItems :many
-SELECT id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product FROM service_items
+SELECT id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product, credits_required, credits_charged, credit_level FROM service_items
 WHERE service_id = $1
 ORDER BY id
 `
@@ -1432,6 +1441,9 @@ func (q *Queries) ListServiceItems(ctx context.Context, serviceID int64) ([]Serv
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.FinishedProduct,
+			&i.CreditsRequired,
+			&i.CreditsCharged,
+			&i.CreditLevel,
 		); err != nil {
 			return nil, err
 		}
@@ -1504,7 +1516,7 @@ SELECT u.id, u.uuid, u.barcode, u.unit_kind, u.initial_meters, u.remaining_meter
        p.id AS product_id, p.uuid AS product_uuid, p.sku AS product_sku,
        p.name AS product_name, p.unit_type AS product_unit_type,
        c.available_parts AS product_available_parts,
-       COALESCE(cr.credits_total, -1)::int AS credits_total, COALESCE(cr.credits_remaining, -1)::int AS credits_remaining
+       COALESCE(cr.credits_total, -1)::numeric AS credits_total, COALESCE(cr.credits_remaining, -1)::numeric AS credits_remaining
 FROM stock st
 JOIN units u ON u.id = st.unit_id
 JOIN products p ON p.id = u.product_id AND p.brand_id = u.brand_id
@@ -1573,8 +1585,8 @@ type ListServiceStockUnitsRow struct {
 	ProductName           string         `json:"product_name"`
 	ProductUnitType       string         `json:"product_unit_type"`
 	ProductAvailableParts []byte         `json:"product_available_parts"`
-	CreditsTotal          int32          `json:"credits_total"`
-	CreditsRemaining      int32          `json:"credits_remaining"`
+	CreditsTotal          pgtype.Numeric `json:"credits_total"`
+	CreditsRemaining      pgtype.Numeric `json:"credits_remaining"`
 }
 
 // ---------------------------------------------------------------------------
@@ -2010,7 +2022,7 @@ func (q *Queries) LockServiceByUUID(ctx context.Context, arg LockServiceByUUIDPa
 
 const lockServiceItemByUUID = `-- name: LockServiceItemByUUID :one
 
-SELECT id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product FROM service_items
+SELECT id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product, credits_required, credits_charged, credit_level FROM service_items
 WHERE uuid = $1 AND service_id = $2
 FOR UPDATE
 `
@@ -2044,12 +2056,15 @@ func (q *Queries) LockServiceItemByUUID(ctx context.Context, arg LockServiceItem
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FinishedProduct,
+		&i.CreditsRequired,
+		&i.CreditsCharged,
+		&i.CreditLevel,
 	)
 	return i, err
 }
 
 const lockServiceItems = `-- name: LockServiceItems :many
-SELECT id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product FROM service_items
+SELECT id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product, credits_required, credits_charged, credit_level FROM service_items
 WHERE service_id = $1
 ORDER BY id
 FOR UPDATE
@@ -2083,6 +2098,9 @@ func (q *Queries) LockServiceItems(ctx context.Context, serviceID int64) ([]Serv
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.FinishedProduct,
+			&i.CreditsRequired,
+			&i.CreditsCharged,
+			&i.CreditLevel,
 		); err != nil {
 			return nil, err
 		}
@@ -2309,7 +2327,7 @@ const setServiceItemMovement = `-- name: SetServiceItemMovement :one
 UPDATE service_items
 SET stock_movement_id = $1
 WHERE id = $2 AND stock_movement_id IS NULL
-RETURNING id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product
+RETURNING id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product, credits_required, credits_charged, credit_level
 `
 
 type SetServiceItemMovementParams struct {
@@ -2338,6 +2356,9 @@ func (q *Queries) SetServiceItemMovement(ctx context.Context, arg SetServiceItem
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FinishedProduct,
+		&i.CreditsRequired,
+		&i.CreditsCharged,
+		&i.CreditLevel,
 	)
 	return i, err
 }
@@ -2546,7 +2567,7 @@ SET kind = $1,
     applied_parts = $4,
     notes = $5
 WHERE id = $6 AND service_id = $7
-RETURNING id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product
+RETURNING id, uuid, service_id, organization_id, brand_id, product_id, unit_id, kind, quantity, meters, applied_parts, notes, stock_movement_id, created_at, updated_at, finished_product, credits_required, credits_charged, credit_level
 `
 
 type UpdateServiceItemParams struct {
@@ -2587,6 +2608,9 @@ func (q *Queries) UpdateServiceItem(ctx context.Context, arg UpdateServiceItemPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.FinishedProduct,
+		&i.CreditsRequired,
+		&i.CreditsCharged,
+		&i.CreditLevel,
 	)
 	return i, err
 }

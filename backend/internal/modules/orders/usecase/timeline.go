@@ -18,6 +18,7 @@ import (
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/activity"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -55,7 +56,7 @@ type TimelineEntry struct {
 	PlotterCut *bool `json:"plotter_cut,omitempty"`
 	// PlotterCredits: the line's credits after a plotter_marked step
 	// (TEC-1221).
-	PlotterCredits *int32 `json:"plotter_credits,omitempty"`
+	PlotterCredits *creditamt.Amount `json:"plotter_credits,omitempty"`
 	// TEC-1227: RelatedOrderNo is the other order of a backorder step;
 	// Kind and Resolution belong to a discrepancy step.
 	RelatedOrderNo *string `json:"related_order_no,omitempty"`
@@ -82,7 +83,7 @@ type activityPayload struct {
 	// PlotterCut: the mark set by a plotter_marked step (TEC-1058).
 	PlotterCut *bool `json:"plotter_cut,omitempty"`
 	// PlotterCredits: the credits set with the mark (TEC-1221).
-	PlotterCredits *int32 `json:"plotter_credits,omitempty"`
+	PlotterCredits *creditamt.Amount `json:"plotter_credits,omitempty"`
 	// TEC-1227: backorder and discrepancy steps.
 	RelatedOrderNo string `json:"related_order_no,omitempty"`
 	Kind           string `json:"kind,omitempty"`

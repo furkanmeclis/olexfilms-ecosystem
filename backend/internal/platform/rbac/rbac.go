@@ -351,6 +351,10 @@ const (
 	// TEC-1351 (000209): machine-to-machine integration API keys (service
 	// number check of the card printing app), platform wide.
 	PermPlatformIntegrationAPIKeysManage = "platform.integrations.api_keys.manage"
+
+	// Kredi tanımları (000210): per part usage credit rules, the brand
+	// credit tolerance and the bulk product default credits.
+	PermCreditRulesManage = "credit_rules.manage"
 )
 
 // IsSystemRole reports whether slug is a protected system role.

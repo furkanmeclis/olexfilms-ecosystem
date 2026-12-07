@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/i18n"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/ioengine"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/pdfrender"
@@ -61,15 +62,15 @@ func TestMeterLineDocuments(t *testing.T) {
 			t.Errorf("meterAmount(%s, %s) = %q, want %q", tc.loc, tc.in, got, tc.want)
 		}
 	}
-	if got := lineCreditsNote(i18n.LocaleTR, pgtype.Int4{}); got != "" {
+	if got := lineCreditsNote(i18n.LocaleTR, pgtype.Numeric{}); got != "" {
 		t.Errorf("no credits: %q", got)
 	}
-	note := lineCreditsNote(i18n.LocaleTR, pgtype.Int4{Int32: 5, Valid: true})
+	note := lineCreditsNote(i18n.LocaleTR, creditamt.FromInt(5).Numeric())
 	if note != "Kullanım kredisi: parça başına 5" {
 		t.Fatalf("note = %q", note)
 	}
 	for _, loc := range i18n.Supported {
-		if n := lineCreditsNote(loc, pgtype.Int4{Int32: 7, Valid: true}); !strings.Contains(n, "7") || strings.Contains(n, "{{") {
+		if n := lineCreditsNote(loc, creditamt.FromInt(7).Numeric()); !strings.Contains(n, "7") || strings.Contains(n, "{{") {
 			t.Errorf("%s: note %q", loc, n)
 		}
 	}

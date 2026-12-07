@@ -4,6 +4,7 @@ package model
 import (
 	"time"
 
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/pkg/apiquery"
 	"github.com/google/uuid"
 )
@@ -81,9 +82,9 @@ type Product struct {
 	DealerOrderable bool `json:"dealer_orderable"`
 	// UsageCredits (TEC-1221): how many services one serial piece unit
 	// of the product can be used in (default 5).
-	UsageCredits int32    `json:"usage_credits"`
-	ExternalID   *string  `json:"external_id"`
-	LockedFields []string `json:"locked_fields"`
+	UsageCredits creditamt.Amount `json:"usage_credits"`
+	ExternalID   *string          `json:"external_id"`
+	LockedFields []string         `json:"locked_fields"`
 	// Roll (TEC-1008): roll defaults; any product may hold rolls (a box
 	// counted as a piece is converted to a roll of DefaultMeters).
 	Roll      RollSettings `json:"roll"`
@@ -114,18 +115,18 @@ type CategoryInput struct {
 
 // ProductInput creates a product (POST) or patches it (PATCH: nil keeps).
 type ProductInput struct {
-	CategoryUUID           *uuid.UUID `json:"category_uuid"`
-	SKU                    *string    `json:"sku"`
-	Name                   *string    `json:"name"`
-	DescriptionMD          *string    `json:"description_md"`
-	WarrantyDurationMonths *int32     `json:"warranty_duration_months"`
-	MicronThickness        *float64   `json:"micron_thickness"`
-	Images                 *[]Image   `json:"images"`
-	UnitType               *string    `json:"unit_type"`
-	UsesFixedBarcode       *bool      `json:"uses_fixed_barcode"`
-	Active                 *bool      `json:"active"`
-	DealerOrderable        *bool      `json:"dealer_orderable"`
-	UsageCredits           *int32     `json:"usage_credits"`
+	CategoryUUID           *uuid.UUID        `json:"category_uuid"`
+	SKU                    *string           `json:"sku"`
+	Name                   *string           `json:"name"`
+	DescriptionMD          *string           `json:"description_md"`
+	WarrantyDurationMonths *int32            `json:"warranty_duration_months"`
+	MicronThickness        *float64          `json:"micron_thickness"`
+	Images                 *[]Image          `json:"images"`
+	UnitType               *string           `json:"unit_type"`
+	UsesFixedBarcode       *bool             `json:"uses_fixed_barcode"`
+	Active                 *bool             `json:"active"`
+	DealerOrderable        *bool             `json:"dealer_orderable"`
+	UsageCredits           *creditamt.Amount `json:"usage_credits"`
 
 	// WarrantySet / MicronSet mark that the PATCH body named the field, so an
 	// explicit null clears it. Filled by the handler, never from JSON.

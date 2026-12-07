@@ -17,6 +17,7 @@ import (
 	ordersuc "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/orders/usecase"
 	svcuc "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/services/usecase"
 	tasksuc "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/tasks/usecase"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/features"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/i18n"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/orgctx"
@@ -766,7 +767,7 @@ type orderDraftItem struct {
 	SaleMeasure string `json:"sale_measure,omitempty"`
 	// LineCredits (TEC-1244, K3) is the usage credits of each cut piece of
 	// a meter line; nil = the product default (5).
-	LineCredits *int32 `json:"line_credits,omitempty"`
+	LineCredits *creditamt.Amount `json:"line_credits,omitempty"`
 }
 
 // measure is the line's measure (TEC-1244).
@@ -824,7 +825,7 @@ func (CreateOrderDraft) Spec() Spec {
 				"meters":       map[string]any{"type": "number", "minimum": 0.01, "maximum": 100000},
 				"sale_measure": map[string]any{"type": "string", "enum": []string{ordersuc.MeasureBox, ordersuc.MeasureMeter},
 					"description": "box: closed boxes (quantity); meter: cut by the meter (meters). Default: meter with meters, else box."},
-				"line_credits": map[string]any{"type": "integer", "minimum": 1, "maximum": ordersuc.MaxLineCredits,
+				"line_credits": map[string]any{"type": "number", "exclusiveMinimum": 0, "maximum": ordersuc.MaxLineCredits.Float64(),
 					"description": "Meter line only: usage credits of each cut piece (default 5)."},
 			}, "product_uuid")},
 			"note": str("Optional order note.", 1000),
@@ -870,7 +871,7 @@ func (t CreateOrderDraft) Propose(ctx context.Context, env Env, raw json.RawMess
 		}
 		fields = append(fields, Field{Key: "item", Value: dataText(prod.Name, maxNameChars) + " × " + amount})
 		if it.LineCredits != nil {
-			fields = append(fields, Field{Key: "line_credits", Value: strconv.Itoa(int(*it.LineCredits))})
+			fields = append(fields, Field{Key: "line_credits", Value: it.LineCredits.String()})
 		}
 	}
 	fields = fieldIf(fields, "note", in.Note)

@@ -43,6 +43,7 @@ import (
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/ledger"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -114,10 +115,10 @@ type CutPreviewView struct {
 	MissingMeters string `json:"missing_meters"`
 	Partial       bool   `json:"partial"`
 	// Credits the piece carries; LineCredits the line's credits.
-	Credits      int32   `json:"credits"`
-	LineCredits  int32   `json:"line_credits"`
-	PlotterCut   bool    `json:"plotter_cut"`
-	LocationCode *string `json:"location_code"`
+	Credits      creditamt.Amount `json:"credits"`
+	LineCredits  creditamt.Amount `json:"line_credits"`
+	PlotterCut   bool             `json:"plotter_cut"`
+	LocationCode *string          `json:"location_code"`
 }
 
 // cutPlan is the checked outcome of a cut, shared by the preview and the
@@ -128,7 +129,7 @@ type cutPlan struct {
 	sourceCm, cutCm      int64
 	missingCm, excessCm  int64
 	partial, remnant     bool
-	credits              int32
+	credits              creditamt.Amount
 	explicitPieceCredits bool
 	note                 string
 	locationCode         *string
@@ -251,19 +252,19 @@ func (s *Service) planCut(ctx context.Context, q *db.Queries, o db.Order, it db.
 // planCredits spreads the line's credits: a single piece carries the line
 // (NULL on the assignment), a partial piece its rounded meter share (or the
 // typed credits), the completing piece the rest.
-func (s *Service) planCredits(ctx context.Context, q *db.Queries, it db.OrderItem, p *cutPlan, typed *int64) error {
-	line := it.LineCredits.Int32
+func (s *Service) planCredits(ctx context.Context, q *db.Queries, it db.OrderItem, p *cutPlan, typed *creditamt.Amount) error {
+	line := creditamt.Of(it.LineCredits)
 	rows, err := q.ListOrderItemUnitsByItem(ctx, it.ID)
 	if err != nil {
 		return fmt.Errorf("orders: line pieces: %w", err)
 	}
-	used := int32(0)
+	used := creditamt.Amount(0)
 	for _, r := range rows {
 		if !r.ReservationID.Valid {
 			continue
 		}
 		if r.Credits.Valid {
-			used += r.Credits.Int32
+			used += creditamt.Of(r.Credits)
 		} else {
 			used += line
 		}
@@ -272,22 +273,22 @@ func (s *Service) planCredits(ctx context.Context, q *db.Queries, it db.OrderIte
 	single := len(rows) == 0 && !p.partial
 	switch {
 	case typed != nil:
-		if *typed < 0 || *typed > int64(avail) {
+		if *typed < 0 || *typed > avail {
 			return &ValidationError{Field: "credits", Code: CodeCreditsExceed,
-				Message: fmt.Sprintf("the pieces of the line carry at most %d credits; %d left", line, avail)}
+				Message: fmt.Sprintf("the pieces of the line carry at most %s credits; %s left", line, avail)}
 		}
-		p.credits, p.explicitPieceCredits = int32(*typed), true
+		p.credits, p.explicitPieceCredits = *typed, true
 	case single:
 		p.credits = line
 	case !p.partial:
 		p.credits, p.explicitPieceCredits = avail, true
 	default:
 		lineCm := ratCm(numericRat(it.Meters))
-		share := int32(0)
+		share := creditamt.Amount(0)
 		if lineCm > 0 {
-			// Rounded half up: line × cut / line meters.
+			// Rounded half up to a hundredth: line × cut / line meters.
 			num := int64(line)*p.cutCm*2 + lineCm
-			share = int32(num / (2 * lineCm))
+			share = creditamt.Amount(num / (2 * lineCm))
 		}
 		p.credits, p.explicitPieceCredits = min(share, avail), true
 	}
@@ -341,7 +342,7 @@ func (s *Service) CutPreview(ctx context.Context, c Caller, orderUUID, itemUUID 
 			RemainingMeters: cmString(p.sourceCm - p.cutCm), Whole: p.whole, Remnant: p.remnant,
 			ExcessMeters: cmString(p.excessCm),
 			MinCutMeters: numericTextPtr(p.product.MinCutMeters, 2), MissingMeters: cmString(p.missingCm),
-			Partial: p.partial, Credits: p.credits, LineCredits: it.LineCredits.Int32,
+			Partial: p.partial, Credits: p.credits, LineCredits: creditamt.Of(it.LineCredits),
 			PlotterCut: it.PlotterCut, LocationCode: p.locationCode,
 		}
 		return nil
@@ -429,9 +430,9 @@ func (s *Service) assignCutLocked(ctx context.Context, q *db.Queries, tx pgx.Tx,
 		}
 	}
 	meters := u.RemainingMeters
-	var credits pgtype.Int4
+	var credits pgtype.Numeric
 	if p.explicitPieceCredits {
-		credits = pgtype.Int4{Int32: p.credits, Valid: true}
+		credits = p.credits.Numeric()
 	}
 	var note pgtype.Text
 	if p.note != "" {

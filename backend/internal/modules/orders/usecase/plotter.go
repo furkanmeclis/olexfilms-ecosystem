@@ -13,6 +13,7 @@ import (
 	"fmt"
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/events"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/rbac"
 	"github.com/google/uuid"
@@ -41,7 +42,7 @@ func canMarkPlotter(c Caller, o db.Order) bool {
 //
 // TEC-1221: credits (optional) are the plotter line's usage credits; nil
 // keeps the stored value, 0 clears it; turning the mark off clears it.
-func (s *Service) SetPlotterCut(ctx context.Context, c Caller, orderUUID, itemUUID uuid.UUID, on bool, credits *int32) (OrderView, error) {
+func (s *Service) SetPlotterCut(ctx context.Context, c Caller, orderUUID, itemUUID uuid.UUID, on bool, credits *creditamt.Amount) (OrderView, error) {
 	var result db.Order
 	err := s.inTx(ctx, func(q *db.Queries, tx pgx.Tx) error {
 		o, err := s.lockVisible(ctx, q, c, orderUUID)
@@ -68,20 +69,20 @@ func (s *Service) SetPlotterCut(ctx context.Context, c Caller, orderUUID, itemUU
 		// line credits) shares its credits with the plotter mark: a
 		// credits value sets them, the mark keeps none of its own.
 		creditLine := it.LineCredits.Valid
-		var next pgtype.Int4
+		var next pgtype.Numeric
 		if creditLine {
 			if credits != nil && *credits != 0 {
-				if *credits < 1 || *credits > MaxLineCredits {
-					return invalid("plotter_credits", fmt.Sprintf("must be between 1 and %d", MaxLineCredits))
+				if *credits <= 0 || *credits > MaxLineCredits {
+					return invalid("plotter_credits", fmt.Sprintf("must be greater than 0 and at most %s", MaxLineCredits))
 				}
-				if *credits != it.LineCredits.Int32 {
+				if *credits != creditamt.Of(it.LineCredits) {
 					if it, err = q.SetOrderItemLineCredits(ctx, db.SetOrderItemLineCreditsParams{
-						ID: it.ID, LineCredits: pgtype.Int4{Int32: *credits, Valid: true},
+						ID: it.ID, LineCredits: credits.Numeric(),
 					}); err != nil {
 						return fmt.Errorf("orders: line credits: %w", err)
 					}
 					if it.PlotterCut == on {
-						p := activityPayload{ItemUUID: it.Uuid.String(), PlotterCut: &on, PlotterCredits: int4Ptr(it.LineCredits)}
+						p := activityPayload{ItemUUID: it.Uuid.String(), PlotterCut: &on, PlotterCredits: creditamt.Ptr(it.LineCredits)}
 						if err := s.recordActivity(ctx, q, c, o, ActionPlotterMarked, p); err != nil {
 							return err
 						}
@@ -92,7 +93,7 @@ func (s *Service) SetPlotterCut(ctx context.Context, c Caller, orderUUID, itemUU
 		} else if next, err = plotterCredits("plotter_credits", on, it.PlotterCredits, credits); err != nil {
 			return err
 		}
-		if it.PlotterCut == on && it.PlotterCredits == next {
+		if it.PlotterCut == on && creditamt.Equal(it.PlotterCredits, next) {
 			return nil
 		}
 		if _, err := q.SetOrderItemPlotterCut(ctx, db.SetOrderItemPlotterCutParams{
@@ -104,7 +105,7 @@ func (s *Service) SetPlotterCut(ctx context.Context, c Caller, orderUUID, itemUU
 		if creditLine {
 			shown = it.LineCredits
 		}
-		p := activityPayload{ItemUUID: it.Uuid.String(), PlotterCut: &on, PlotterCredits: int4Ptr(shown)}
+		p := activityPayload{ItemUUID: it.Uuid.String(), PlotterCut: &on, PlotterCredits: creditamt.Ptr(shown)}
 		if pr, err := q.GetProduct(ctx, db.GetProductParams{ID: it.ProductID, BrandID: o.BrandID}); err == nil {
 			p.Product = pr.Name
 		}

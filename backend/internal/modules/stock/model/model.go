@@ -4,6 +4,7 @@ package model
 import (
 	"time"
 
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/pkg/apiquery"
 	"github.com/google/uuid"
 )
@@ -125,8 +126,8 @@ type UnitHistory struct {
 // services the unit was selected in and the credit movements.
 type UnitCredits struct {
 	UnitUUID  uuid.UUID        `json:"unit_uuid"`
-	Total     int32            `json:"credits_total"`
-	Remaining int32            `json:"credits_remaining"`
+	Total     creditamt.Amount `json:"credits_total"`
+	Remaining creditamt.Amount `json:"credits_remaining"`
 	UsedCount int32            `json:"used_count"`
 	Services  []CreditService  `json:"services"`
 	Movements []CreditMovement `json:"movements"`
@@ -134,26 +135,26 @@ type UnitCredits struct {
 
 // CreditService is a service the unit was selected in.
 type CreditService struct {
-	UUID            uuid.UUID  `json:"uuid"`
-	ServiceNo       string     `json:"service_no"`
-	Status          string     `json:"status"`
-	FinishedProduct bool       `json:"finished_product"`
-	CreditsTaken    int32      `json:"credits_taken"`
-	CreatedAt       time.Time  `json:"created_at"`
-	CompletedAt     *time.Time `json:"completed_at"`
+	UUID            uuid.UUID        `json:"uuid"`
+	ServiceNo       string           `json:"service_no"`
+	Status          string           `json:"status"`
+	FinishedProduct bool             `json:"finished_product"`
+	CreditsTaken    creditamt.Amount `json:"credits_taken"`
+	CreatedAt       time.Time        `json:"created_at"`
+	CompletedAt     *time.Time       `json:"completed_at"`
 }
 
 // CreditMovement is one credit ledger row.
 type CreditMovement struct {
-	UUID           uuid.UUID  `json:"uuid"`
-	Type           string     `json:"type"`
-	TotalDelta     int32      `json:"total_delta"`
-	RemainingDelta int32      `json:"remaining_delta"`
-	Reason         *string    `json:"reason"`
-	ServiceUUID    *uuid.UUID `json:"service_uuid"`
-	ServiceNo      *string    `json:"service_no"`
-	ActorName      *string    `json:"actor_name"`
-	CreatedAt      time.Time  `json:"created_at"`
+	UUID           uuid.UUID        `json:"uuid"`
+	Type           string           `json:"type"`
+	TotalDelta     creditamt.Amount `json:"total_delta"`
+	RemainingDelta creditamt.Amount `json:"remaining_delta"`
+	Reason         *string          `json:"reason"`
+	ServiceUUID    *uuid.UUID       `json:"service_uuid"`
+	ServiceNo      *string          `json:"service_no"`
+	ActorName      *string          `json:"actor_name"`
+	CreatedAt      time.Time        `json:"created_at"`
 }
 
 // Split family states of a part (TEC-1078), relative to the organization
@@ -459,9 +460,9 @@ type StockUnitRow struct {
 	UpdatedAt     time.Time          `json:"updated_at"`
 	// Credits (TEC-1221): usage credits of a serial piece unit (nil for a
 	// roll or fixed barcode) and the services it was used in.
-	CreditsTotal     *int32 `json:"credits_total"`
-	CreditsRemaining *int32 `json:"credits_remaining"`
-	CreditsUsed      *int32 `json:"credits_used"`
+	CreditsTotal     *creditamt.Amount `json:"credits_total"`
+	CreditsRemaining *creditamt.Amount `json:"credits_remaining"`
+	CreditsUsed      *int32            `json:"credits_used"`
 	// Split family list only (family=<barcode>, TEC-1078): the holder, the
 	// state relative to the listed organization, the depth in the family
 	// (0: the roll), the source barcode, the meters cut and the order that

@@ -395,7 +395,7 @@ WHERE buyer_org_id = sqlc.arg(buyer_org_id)
 UPDATE order_items
 SET plotter_cut = sqlc.arg(plotter_cut),
     -- TEC-1221: the custom credits live only on a plotter cut line.
-    plotter_credits = CASE WHEN sqlc.arg(plotter_cut)::bool THEN sqlc.narg(plotter_credits)::int END
+    plotter_credits = CASE WHEN sqlc.arg(plotter_cut)::bool THEN sqlc.narg(plotter_credits)::numeric END
 WHERE id = sqlc.arg(id)
 RETURNING *;
 

@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/rbac"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -137,8 +138,8 @@ func (s *Service) StockUnits(ctx context.Context, c Caller, id uuid.UUID, f Stoc
 			}
 		}
 		var cr *UnitCreditsView
-		if r.CreditsTotal >= 0 {
-			cr = &UnitCreditsView{Total: r.CreditsTotal, Remaining: r.CreditsRemaining}
+		if total := creditamt.Of(r.CreditsTotal); total >= 0 {
+			cr = &UnitCreditsView{Total: total, Remaining: creditamt.Of(r.CreditsRemaining)}
 		}
 		out = append(out, StockUnitView{
 			Credits: cr,

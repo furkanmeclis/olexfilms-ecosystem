@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	refkit "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/refs"
 	"strings"
 	"time"
@@ -79,12 +80,19 @@ type ItemView struct {
 	// Credits is the unit's current credit state (TEC-1221); nil for a
 	// unit without credits (roll, fixed barcode).
 	Credits *UnitCreditsView `json:"credits"`
+	// CreditsRequired / CreditsCharged / CreditLevel (kredi tanımları): what
+	// the item needed of a credit unit, what it took and the tolerance
+	// level it was saved at (ok, yellow, orange); nil for a unit without
+	// credits and for items saved before credit rules.
+	CreditsRequired *creditamt.Amount `json:"credits_required"`
+	CreditsCharged  *creditamt.Amount `json:"credits_charged"`
+	CreditLevel     *string           `json:"credit_level"`
 }
 
 // UnitCreditsView is the credit state of a unit (TEC-1221).
 type UnitCreditsView struct {
-	Total     int32 `json:"credits_total"`
-	Remaining int32 `json:"credits_remaining"`
+	Total     creditamt.Amount `json:"credits_total"`
+	Remaining creditamt.Amount `json:"credits_remaining"`
 }
 
 // ItemCorrectionView is the consumption correction of an item (TEC-230).
@@ -390,6 +398,8 @@ func (s *Service) view(ctx context.Context, q *db.Queries, c Caller, svc db.Serv
 			Barcode: u.Barcode, UnitKind: u.UnitKind, Kind: it.Kind, Meters: numericTextPtr(it.Meters),
 			AppliedParts: parts, Notes: textPtr(it.Notes), CreatedAt: it.CreatedAt.Time,
 			Correction: correctionByItem[it.ID], FinishedProduct: it.FinishedProduct,
+			CreditsRequired: creditamt.Ptr(it.CreditsRequired), CreditsCharged: creditamt.Ptr(it.CreditsCharged),
+			CreditLevel: textPtr(it.CreditLevel),
 		}
 		if b, ok, err := credits.Get(ctx, q, u); err != nil {
 			return ServiceView{}, err

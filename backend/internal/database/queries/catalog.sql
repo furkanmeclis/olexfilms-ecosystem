@@ -91,7 +91,7 @@ VALUES (
     -- TEC-1061: NULL keeps the column default (open to dealer orders).
     COALESCE(sqlc.narg(dealer_orderable)::bool, true),
     -- TEC-1221: NULL keeps the column default (5).
-    COALESCE(sqlc.narg(usage_credits)::int, 5)
+    COALESCE(sqlc.narg(usage_credits)::numeric, 5)
 )
 RETURNING *;
 

@@ -214,7 +214,7 @@ func TestIntegrationKutuMetreEndToEnd(t *testing.T) {
 		t.Fatalf("after 5 services: credits %d/%d used %d", rem, total, used)
 	}
 	if _, ec := it.svcCall("POST", "/v1/services/"+svcs[5].UUID+"/items", dealerTok,
-		map[string]any{"barcode": piece.Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_EXHAUSTED" {
+		map[string]any{"barcode": piece.Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_INSUFFICIENT" {
 		t.Fatalf("6th service = %s", ec)
 	}
 	var meters string

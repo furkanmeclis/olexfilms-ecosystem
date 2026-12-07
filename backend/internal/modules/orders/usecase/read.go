@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/i18n"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/pkg/apiquery"
 	"github.com/google/uuid"
@@ -65,8 +66,8 @@ type AssignedUnitView struct {
 	AssignedAt time.Time `json:"assigned_at"`
 	// TEC-1241: the credits of a piece of a cut line (null: the line's
 	// line_credits) and the note of a partial piece.
-	Credits   *int32  `json:"credits"`
-	PieceNote *string `json:"piece_note"`
+	Credits   *creditamt.Amount `json:"credits"`
+	PieceNote *string           `json:"piece_note"`
 }
 
 // ItemView is one order line. unit_price is the buyer's purchase price,
@@ -95,14 +96,14 @@ type ItemView struct {
 	PlotterCut bool `json:"plotter_cut"`
 	// PlotterCredits (TEC-1221): the usage credits of the units of a
 	// plotter cut line; nil = the product default.
-	PlotterCredits *int32 `json:"plotter_credits"`
+	PlotterCredits *creditamt.Amount `json:"plotter_credits"`
 	// SaleMeasure (TEC-1238): box (quantity) or meter (meters); one order
 	// may hold a box and a meter line of the same product (K10).
 	SaleMeasure string `json:"sale_measure"`
 	// LineCredits (TEC-1238, K3/K12): the usage credits each cut piece of
 	// a meter line of a piece product carries (shared with its plotter
 	// mark); null on box and roll lines.
-	LineCredits *int32 `json:"line_credits"`
+	LineCredits *creditamt.Amount `json:"line_credits"`
 	// MinCutMeters (TEC-1241): the product's minimum cut on meter lines,
 	// for the partial piece and partial shipment warnings.
 	MinCutMeters *string `json:"min_cut_meters"`
@@ -464,8 +465,8 @@ func (s *Service) view(ctx context.Context, q *db.Queries, c Caller, o db.Order)
 			UnitPrice: textRef(numericText(it.UnitPrice, 4)), PriceSource: textRef(it.PriceSource),
 			PriceMissing: it.PriceSource == PriceSourceMissing && !it.IsGift,
 			IsGift:       it.IsGift,
-			PlotterCut:   it.PlotterCut, PlotterCredits: int4Ptr(it.PlotterCredits),
-			SaleMeasure: itemMeasure(it), LineCredits: int4Ptr(it.LineCredits),
+			PlotterCut:   it.PlotterCut, PlotterCredits: creditamt.Ptr(it.PlotterCredits),
+			SaleMeasure: itemMeasure(it), LineCredits: creditamt.Ptr(it.LineCredits),
 			LineTotal: textRef(numericText(it.LineTotal, 2)), Note: textPtr(it.Note),
 		}
 		if showTerms {
@@ -699,7 +700,7 @@ func assignedUnits(rows []db.ListOrderItemUnitsByOrderRow, meters bool) ([]Assig
 		uv := AssignedUnitView{
 			UnitUUID: a.UnitUuid, Barcode: a.Barcode, UnitKind: a.UnitKind,
 			Meters: numericTextPtr(a.Meters, 2), Shipped: a.MovementID.Valid, AssignedAt: a.AssignedAt.Time,
-			Credits: int4Ptr(a.Credits), PieceNote: textPtr(a.PieceNote),
+			Credits: creditamt.Ptr(a.Credits), PieceNote: textPtr(a.PieceNote),
 		}
 		if a.Quantity.Valid {
 			qv := a.Quantity.Int32

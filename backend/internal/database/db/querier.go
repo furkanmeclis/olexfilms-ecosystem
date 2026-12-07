@@ -239,6 +239,7 @@ type Querier interface {
 	// that recorded a stage (e.g. the KVKK notice of a visitor lead).
 	CountConversationRunsWithStageBefore(ctx context.Context, arg CountConversationRunsWithStageBeforeParams) (int64, error)
 	CountConversations(ctx context.Context, arg CountConversationsParams) (int64, error)
+	CountCreditRulesByProduct(ctx context.Context, arg CountCreditRulesByProductParams) (int64, error)
 	CountCustomerCariAccounts(ctx context.Context, organizationID int64) (int64, error)
 	CountCustomerOrganizationLinks(ctx context.Context, arg CountCustomerOrganizationLinksParams) (CountCustomerOrganizationLinksRow, error)
 	// Same filter block as ListDealerFleets.
@@ -464,6 +465,7 @@ type Querier interface {
 	// One run per triggering message: a second insert for the same message
 	// returns no row (pgx.ErrNoRows).
 	CreateConversationAIRun(ctx context.Context, arg CreateConversationAIRunParams) (ConversationAiRun, error)
+	CreateCreditRule(ctx context.Context, arg CreateCreditRuleParams) (CreditRule, error)
 	// TEC-159: customer profiles, customer x organization links and vehicles
 	// (migration 000048). Scope arguments follow scopefilter: org_ids NULL means
 	// no organization restriction (all/brand), an empty array matches nothing;
@@ -739,6 +741,8 @@ type Querier interface {
 	// case deactivates it instead.
 	DeleteContractTemplate(ctx context.Context, arg DeleteContractTemplateParams) (int64, error)
 	DeleteContractTemplateLocale(ctx context.Context, arg DeleteContractTemplateLocaleParams) (int64, error)
+	DeleteCreditRule(ctx context.Context, arg DeleteCreditRuleParams) (int64, error)
+	DeleteCreditRuleParts(ctx context.Context, creditRuleID int64) error
 	DeleteDealerProductPrice(ctx context.Context, arg DeleteDealerProductPriceParams) (int64, error)
 	// Returns the storage key so the caller removes the object after commit.
 	DeleteDealerShowcasePhoto(ctx context.Context, arg DeleteDealerShowcasePhotoParams) (string, error)
@@ -926,6 +930,8 @@ type Querier interface {
 	// Import: a car brand of the catalog by name (case insensitive).
 	FindCarBrandByName(ctx context.Context, name string) (CarBrand, error)
 	FindCarModelByName(ctx context.Context, arg FindCarModelByNameParams) (CarModel, error)
+	// The rule of a product for one target (upsert lookup).
+	FindCreditRule(ctx context.Context, arg FindCreditRuleParams) (CreditRule, error)
 	// A district of a province by name, case- and Turkish-accent-insensitively.
 	FindDistrictByName(ctx context.Context, arg FindDistrictByNameParams) (District, error)
 	// Exact VKN/TCKN match within the brand (a second dealer finds the fleet
@@ -1053,7 +1059,10 @@ type Querier interface {
 	GetCampaignUserOptOutState(ctx context.Context, arg GetCampaignUserOptOutStateParams) (CampaignUserOptOutState, error)
 	GetCarBrandByID(ctx context.Context, id int64) (CarBrand, error)
 	GetCarBrandByUUID(ctx context.Context, argUuid uuid.UUID) (CarBrand, error)
+	GetCarBrandIDByUUID(ctx context.Context, argUuid uuid.UUID) (int64, error)
+	GetCarModelByIDForCredit(ctx context.Context, id int64) (GetCarModelByIDForCreditRow, error)
 	GetCarModelByUUID(ctx context.Context, argUuid uuid.UUID) (CarModel, error)
+	GetCarModelForCredit(ctx context.Context, argUuid uuid.UUID) (GetCarModelForCreditRow, error)
 	GetCariAccount(ctx context.Context, arg GetCariAccountParams) (CariAccount, error)
 	GetCariAccountByCounterpartyOrg(ctx context.Context, arg GetCariAccountByCounterpartyOrgParams) (CariAccount, error)
 	GetCariAccountByCounterpartyUser(ctx context.Context, arg GetCariAccountByCounterpartyUserParams) (CariAccount, error)
@@ -1100,6 +1109,9 @@ type Querier interface {
 	GetConversationByUUID(ctx context.Context, argUuid uuid.UUID) (Conversation, error)
 	GetCountryByID(ctx context.Context, id int64) (Country, error)
 	GetCountryByISO2(ctx context.Context, iso2 string) (Country, error)
+	GetCreditRuleByUUID(ctx context.Context, arg GetCreditRuleByUUIDParams) (CreditRule, error)
+	GetCreditRuleView(ctx context.Context, arg GetCreditRuleViewParams) (GetCreditRuleViewRow, error)
+	GetCreditSettings(ctx context.Context, brandID int64) (CreditSetting, error)
 	GetCustomerForIndex(ctx context.Context, argUuid uuid.UUID) (GetCustomerForIndexRow, error)
 	GetCustomerOrganization(ctx context.Context, arg GetCustomerOrganizationParams) (CustomerOrganization, error)
 	GetCustomerProfile(ctx context.Context, userID int64) (CustomerProfile, error)
@@ -1527,7 +1539,7 @@ type Querier interface {
 	// TEC-1221: unit usage credits (ledger unit_credit_movements, projection
 	// unit_credit_balances). Writes go through modules/stock/credits only.
 	// -1: the unit carries no credits (fixed barcode or roll).
-	GetUnitCreditDefault(ctx context.Context, unitID int64) (int32, error)
+	GetUnitCreditDefault(ctx context.Context, unitID int64) (pgtype.Numeric, error)
 	GetUnitCurrentState(ctx context.Context, unitID int64) (UnitCurrentState, error)
 	// TEC-1214: the last order line a unit was bought on from the supplier, in
 	// whatever currency the order was placed (a brand currency change leaves
@@ -1660,6 +1672,7 @@ type Querier interface {
 	// ---------------------------------------------------------------------------
 	// Signatures (append-only).
 	InsertContractSignature(ctx context.Context, arg InsertContractSignatureParams) (ContractSignature, error)
+	InsertCreditRulePart(ctx context.Context, arg InsertCreditRulePartParams) error
 	InsertCustomerOrganization(ctx context.Context, arg InsertCustomerOrganizationParams) (CustomerOrganization, error)
 	// A new photo goes to the end of the gallery.
 	InsertDealerShowcasePhoto(ctx context.Context, arg InsertDealerShowcasePhotoParams) (DealerShowcasePhoto, error)
@@ -1989,6 +2002,7 @@ type Querier interface {
 	// multi-valued (channels match on overlap); scheduled_from / scheduled_to;
 	// q matches the name.
 	ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([]Campaign, error)
+	ListCarBodyTypes(ctx context.Context) ([]string, error)
 	// TEC-369: sort keys from model.BrandSort (docs/list-contract.md); default name.
 	ListCarBrands(ctx context.Context, arg ListCarBrandsParams) ([]ListCarBrandsRow, error)
 	// TEC-369: faceted filter options of the model list (distinct free-text
@@ -2081,6 +2095,14 @@ type Querier interface {
 	ListCountExpectedUnlocatedSerial(ctx context.Context, organizationID int64) ([]ListCountExpectedUnlocatedSerialRow, error)
 	// TEC-84: countries > provinces > districts, territories, plate formats.
 	ListCountries(ctx context.Context, activeOnly bool) ([]ListCountriesRow, error)
+	ListCreditRuleParts(ctx context.Context, ruleIds []int64) ([]ListCreditRulePartsRow, error)
+	// Every rule part of a product that applies to a vehicle: the default, the
+	// car brand's, the body type's and the car model's (resolved per part by
+	// the caller: car_model > body_type > car_brand > default).
+	ListCreditRulePartsForVehicle(ctx context.Context, arg ListCreditRulePartsForVehicleParams) ([]ListCreditRulePartsForVehicleRow, error)
+	// Kredi tanımları (000210): per part usage credit rules, the brand
+	// tolerance and the body types of the vehicle catalog.
+	ListCreditRules(ctx context.Context, arg ListCreditRulesParams) ([]ListCreditRulesRow, error)
 	// TEC-84: currencies and daily exchange rates. Rates travel as text so no
 	// precision is lost between NUMERIC and Go.
 	ListCurrencies(ctx context.Context, activeOnly bool) ([]Currency, error)
@@ -2749,6 +2771,7 @@ type Querier interface {
 	// Every category of the brand in display order (reorder input).
 	ListProductCategoryOrder(ctx context.Context, brandID int64) ([]ListProductCategoryOrderRow, error)
 	ListProductConsumptionSeries(ctx context.Context, arg ListProductConsumptionSeriesParams) ([]ListProductConsumptionSeriesRow, error)
+	ListProductIDsByUUIDs(ctx context.Context, arg ListProductIDsByUUIDsParams) ([]ListProductIDsByUUIDsRow, error)
 	// TEC-1238 (K2): what a buyer's meter price is computed from: the product's
 	// unit type and box length and the center's box and meter list prices in
 	// one currency (NULL when the currency has no list row).
@@ -4257,6 +4280,8 @@ type Querier interface {
 	// that changed so the caller can reindex them. A product whose active flag
 	// is locked by the integration sync is skipped (TEC-268).
 	SetProductsActiveByUUIDs(ctx context.Context, arg SetProductsActiveByUUIDsParams) ([]uuid.UUID, error)
+	// Bulk product default credits within one brand; all = every product.
+	SetProductsUsageCredits(ctx context.Context, arg SetProductsUsageCreditsParams) (int64, error)
 	SetPurchaseFinanceEntry(ctx context.Context, arg SetPurchaseFinanceEntryParams) (Purchase, error)
 	SetQuoteStatus(ctx context.Context, arg SetQuoteStatusParams) (Quote, error)
 	// The tax identity typed with the recipient (10 digits: VKN, 11: TCKN).
@@ -4277,6 +4302,7 @@ type Querier interface {
 	// ---------------------------------------------------------------------------
 	// Per-service income.
 	SetServiceIncomeEntry(ctx context.Context, arg SetServiceIncomeEntryParams) (Service, error)
+	SetServiceItemCredits(ctx context.Context, arg SetServiceItemCreditsParams) error
 	// Written in the completion transaction before the status flips.
 	SetServiceItemMovement(ctx context.Context, arg SetServiceItemMovementParams) (ServiceItem, error)
 	SetServiceMeasurementCheck(ctx context.Context, arg SetServiceMeasurementCheckParams) error
@@ -4453,6 +4479,7 @@ type Querier interface {
 	TouchConversationInbound(ctx context.Context, arg TouchConversationInboundParams) (Conversation, error)
 	// Counters of a newly stored outbound (staff, AI, system) message.
 	TouchConversationOutbound(ctx context.Context, arg TouchConversationOutboundParams) (Conversation, error)
+	TouchCreditRule(ctx context.Context, arg TouchCreditRuleParams) error
 	// last_used_at is refreshed at most every five minutes (a print run sends
 	// many requests).
 	TouchIntegrationAPIKey(ctx context.Context, id int64) error
@@ -4627,6 +4654,7 @@ type Querier interface {
 	UpsertContractTemplateLocale(ctx context.Context, arg UpsertContractTemplateLocaleParams) (ContractTemplateLocale, error)
 	UpsertConversation(ctx context.Context, arg UpsertConversationParams) (Conversation, error)
 	UpsertConvertedPrice(ctx context.Context, arg UpsertConvertedPriceParams) error
+	UpsertCreditSettings(ctx context.Context, arg UpsertCreditSettingsParams) (CreditSetting, error)
 	// ---------------------------------------------------------------------------
 	// Dealer product prices.
 	UpsertDealerProductPrice(ctx context.Context, arg UpsertDealerProductPriceParams) (DealerProductPrice, error)

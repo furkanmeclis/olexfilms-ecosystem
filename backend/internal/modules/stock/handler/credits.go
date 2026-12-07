@@ -9,6 +9,7 @@ import (
 	stockusecase "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/usecase"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/activity"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/authctx"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/pkg/response"
 	"github.com/google/uuid"
 )
@@ -25,8 +26,8 @@ type Credits struct {
 func NewCredits(svc *stockusecase.UnitCredits) *Credits { return &Credits{svc: svc} }
 
 type creditIncreaseBody struct {
-	Amount int32  `json:"amount"`
-	Reason string `json:"reason"`
+	Amount creditamt.Amount `json:"amount"`
+	Reason string           `json:"reason"`
 }
 
 // Increase (POST /v1/platform/stock/units/{uuid}/credits) adds credits to

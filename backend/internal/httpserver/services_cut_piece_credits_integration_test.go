@@ -10,6 +10,7 @@ import (
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/ledger"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/events"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -35,7 +36,7 @@ func (it *itest) shipOnMeterLine(seller, buyer db.Organization, p db.Product, u 
 	}
 	line, err := it.q.CreateOrderItem(ctx, db.CreateOrderItemParams{
 		OrderID: o.ID, ProductID: p.ID, Meters: num(meters), UnitPrice: num("27"), PriceSource: "manual",
-		LineTotal: num("81"), LineCredits: pgtype.Int4{Int32: credits, Valid: true},
+		LineTotal: num("81"), LineCredits: creditamt.FromInt(int64(credits)).Numeric(),
 	})
 	if err != nil {
 		it.t.Fatalf("meter line: %v", err)
@@ -148,7 +149,7 @@ func TestIntegrationCutPieceCredits(t *testing.T) {
 	}
 	// 4. The 6th is refused and the picker hides the piece.
 	if _, ec := it.svcCall("POST", "/v1/services/"+svcs[5].UUID+"/items", tok,
-		map[string]any{"barcode": piece.Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_EXHAUSTED" {
+		map[string]any{"barcode": piece.Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_INSUFFICIENT" {
 		t.Fatalf("6th service = %s", ec)
 	}
 	if p := it.stockUnits(tok, svcs[5].UUID, url.Values{"barcode": {piece.Barcode}}, http.StatusOK); len(p.Items) != 0 {

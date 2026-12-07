@@ -473,7 +473,7 @@ SELECT u.id, u.uuid, u.barcode, u.unit_kind, u.initial_meters, u.remaining_meter
        p.id AS product_id, p.uuid AS product_uuid, p.sku AS product_sku,
        p.name AS product_name, p.unit_type AS product_unit_type,
        c.available_parts AS product_available_parts,
-       COALESCE(cr.credits_total, -1)::int AS credits_total, COALESCE(cr.credits_remaining, -1)::int AS credits_remaining
+       COALESCE(cr.credits_total, -1)::numeric AS credits_total, COALESCE(cr.credits_remaining, -1)::numeric AS credits_remaining
 FROM stock st
 JOIN units u ON u.id = st.unit_id
 JOIN products p ON p.id = u.product_id AND p.brand_id = u.brand_id

@@ -20,6 +20,7 @@ import (
 	pricingusecase "github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/pricing/usecase"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/modules/stock/ledger"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/authctx"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/events"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/fxrates"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/orgctx"
@@ -254,38 +255,38 @@ type ItemInput struct {
 	// plotter cut line; 0 clears it, nil keeps it on a kept line.
 	// TEC-1238 (K12): on a meter line of a piece product the plotter mark
 	// shares the line's credits, so a value here sets LineCredits.
-	PlotterCredits *int32
+	PlotterCredits *creditamt.Amount
 	// SaleMeasure (TEC-1238): box or meter; nil = meter when Meters is
 	// given, else box. A roll_meter product is always a meter line.
 	SaleMeasure *string
 	// LineCredits (TEC-1238, K3): the usage credits each cut piece of a
 	// meter line of a piece product carries; nil = the product's usage
 	// credits (5 by default) on a new line, unchanged on a kept one.
-	LineCredits *int32
+	LineCredits *creditamt.Amount
 }
 
 // MaxPlotterCredits bounds the plotter credits of a line (TEC-1221).
-const MaxPlotterCredits = 1000
+const MaxPlotterCredits = creditamt.Amount(100000)
 
 // plotterCredits resolves the credits of a line: in nil keeps cur, 0
 // clears; credits need a plotter cut line.
-func plotterCredits(field string, cut bool, cur pgtype.Int4, in *int32) (pgtype.Int4, error) {
+func plotterCredits(field string, cut bool, cur pgtype.Numeric, in *creditamt.Amount) (pgtype.Numeric, error) {
 	out := cur
 	if in != nil {
 		switch {
 		case *in == 0:
-			out = pgtype.Int4{}
+			out = pgtype.Numeric{}
 		case *in < 0 || *in > MaxPlotterCredits:
-			return pgtype.Int4{}, invalid(field, fmt.Sprintf("must be between 1 and %d", MaxPlotterCredits))
+			return pgtype.Numeric{}, invalid(field, fmt.Sprintf("must be greater than 0 and at most %s", MaxPlotterCredits))
 		default:
-			out = pgtype.Int4{Int32: *in, Valid: true}
+			out = in.Numeric()
 		}
 	}
 	if !cut {
 		if in != nil && *in > 0 {
-			return pgtype.Int4{}, invalid(field, "only a plotter cut line takes credits")
+			return pgtype.Numeric{}, invalid(field, "only a plotter cut line takes credits")
 		}
-		return pgtype.Int4{}, nil
+		return pgtype.Numeric{}, nil
 	}
 	return out, nil
 }
@@ -324,12 +325,12 @@ type line struct {
 	// plotterCut: the line's plotter mark (TEC-1058).
 	plotterCut bool
 	// plotterCredits: the plotter line's custom credits (TEC-1221).
-	plotterCredits pgtype.Int4
+	plotterCredits pgtype.Numeric
 	// measure: box or meter (TEC-1238).
 	measure string
 	// lineCredits: the credits of a meter line of a piece product (K3);
 	// creditsGiven tells an explicit value from the default.
-	lineCredits  pgtype.Int4
+	lineCredits  pgtype.Numeric
 	creditsGiven bool
 }
 
@@ -397,7 +398,7 @@ func lineMeasure(field string, p db.Product, it ItemInput) (string, error) {
 }
 
 // MaxLineCredits bounds the credits of a meter line (TEC-1238).
-const MaxLineCredits = 1000
+const MaxLineCredits = creditamt.Amount(100000)
 
 // resolveLineCredits sets the credits of a meter line of a piece product:
 // LineCredits, else the plotter credits (K12: one shared field), else the
@@ -414,17 +415,17 @@ func resolveLineCredits(field string, l *line, it ItemInput, kept *db.OrderItem)
 		return nil
 	}
 	// The plotter mark of a meter line keeps no credits of its own.
-	l.plotterCredits = pgtype.Int4{}
+	l.plotterCredits = pgtype.Numeric{}
 	switch {
 	case in != nil:
-		if *in < 1 || *in > MaxLineCredits {
-			return invalid(field+".line_credits", fmt.Sprintf("must be between 1 and %d", MaxLineCredits))
+		if *in <= 0 || *in > MaxLineCredits {
+			return invalid(field+".line_credits", fmt.Sprintf("must be greater than 0 and at most %s", MaxLineCredits))
 		}
-		l.lineCredits, l.creditsGiven = pgtype.Int4{Int32: *in, Valid: true}, true
+		l.lineCredits, l.creditsGiven = in.Numeric(), true
 	case kept != nil && kept.LineCredits.Valid:
 		l.lineCredits = kept.LineCredits
 	default:
-		l.lineCredits = pgtype.Int4{Int32: l.product.UsageCredits, Valid: true}
+		l.lineCredits = l.product.UsageCredits
 	}
 	return nil
 }
@@ -476,13 +477,13 @@ func resolveLines(ctx context.Context, q *db.Queries, brandID int64, items []Ite
 		case l.creditLine():
 			// resolveLineCredits below.
 		case it.PlotterCut != nil || it.PlotterCredits == nil || *it.PlotterCredits == 0:
-			if l.plotterCredits, err = plotterCredits(field+".plotter_credits", l.plotterCut, pgtype.Int4{}, it.PlotterCredits); err != nil {
+			if l.plotterCredits, err = plotterCredits(field+".plotter_credits", l.plotterCut, pgtype.Numeric{}, it.PlotterCredits); err != nil {
 				return nil, err
 			}
 		case *it.PlotterCredits < 0 || *it.PlotterCredits > MaxPlotterCredits:
-			return nil, invalid(field+".plotter_credits", fmt.Sprintf("must be between 1 and %d", MaxPlotterCredits))
+			return nil, invalid(field+".plotter_credits", fmt.Sprintf("must be greater than 0 and at most %s", MaxPlotterCredits))
 		default:
-			l.plotterCredits = pgtype.Int4{Int32: *it.PlotterCredits, Valid: true}
+			l.plotterCredits = it.PlotterCredits.Numeric()
 		}
 		if measure == MeasureMeter {
 			if it.Quantity != nil || it.Meters == nil {
@@ -631,21 +632,21 @@ func (s *Service) insertLines(ctx context.Context, q *db.Queries, o db.Order, bu
 
 // creditsIfCut: a line's credits are stored only with the plotter mark;
 // a meter line of a piece product keeps them in line_credits (K12).
-func creditsIfCut(l line) pgtype.Int4 {
+func creditsIfCut(l line) pgtype.Numeric {
 	if !l.plotterCut || l.creditLine() {
-		return pgtype.Int4{}
+		return pgtype.Numeric{}
 	}
 	return l.plotterCredits
 }
 
 // lineCreditsOf: the credits of a meter line of a piece product (K3);
 // the product default when none was resolved.
-func lineCreditsOf(l line) pgtype.Int4 {
+func lineCreditsOf(l line) pgtype.Numeric {
 	if !l.creditLine() {
-		return pgtype.Int4{}
+		return pgtype.Numeric{}
 	}
 	if !l.lineCredits.Valid {
-		return pgtype.Int4{Int32: l.product.UsageCredits, Valid: true}
+		return l.product.UsageCredits
 	}
 	return l.lineCredits
 }

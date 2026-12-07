@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
+	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/creditamt"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/i18n"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/ioengine"
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/pdfrender"
@@ -578,11 +579,12 @@ func joinNotes(notes ...string) string {
 
 // lineCreditsNote is the usage credits note of a meter line of a piece
 // product (TEC-1239, K3); "" on a line without credits (roll_meter).
-func lineCreditsNote(loc i18n.Locale, credits pgtype.Int4) string {
-	if !credits.Valid {
+func lineCreditsNote(loc i18n.Locale, credits pgtype.Numeric) string {
+	a, ok := creditamt.FromNumeric(credits)
+	if !ok {
 		return ""
 	}
-	return i18n.TranslateParams(loc, "orders.pdf.line_credits", map[string]string{"credits": strconv.Itoa(int(credits.Int32))})
+	return i18n.TranslateParams(loc, "orders.pdf.line_credits", map[string]string{"credits": a.String()})
 }
 
 // ShippingDocumentHTML renders the shipping note. Every value is escaped.

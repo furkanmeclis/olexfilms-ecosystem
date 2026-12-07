@@ -14,8 +14,8 @@ import (
 
 const applyUnitCreditMovement = `-- name: ApplyUnitCreditMovement :one
 UPDATE unit_credit_balances
-SET credits_total = credits_total + $1::int,
-    credits_remaining = credits_remaining + $2::int,
+SET credits_total = credits_total + $1::numeric,
+    credits_remaining = credits_remaining + $2::numeric,
     used_count = used_count + $3::int,
     last_movement_id = $4
 WHERE unit_id = $5
@@ -23,11 +23,11 @@ RETURNING unit_id, organization_id, brand_id, credits_total, credits_remaining, 
 `
 
 type ApplyUnitCreditMovementParams struct {
-	TotalDelta     int32       `json:"total_delta"`
-	RemainingDelta int32       `json:"remaining_delta"`
-	UsesDelta      int32       `json:"uses_delta"`
-	MovementID     pgtype.Int8 `json:"movement_id"`
-	UnitID         int64       `json:"unit_id"`
+	TotalDelta     pgtype.Numeric `json:"total_delta"`
+	RemainingDelta pgtype.Numeric `json:"remaining_delta"`
+	UsesDelta      int32          `json:"uses_delta"`
+	MovementID     pgtype.Int8    `json:"movement_id"`
+	UnitID         int64          `json:"unit_id"`
 }
 
 func (q *Queries) ApplyUnitCreditMovement(ctx context.Context, arg ApplyUnitCreditMovementParams) (UnitCreditBalance, error) {
@@ -76,15 +76,15 @@ func (q *Queries) GetUnitCreditBalance(ctx context.Context, unitID int64) (UnitC
 
 const getUnitCreditDefault = `-- name: GetUnitCreditDefault :one
 
-SELECT COALESCE(unit_credit_default($1::bigint), -1)::int AS credits
+SELECT COALESCE(unit_credit_default($1::bigint), -1)::numeric AS credits
 `
 
 // TEC-1221: unit usage credits (ledger unit_credit_movements, projection
 // unit_credit_balances). Writes go through modules/stock/credits only.
 // -1: the unit carries no credits (fixed barcode or roll).
-func (q *Queries) GetUnitCreditDefault(ctx context.Context, unitID int64) (int32, error) {
+func (q *Queries) GetUnitCreditDefault(ctx context.Context, unitID int64) (pgtype.Numeric, error) {
 	row := q.db.QueryRow(ctx, getUnitCreditDefault, unitID)
-	var credits int32
+	var credits pgtype.Numeric
 	err := row.Scan(&credits)
 	return credits, err
 }
@@ -100,13 +100,13 @@ RETURNING unit_id, organization_id, brand_id, credits_total, credits_remaining, 
 `
 
 type InsertUnitCreditBalanceParams struct {
-	UnitID           int64       `json:"unit_id"`
-	OrganizationID   int64       `json:"organization_id"`
-	BrandID          int64       `json:"brand_id"`
-	CreditsTotal     int32       `json:"credits_total"`
-	CreditsRemaining int32       `json:"credits_remaining"`
-	UsedCount        int32       `json:"used_count"`
-	LastMovementID   pgtype.Int8 `json:"last_movement_id"`
+	UnitID           int64          `json:"unit_id"`
+	OrganizationID   int64          `json:"organization_id"`
+	BrandID          int64          `json:"brand_id"`
+	CreditsTotal     pgtype.Numeric `json:"credits_total"`
+	CreditsRemaining pgtype.Numeric `json:"credits_remaining"`
+	UsedCount        int32          `json:"used_count"`
+	LastMovementID   pgtype.Int8    `json:"last_movement_id"`
 }
 
 func (q *Queries) InsertUnitCreditBalance(ctx context.Context, arg InsertUnitCreditBalanceParams) (UnitCreditBalance, error) {
@@ -149,19 +149,19 @@ RETURNING id, uuid, organization_id, brand_id, unit_id, type, total_delta, remai
 `
 
 type InsertUnitCreditMovementParams struct {
-	OrganizationID int64       `json:"organization_id"`
-	BrandID        int64       `json:"brand_id"`
-	UnitID         int64       `json:"unit_id"`
-	Type           string      `json:"type"`
-	TotalDelta     int32       `json:"total_delta"`
-	RemainingDelta int32       `json:"remaining_delta"`
-	UsesDelta      int32       `json:"uses_delta"`
-	ServiceID      pgtype.Int8 `json:"service_id"`
-	ServiceItemID  pgtype.Int8 `json:"service_item_id"`
-	ActorUserID    pgtype.Int8 `json:"actor_user_id"`
-	Reason         pgtype.Text `json:"reason"`
-	Metadata       []byte      `json:"metadata"`
-	IdempotencyKey string      `json:"idempotency_key"`
+	OrganizationID int64          `json:"organization_id"`
+	BrandID        int64          `json:"brand_id"`
+	UnitID         int64          `json:"unit_id"`
+	Type           string         `json:"type"`
+	TotalDelta     pgtype.Numeric `json:"total_delta"`
+	RemainingDelta pgtype.Numeric `json:"remaining_delta"`
+	UsesDelta      int32          `json:"uses_delta"`
+	ServiceID      pgtype.Int8    `json:"service_id"`
+	ServiceItemID  pgtype.Int8    `json:"service_item_id"`
+	ActorUserID    pgtype.Int8    `json:"actor_user_id"`
+	Reason         pgtype.Text    `json:"reason"`
+	Metadata       []byte         `json:"metadata"`
+	IdempotencyKey string         `json:"idempotency_key"`
 }
 
 func (q *Queries) InsertUnitCreditMovement(ctx context.Context, arg InsertUnitCreditMovementParams) (UnitCreditMovement, error) {
@@ -211,7 +211,7 @@ WITH scope AS (
     WHERE $1::bigint = 0 OR organization_id = $1::bigint
 ), exp AS (
     SELECT m.unit_id,
-           SUM(m.total_delta)::int AS total, SUM(m.remaining_delta)::int AS remaining,
+           SUM(m.total_delta)::numeric AS total, SUM(m.remaining_delta)::numeric AS remaining,
            SUM(m.uses_delta)::int AS used, MAX(m.id)::bigint AS last_movement_id,
            (ARRAY_AGG(m.organization_id ORDER BY m.id))[1]::bigint AS organization_id,
            MAX(m.brand_id)::bigint AS brand_id
@@ -222,13 +222,13 @@ WITH scope AS (
 SELECT s.unit_id::bigint AS unit_id, u.barcode, u.brand_id AS unit_brand_id,
        (e.unit_id IS NOT NULL)::bool AS has_expected,
        (b.unit_id IS NOT NULL)::bool AS has_actual,
-       COALESCE(e.total, 0)::int AS expected_total,
-       COALESCE(e.remaining, 0)::int AS expected_remaining,
+       COALESCE(e.total, 0)::numeric AS expected_total,
+       COALESCE(e.remaining, 0)::numeric AS expected_remaining,
        COALESCE(e.used, 0)::int AS expected_used,
        COALESCE(e.last_movement_id, 0)::bigint AS expected_last_movement_id,
        COALESCE(e.organization_id, b.organization_id, u.organization_id)::bigint AS organization_id,
-       COALESCE(b.credits_total, 0)::int AS actual_total,
-       COALESCE(b.credits_remaining, 0)::int AS actual_remaining,
+       COALESCE(b.credits_total, 0)::numeric AS actual_total,
+       COALESCE(b.credits_remaining, 0)::numeric AS actual_remaining,
        COALESCE(b.used_count, 0)::int AS actual_used,
        COALESCE(b.last_movement_id, 0)::bigint AS actual_last_movement_id
 FROM scope s
@@ -242,20 +242,20 @@ ORDER BY s.unit_id
 `
 
 type ListUnitCreditDriftRow struct {
-	UnitID                 int64  `json:"unit_id"`
-	Barcode                string `json:"barcode"`
-	UnitBrandID            int64  `json:"unit_brand_id"`
-	HasExpected            bool   `json:"has_expected"`
-	HasActual              bool   `json:"has_actual"`
-	ExpectedTotal          int32  `json:"expected_total"`
-	ExpectedRemaining      int32  `json:"expected_remaining"`
-	ExpectedUsed           int32  `json:"expected_used"`
-	ExpectedLastMovementID int64  `json:"expected_last_movement_id"`
-	OrganizationID         int64  `json:"organization_id"`
-	ActualTotal            int32  `json:"actual_total"`
-	ActualRemaining        int32  `json:"actual_remaining"`
-	ActualUsed             int32  `json:"actual_used"`
-	ActualLastMovementID   int64  `json:"actual_last_movement_id"`
+	UnitID                 int64          `json:"unit_id"`
+	Barcode                string         `json:"barcode"`
+	UnitBrandID            int64          `json:"unit_brand_id"`
+	HasExpected            bool           `json:"has_expected"`
+	HasActual              bool           `json:"has_actual"`
+	ExpectedTotal          pgtype.Numeric `json:"expected_total"`
+	ExpectedRemaining      pgtype.Numeric `json:"expected_remaining"`
+	ExpectedUsed           int32          `json:"expected_used"`
+	ExpectedLastMovementID int64          `json:"expected_last_movement_id"`
+	OrganizationID         int64          `json:"organization_id"`
+	ActualTotal            pgtype.Numeric `json:"actual_total"`
+	ActualRemaining        pgtype.Numeric `json:"actual_remaining"`
+	ActualUsed             int32          `json:"actual_used"`
+	ActualLastMovementID   int64          `json:"actual_last_movement_id"`
 }
 
 // TEC-1229: credit balances that differ from the sum of their movements
@@ -313,8 +313,8 @@ type ListUnitCreditMovementsRow struct {
 	ID             int64              `json:"id"`
 	Uuid           uuid.UUID          `json:"uuid"`
 	Type           string             `json:"type"`
-	TotalDelta     int32              `json:"total_delta"`
-	RemainingDelta int32              `json:"remaining_delta"`
+	TotalDelta     pgtype.Numeric     `json:"total_delta"`
+	RemainingDelta pgtype.Numeric     `json:"remaining_delta"`
 	UsesDelta      int32              `json:"uses_delta"`
 	Reason         pgtype.Text        `json:"reason"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
@@ -363,7 +363,7 @@ const listUnitCreditServices = `-- name: ListUnitCreditServices :many
 SELECT s.id, s.uuid, s.service_no, s.status, s.organization_id, s.created_at, s.completed_at,
        i.uuid AS item_uuid, i.finished_product,
        COALESCE((SELECT -SUM(m.remaining_delta) FROM unit_credit_movements m
-                 WHERE m.service_item_id = i.id), 0)::int AS credits_taken
+                 WHERE m.service_item_id = i.id), 0)::numeric AS credits_taken
 FROM service_items i
 JOIN services s ON s.id = i.service_id
 WHERE i.unit_id = $1
@@ -381,7 +381,7 @@ type ListUnitCreditServicesRow struct {
 	CompletedAt     pgtype.Timestamptz `json:"completed_at"`
 	ItemUuid        uuid.UUID          `json:"item_uuid"`
 	FinishedProduct bool               `json:"finished_product"`
-	CreditsTaken    int32              `json:"credits_taken"`
+	CreditsTaken    pgtype.Numeric     `json:"credits_taken"`
 }
 
 // Services the unit was selected in (credit uses), newest first.
@@ -438,7 +438,7 @@ func (q *Queries) LockUnitCreditBalance(ctx context.Context, unitID int64) (Unit
 }
 
 const sumUnitCreditsByItem = `-- name: SumUnitCreditsByItem :one
-SELECT COALESCE(SUM(remaining_delta), 0)::int AS remaining_delta,
+SELECT COALESCE(SUM(remaining_delta), 0)::numeric AS remaining_delta,
        COALESCE(SUM(uses_delta), 0)::int AS uses_delta,
        COUNT(*)::int AS movements
 FROM unit_credit_movements
@@ -446,9 +446,9 @@ WHERE service_item_id = $1
 `
 
 type SumUnitCreditsByItemRow struct {
-	RemainingDelta int32 `json:"remaining_delta"`
-	UsesDelta      int32 `json:"uses_delta"`
-	Movements      int32 `json:"movements"`
+	RemainingDelta pgtype.Numeric `json:"remaining_delta"`
+	UsesDelta      int32          `json:"uses_delta"`
+	Movements      int32          `json:"movements"`
 }
 
 // Net credits a service item holds: remaining_delta is negative for what
@@ -486,13 +486,13 @@ SET credits_total = EXCLUDED.credits_total,
 `
 
 type UpsertUnitCreditBalanceForRepairParams struct {
-	UnitID           int64       `json:"unit_id"`
-	OrganizationID   int64       `json:"organization_id"`
-	BrandID          int64       `json:"brand_id"`
-	CreditsTotal     int32       `json:"credits_total"`
-	CreditsRemaining int32       `json:"credits_remaining"`
-	UsedCount        int32       `json:"used_count"`
-	LastMovementID   pgtype.Int8 `json:"last_movement_id"`
+	UnitID           int64          `json:"unit_id"`
+	OrganizationID   int64          `json:"organization_id"`
+	BrandID          int64          `json:"brand_id"`
+	CreditsTotal     pgtype.Numeric `json:"credits_total"`
+	CreditsRemaining pgtype.Numeric `json:"credits_remaining"`
+	UsedCount        int32          `json:"used_count"`
+	LastMovementID   pgtype.Int8    `json:"last_movement_id"`
 }
 
 // TEC-1229: rebuild repair sets the balance to the sum of the movements.
