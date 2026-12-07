@@ -10,6 +10,7 @@ import { useModule } from '@/core/modules';
 import { activeMembership, useCan } from '@/core/spaces';
 import { stockState } from '@/features/orders/order-summary';
 import { productUsesCredits } from '@/features/stock/credits';
+import { creditsLabel } from '@/features/warehouse/format';
 import { ErrorState, ListSkeleton, PagedList, useDebounced, useFormat } from '@/features/admin/kit';
 import { Card, CodeTag, FactTile, GroupLabel, HeroButton, type Hue, HueIcon, IconTile } from '@/features/dealer-sales/trade-ui';
 import { inCart as cartHas, useCart } from '@/features/orders/cart';
@@ -337,7 +338,7 @@ export function ProductDetailScreen() {
                   icon="subscription"
                   hue="primary"
                   label={t('usage_credits')}
-                  value={t('usage_credits_value', { value: p.usage_credits })}
+                  value={t('usage_credits_value', { value: creditsLabel(p.usage_credits) })}
                 />
               ) : null}
             </View>

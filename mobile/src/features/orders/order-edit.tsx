@@ -11,6 +11,7 @@ import { useCan } from '@/core/spaces';
 import { useDebounced, useFormat } from '@/features/admin/kit';
 import { catalogKeys, useProducts } from '@/features/catalog/api';
 import { PickerSheet } from '@/features/picker-sheet';
+import { creditsLabel } from '@/features/warehouse/format';
 import { Button } from '@/ui/button';
 import { confirmAction } from '@/ui/confirm';
 import { Icon } from '@/ui/icon';
@@ -212,7 +213,7 @@ export function LinePlotter({
     <View className="flex-row items-center gap-1.5 self-start rounded-md bg-secondary px-2 py-0.5">
       <Icon name="check" tone="primary" size={12} weight="semibold" />
       <Text variant="footnote">
-        {credits && item.plotter_credits != null ? t('plotter.badge_credits', { value: item.plotter_credits }) : t('plotter.badge')}
+        {credits && item.plotter_credits != null ? t('plotter.badge_credits', { value: creditsLabel(item.plotter_credits) }) : t('plotter.badge')}
       </Text>
     </View>
   );

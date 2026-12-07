@@ -7,6 +7,7 @@ import type { StatusTone } from '@/ui/status-pill';
 
 import type { StockCountStatus, StockEntryStatus, TransferStatus } from './api';
 import { intlLocale } from '@/core/digits';
+import { formatCredits } from '@/features/stock/credits';
 import { toast } from '@/ui/toast';
 
 /**
@@ -49,6 +50,11 @@ export function formatNumber(n: number | string | null | undefined, digits = 0) 
   const v = typeof n === 'string' ? Number(n) : n;
   if (!Number.isFinite(v)) return String(n);
   return new Intl.NumberFormat(intlLocale(i18n.language), { maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(v);
+}
+
+/** A credit amount (2 decimals) in the app language: "2", "1.25" (kredi tanımları). */
+export function creditsLabel(n: number | string | null | undefined) {
+  return formatCredits(n, intlLocale(i18n.language));
 }
 
 export function transferTone(s: TransferStatus): StatusTone {

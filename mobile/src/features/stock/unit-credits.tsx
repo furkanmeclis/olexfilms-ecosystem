@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { api, unwrap } from '@/core/api/client';
 import type { components } from '@/core/api/schema';
 import { useSession } from '@/core/auth/session';
+import { intlLocale } from '@/core/digits';
 import { type ServiceStatus, serviceTone } from '@/features/services/lib';
 import { formatDate } from '@/features/warehouse/format';
 import { Card, Field } from '@/features/warehouse/parts';
@@ -17,7 +18,7 @@ import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { toast } from '@/ui/toast';
 
-import { creditsText, parseCredits } from './credits';
+import { creditsText, formatCredits, parseCredits } from './credits';
 
 type Credits = components['schemas']['StockUnitCredits'];
 
@@ -27,7 +28,8 @@ type Credits = components['schemas']['StockUnitCredits'];
  * admin may add credits with a reason.
  */
 export function UnitCreditsSection({ barcode, credits }: { barcode: string; credits: Credits }) {
-  const { t } = useTranslation('warehouse');
+  const { t, i18n } = useTranslation('warehouse');
+  const locale = intlLocale(i18n.language);
   const superAdmin = useSession((s) => !!s.me?.user.is_super_admin);
   const [adding, setAdding] = useState(false);
 
@@ -35,9 +37,9 @@ export function UnitCreditsSection({ barcode, credits }: { barcode: string; cred
     <>
       <SectionHeader title={t('stock.credits.title')} />
       <Card>
-        <Field label={t('stock.credits.remaining')} value={creditsText(credits)} />
+        <Field label={t('stock.credits.remaining')} value={creditsText(credits, locale)} />
         <Field label={t('stock.credits.used')} value={String(credits.used_count)} />
-        {credits.credits_remaining === 0 ? (
+        {credits.credits_remaining <= 0 ? (
           <Text variant="footnote" tone="danger">
             {t('stock.credits.exhausted')}
           </Text>
@@ -70,7 +72,7 @@ export function UnitCreditsSection({ barcode, credits }: { barcode: string; cred
                   {[
                     formatDate(s.completed_at ?? s.created_at),
                     s.finished_product ? t('stock.credits.finished') : null,
-                    t('stock.credits.taken', { value: s.credits_taken }),
+                    t('stock.credits.taken', { value: formatCredits(s.credits_taken, locale) }),
                   ]
                     .filter(Boolean)
                     .join(' · ')}

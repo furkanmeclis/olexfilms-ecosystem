@@ -37,6 +37,7 @@ import { resolveScan } from "./api";
 import { ContinuousScanner, type ScanOutcome } from "./continuous-scanner";
 import {
   confirmAction,
+  creditsLabel,
   formatDate,
   formatNumber,
   isCode,
@@ -979,7 +980,7 @@ export function OrderScreen() {
                           ? ` × ${u.quantity}`
                           : ""}
                       {isCutItem(i) && u.credits != null
-                        ? ` · ${t("orders.cut.unit_credits", { credits: u.credits })}`
+                        ? ` · ${t("orders.cut.unit_credits", { credits: creditsLabel(u.credits) })}`
                         : ""}
                     </Text>
                     {preparing && canShip && !u.shipped ? (
