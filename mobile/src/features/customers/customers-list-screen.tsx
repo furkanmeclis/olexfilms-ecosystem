@@ -6,7 +6,10 @@ import { FlatList, Pressable, View } from 'react-native';
 import { api, unwrap } from '@/core/api/client';
 import { fullName, PAGE_SIZE, useDebounced, useLinks, usePagedList } from '@/features/services/lib';
 import { ListBody, ListFooter, SearchField } from '@/features/services/ui';
+import { CountBadge, Tag, Tags } from '@/features/admin/center-ui';
+import { Icon } from '@/ui/icon';
 import { Text } from '@/ui/text';
+
 import { PullRefresh } from '@/ui/pull-refresh';
 
 /** Customers of the scope: search by name, phone or e-mail, infinite scroll. */
@@ -35,9 +38,9 @@ export function CustomersListScreen() {
           <View className="gap-3 pb-1 pt-2">
             <SearchField value={q} onChange={setQ} placeholder={t('customer_search')} />
             {list.total !== undefined && list.items.length > 0 ? (
-              <Text variant="footnote" tone="muted">
-                {t('count_results', { count: list.total })}
-              </Text>
+              <View className="flex-row">
+                <CountBadge label={t('count_results', { count: list.total })} />
+              </View>
             ) : null}
           </View>
         }
@@ -50,29 +53,36 @@ export function CustomersListScreen() {
             empty={{ icon: 'customers', title: query ? t('customers_empty_filtered') : t('customers_empty') }}
           />
         }
-        renderItem={({ item: c }) => (
-          <Pressable
-            accessibilityRole="button"
-            disabled={c.anonymized}
-            onPress={() => router.push(links.customer(c.uuid))}
-            className="flex-row items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-            <View className="size-10 items-center justify-center rounded-full bg-secondary">
-              <Text variant="callout" className="font-bold">
-                {`${c.name?.[0] ?? ''}${c.surname?.[0] ?? ''}`.toUpperCase() || '?'}
-              </Text>
-            </View>
-            <View className="flex-1 gap-0.5">
-              <Text variant="body" numberOfLines={1}>
-                {c.type === 'corporate' && c.company_name ? c.company_name : fullName(c)}
-              </Text>
-              <Text variant="footnote" tone="muted" numberOfLines={1}>
-                {[c.type === 'corporate' && c.company_name ? fullName(c) : null, c.phone, c.email]
-                  .filter(Boolean)
-                  .join(' · ') || t(`customer_status.${c.status}`)}
-              </Text>
-            </View>
-          </Pressable>
-        )}
+        renderItem={({ item: c }) => {
+          const corporate = c.type === 'corporate' && !!c.company_name;
+          const facts = [corporate ? fullName(c) : null, c.phone, c.email].filter(Boolean);
+          return (
+            <Pressable
+              accessibilityRole="button"
+              disabled={c.anonymized}
+              onPress={() => router.push(links.customer(c.uuid))}
+              className="flex-row items-center gap-3 rounded-xl border border-border bg-card p-3.5 active:opacity-80"
+              style={{ borderCurve: 'continuous' }}>
+              <View className={`size-11 items-center justify-center rounded-xl ${corporate ? 'bg-brand/15' : 'bg-accent'}`}>
+                <Text className={`text-[15px] leading-[20px] font-extrabold ${corporate ? 'text-brand' : 'text-primary'}`}>
+                  {`${c.name?.[0] ?? ''}${c.surname?.[0] ?? ''}`.toUpperCase() || '?'}
+                </Text>
+              </View>
+              <View className="min-w-0 flex-1 gap-1">
+                <Text variant="headline" className="font-semibold" numberOfLines={1}>
+                  {corporate ? c.company_name : fullName(c)}
+                </Text>
+                <Tags>
+                  {corporate ? <Tag icon="customer" label={fullName(c)} /> : null}
+                  {c.phone ? <Tag icon="phone" label={c.phone} /> : null}
+                  {c.email ? <Tag icon="mail" label={c.email} /> : null}
+                  {facts.length === 0 ? <Tag icon="info" label={t(`customer_status.${c.status}`)} tone="progress" /> : null}
+                </Tags>
+              </View>
+              {c.anonymized ? null : <Icon name="forward" tone="muted-foreground" size={16} />}
+            </Pressable>
+          );
+        }}
         onEndReachedThreshold={0.5}
         onEndReached={() => {
           if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();

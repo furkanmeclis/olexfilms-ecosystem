@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
-import { Chips, PagedList, PAGE_SIZE, useChildHref, useFormat, usePagedQuery } from '@/features/admin/kit';
+import { IconTile, Segmented, Tag } from '@/features/admin/center-ui';
+import { PagedList, PAGE_SIZE, useChildHref, useFormat, usePagedQuery } from '@/features/admin/kit';
 import { cn } from '@/ui/cn';
 import { Text } from '@/ui/text';
 
@@ -22,13 +23,25 @@ export function AnnouncementsScreen() {
 
   const unread = useQuery({
     queryKey: ['announcements', 'unread-count', i18n.language],
-    queryFn: () => unwrap(api.GET('/v1/announcements/unread-count', { params: { query: { locale } } })),
+    queryFn: () =>
+      unwrap(
+        api.GET('/v1/announcements/unread-count', {
+          params: { query: { locale } },
+        }),
+      ),
   });
 
   const list = usePagedQuery(['announcements', 'list', filter, i18n.language], (offset) =>
     unwrap(
       api.GET('/v1/announcements', {
-        params: { query: { locale, unread_only: filter === 'unread' ? true : undefined, limit: PAGE_SIZE, offset } },
+        params: {
+          query: {
+            locale,
+            unread_only: filter === 'unread' ? true : undefined,
+            limit: PAGE_SIZE,
+            offset,
+          },
+        },
       }),
     ),
   );
@@ -44,32 +57,49 @@ export function AnnouncementsScreen() {
         query={{ ...list, items }}
         keyOf={(a) => a.uuid}
         header={
-          <Chips
+          <Segmented
+            className="mx-4 my-2"
             options={[
               { key: 'all' as Filter, label: t('filter.all') },
-              { key: 'unread' as Filter, label: count ? t('filter.unread_count', { count }) : t('filter.unread') },
+              {
+                key: 'unread' as Filter,
+                label: t('filter.unread'),
+                badge: count || undefined,
+              },
             ]}
             value={filter}
             onChange={setFilter}
           />
         }
-        empty={{ icon: 'announcement', title: filter === 'unread' ? t('empty_unread') : t('empty') }}
+        empty={{
+          icon: 'announcement',
+          title: filter === 'unread' ? t('empty_unread') : t('empty'),
+        }}
         renderItem={({ item }) => {
           const fresh = isUnread(item);
           return (
-            <Pressable accessibilityRole="button" onPress={() => router.push(href(item.uuid))} className="active:opacity-70">
-              <View className="mx-4 flex-row items-start gap-3 rounded-lg border border-border bg-card px-4 py-3">
-                <View className={cn('mt-1.5 size-2 rounded-full', fresh ? 'bg-primary' : 'bg-transparent')} />
-                <View className="flex-1 gap-0.5">
-                  <Text variant="headline" numberOfLines={2} className={fresh ? '' : 'font-normal'}>
-                    {item.title}
-                  </Text>
-                  <Text variant="footnote" tone="muted" numberOfLines={2}>
-                    {previewOf(item.body, item.body_format)}
-                  </Text>
-                  <Text variant="footnote" tone="muted" numberOfLines={1}>
-                    {[item.pinned ? t('pinned') : null, f.date(item.publish_at ?? item.created_at)].filter(Boolean).join(' · ')}
-                  </Text>
+            <Pressable accessibilityRole="button" onPress={() => router.push(href(item.uuid))} className="mx-4 active:opacity-70">
+              <View
+                className={cn('gap-2.5 rounded-xl border bg-card p-3.5', fresh ? 'border-primary/40' : 'border-border')}
+                style={{ borderCurve: 'continuous' }}>
+                <View className="flex-row items-start gap-3">
+                  <IconTile icon={item.pinned ? 'star' : 'announcement'} tone={fresh ? 'primary' : 'neutral'} />
+                  <View className="min-w-0 flex-1 gap-1">
+                    <Text
+                      variant="callout"
+                      numberOfLines={2}
+                      className={fresh ? 'font-bold' : 'font-medium text-secondary-foreground'}>
+                      {item.title}
+                    </Text>
+                    <Text variant="footnote" tone="muted" numberOfLines={2}>
+                      {previewOf(item.body, item.body_format)}
+                    </Text>
+                  </View>
+                  {fresh ? <View className="mt-1 size-2.5 rounded-full bg-primary" /> : null}
+                </View>
+                <View className="flex-row flex-wrap gap-1.5">
+                  {item.pinned ? <Tag icon="star" label={t('pinned')} tone="brand" /> : null}
+                  <Tag icon="calendar" label={f.date(item.publish_at ?? item.created_at)} />
                 </View>
               </View>
             </Pressable>

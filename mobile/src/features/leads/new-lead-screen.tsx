@@ -8,7 +8,9 @@ import { api, unwrap } from '@/core/api/client';
 import { DEFAULT_COUNTRY, parsePhone } from '@/features/auth/phone-country';
 import { PickerSheet } from '@/features/picker-sheet';
 import { fullName, PAGE_SIZE, useDebounced, usePagedList } from '@/features/services/lib';
-import { Chips, Section } from '@/features/services/ui';
+import { FormCard, OptionTiles } from '@/features/admin/center-ui';
+import { Chips } from '@/features/services/ui';
+import type { IconName } from '@/ui/icons';
 import { Button } from '@/ui/button';
 import { Icon } from '@/ui/icon';
 import { Input } from '@/ui/input';
@@ -29,6 +31,12 @@ import {
 
 type PickedCustomer = { uuid: string; label: string };
 type FollowUpChoice = 'none' | '1' | '3' | '7';
+
+const TARGET_ICONS: Record<LeadTargetType, IconName> = {
+  customer: 'customer',
+  dealer_candidate: 'building',
+  distributor_candidate: 'network',
+};
 
 function CustomerPicker({
   selected,
@@ -154,75 +162,94 @@ export function NewLeadScreen() {
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1 bg-background"
         contentContainerClassName="gap-4 px-4 pb-12 pt-2">
-        <Chips<LeadTargetType>
+        <OptionTiles<LeadTargetType>
           value={target}
           onChange={setTarget}
-          options={targets.map((x) => ({ value: x, label: t(`target.${x}`) }))}
+          options={targets.map((x) => ({ key: x, label: t(`target.${x}`), icon: TARGET_ICONS[x] }))}
         />
 
-        {target === 'customer' ? (
-          <Section title={t('customer')}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setPickCustomer(true)}
-              className="min-h-12 flex-row items-center gap-3 px-4 py-2.5 active:bg-muted">
-              <Text variant="body" tone={customer ? 'default' : 'muted'} className="flex-1" numberOfLines={1}>
-                {customer?.label ?? t('customer_pick')}
-              </Text>
-              <Icon name="forward" tone="muted-foreground" size={16} />
-            </Pressable>
-            {err('customer') ? (
-              <Text variant="footnote" tone="danger" className="px-4 pb-3">
-                {err('customer')}
-              </Text>
-            ) : null}
-          </Section>
-        ) : (
-          <>
-            <Input label={t('company')} placeholder={t('company_placeholder')} value={company} onChangeText={setCompany} error={err('company')} />
-            <Input label={t('contact_name')} placeholder={t('contact_placeholder')} value={contact} onChangeText={setContact} error={err('contact')} />
-          </>
-        )}
+        <FormCard icon="customer" title={t('contact')}>
+          {target === 'customer' ? (
+            <View className="gap-1.5">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('customer')}
+                onPress={() => setPickCustomer(true)}
+                className="min-h-12 flex-row items-center gap-3 rounded-xl bg-muted px-3 py-2.5 active:opacity-80">
+                <Icon name="customer" tone="muted-foreground" size={18} />
+                <Text variant="body" tone={customer ? 'default' : 'muted'} className="flex-1" numberOfLines={1}>
+                  {customer?.label ?? t('customer_pick')}
+                </Text>
+                <Icon name="forward" tone="muted-foreground" size={16} />
+              </Pressable>
+              {err('customer') ? (
+                <Text variant="footnote" tone="danger" className="px-1">
+                  {err('customer')}
+                </Text>
+              ) : null}
+            </View>
+          ) : (
+            <>
+              <Input
+                icon="building"
+                label={t('company')}
+                placeholder={t('company_placeholder')}
+                value={company}
+                onChangeText={setCompany}
+                error={err('company')}
+              />
+              <Input
+                icon="customer"
+                label={t('contact_name')}
+                placeholder={t('contact_placeholder')}
+                value={contact}
+                onChangeText={setContact}
+                error={err('contact')}
+              />
+            </>
+          )}
 
-        <Input
-          label={t('phone')}
-          placeholder={t('phone_placeholder')}
-          value={phone}
-          onChangeText={setPhone}
-          keyboardType="phone-pad"
-          error={err('phone')}
-        />
-        <Input
-          label={t('email')}
-          placeholder={t('email_placeholder')}
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          error={err('email')}
-        />
+          <Input
+            icon="phone"
+            label={t('phone')}
+            placeholder={t('phone_placeholder')}
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            error={err('phone')}
+          />
+          <Input
+            icon="mail"
+            label={t('email')}
+            placeholder={t('email_placeholder')}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+            error={err('email')}
+          />
+        </FormCard>
 
-        <View className="gap-1.5">
-          <Text variant="caption" tone="muted" className="px-1">
-            {t('source_label')}
-          </Text>
-          <Chips<LeadSource> value={source} onChange={setSource} options={LEAD_SOURCES.map((s) => ({ value: s, label: t(`source.${s}`) }))} />
-        </View>
-        <View className="gap-1.5">
-          <Text variant="caption" tone="muted" className="px-1">
-            {t('temperature_label')}
-          </Text>
+        <FormCard icon="send" title={t('source_label')}>
+          <Chips<LeadSource>
+            value={source}
+            onChange={setSource}
+            options={LEAD_SOURCES.map((s) => ({ value: s, label: t(`source.${s}`) }))}
+          />
+          <View className="mt-1 flex-row items-center gap-2">
+            <Icon name="gauge" tone="primary" size={16} />
+            <Text variant="callout" className="font-bold">
+              {t('temperature_label')}
+            </Text>
+          </View>
           <Chips<LeadTemperature>
             value={temperature}
             onChange={setTemperature}
             options={LEAD_TEMPERATURES.map((x) => ({ value: x, label: t(`temperature.${x}`) }))}
           />
-        </View>
-        <View className="gap-1.5">
-          <Text variant="caption" tone="muted" className="px-1">
-            {t('follow_up_title')}
-          </Text>
+        </FormCard>
+        <FormCard icon="calendar" title={t('follow_up_title')}>
           <Chips<FollowUpChoice>
             value={followUp}
             onChange={setFollowUp}
@@ -233,30 +260,39 @@ export function NewLeadScreen() {
               { value: '7', label: t('follow_up_choice.7') },
             ]}
           />
-        </View>
-        {members.data && members.data.items.length > 0 ? (
-          <View className="gap-1.5">
-            <Text variant="caption" tone="muted" className="px-1">
-              {t('assignee')}
-            </Text>
-            <Chips<string>
-              value={assignee}
-              onChange={setAssignee}
-              options={[{ value: '', label: t('unassigned') }, ...members.data.items.map((m) => ({ value: m.uuid, label: fullName(m) }))]}
-            />
-          </View>
-        ) : null}
+          {members.data && members.data.items.length > 0 ? (
+            <>
+              <View className="mt-1 flex-row items-center gap-2">
+                <Icon name="customer" tone="primary" size={16} />
+                <Text variant="callout" className="font-bold">
+                  {t('assignee')}
+                </Text>
+              </View>
+              <Chips<string>
+                value={assignee}
+                onChange={setAssignee}
+                options={[
+                  { value: '', label: t('unassigned') },
+                  ...members.data.items.map((m) => ({ value: m.uuid, label: fullName(m) })),
+                ]}
+              />
+            </>
+          ) : null}
+        </FormCard>
 
-        <Input
-          label={t('notes')}
-          placeholder={t('notes_placeholder')}
-          value={notes}
-          onChangeText={setNotes}
-          multiline
-          maxLength={2000}
-          className="min-h-24 py-3"
-        />
-        <Button title={t('create')} size="lg" loading={create.isPending} onPress={submit} />
+        <FormCard>
+          <Input
+            icon="message"
+            label={t('notes')}
+            placeholder={t('notes_placeholder')}
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            maxLength={2000}
+            className="min-h-24 py-3"
+          />
+        </FormCard>
+        <Button title={t('create')} icon="check" size="lg" className="rounded-xl" loading={create.isPending} onPress={submit} />
       </ScrollView>
       {pickCustomer ? (
         <CustomerPicker

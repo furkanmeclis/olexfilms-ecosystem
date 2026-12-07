@@ -6,7 +6,10 @@ import { Linking, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import { ErrorState, ListSkeleton, useFormat } from '@/features/admin/kit';
+import { HeroCard, IconTile, Notice, Tag } from '@/features/admin/center-ui';
+import { Icon } from '@/ui/icon';
 import { Screen } from '@/ui/screen';
+
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
@@ -68,23 +71,33 @@ export function AnnouncementDetailScreen() {
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : (
           <>
-            <View className="gap-1">
-              <Text variant="title" selectable>
-                {a.title}
-              </Text>
-              <Text variant="footnote" tone="muted">
-                {[a.pinned ? t('pinned') : null, f.dateTime(a.publish_at ?? a.created_at)].filter(Boolean).join(' · ')}
-              </Text>
-            </View>
-            <View className="gap-3">
+            <HeroCard
+              tile={<IconTile icon="announcement" tone="primary" size="lg" />}
+              title={a.title}
+              pills={
+                <>
+                  {a.pinned ? <Tag icon="star" label={t('pinned')} tone="brand" /> : null}
+                  <Tag icon="clock" label={f.dateTime(a.publish_at ?? a.created_at)} />
+                </>
+              }
+            />
+            <View className="gap-3.5 rounded-xl border border-border bg-card p-4" style={{ borderCurve: 'continuous' }}>
               {blocks.map((b, i) =>
                 b.kind === 'heading' ? (
                   <Text key={i} variant="headline" selectable>
                     <Inline parts={b.parts} />
                   </Text>
                 ) : b.kind === 'bullet' ? (
-                  <View key={i} className="flex-row gap-2 pl-1">
-                    <Text variant="body">{b.marker ?? '•'}</Text>
+                  <View key={i} className="flex-row items-start gap-2.5">
+                    <View className="mt-px size-[22px] items-center justify-center rounded-md bg-primary/15">
+                      {b.marker ? (
+                        <Text variant="footnote" tone="primary" className="font-bold">
+                          {b.marker}
+                        </Text>
+                      ) : (
+                        <Icon name="check" tone="primary" size={13} />
+                      )}
+                    </View>
                     <Text variant="body" selectable className="flex-1">
                       <Inline parts={b.parts} />
                     </Text>
@@ -96,11 +109,7 @@ export function AnnouncementDetailScreen() {
                 ),
               )}
             </View>
-            {a.expires_at ? (
-              <Text variant="footnote" tone="muted">
-                {t('expires', { date: f.date(a.expires_at) })}
-              </Text>
-            ) : null}
+            {a.expires_at ? <Notice icon="clock" tone="progress" text={t('expires', { date: f.date(a.expires_at) })} /> : null}
           </>
         )}
       </Screen>

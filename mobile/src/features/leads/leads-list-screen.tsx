@@ -8,14 +8,28 @@ import { useCan } from '@/core/spaces';
 import { formatDate, PAGE_SIZE, useDebounced, usePagedList } from '@/features/services/lib';
 import { Chips, ListBody, ListFooter, SearchField } from '@/features/services/ui';
 import { Icon } from '@/ui/icon';
+import { CountBadge, IconTile, Tag, Tags, type Tone } from '@/features/admin/center-ui';
+import type { IconName } from '@/ui/icons';
+import { RecordCard } from '@/ui/record-card';
 import { StatusPill } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
 import { useLeadLinks } from './hooks';
-import { isOverdue, LEAD_STATUSES, type LeadStatus, leadName, leadStatusTone, leadTemperatureTone } from './lib';
+import { isOverdue, LEAD_STATUSES, type LeadStatus, type LeadTemperature, leadName, leadStatusTone } from './lib';
 
 type Filter = 'all' | LeadStatus;
+
+/** Card tile of each status (mobile redesign). */
+const LEAD_LOOK: Record<LeadStatus, { icon: IconName; tone: Tone }> = {
+  new: { icon: 'add', tone: 'neutral' },
+  contacted: { icon: 'phone', tone: 'info' },
+  quoted: { icon: 'report', tone: 'progress' },
+  won: { icon: 'star', tone: 'done' },
+  lost: { icon: 'close', tone: 'problem' },
+};
+
+const TEMPERATURE_TONE: Record<LeadTemperature, Tone> = { hot: 'problem', warm: 'progress', cold: 'info' };
 type FollowUp = 'any' | 'today' | 'overdue';
 
 /** Leads of the scope: filter by status and follow-up, search, infinite scroll. */
@@ -53,7 +67,11 @@ export function LeadsListScreen() {
           title: t('title'),
           headerRight: canWrite
             ? () => (
-                <Pressable accessibilityRole="button" accessibilityLabel={t('new')} hitSlop={10} onPress={() => router.push(links.create())}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('new')}
+                  hitSlop={10}
+                  onPress={() => router.push(links.create())}>
                   <Icon name="add" tone="primary" />
                 </Pressable>
               )
@@ -89,9 +107,9 @@ export function LeadsListScreen() {
               ]}
             />
             {list.total !== undefined && list.items.length > 0 ? (
-              <Text variant="footnote" tone="muted">
-                {t('count_results', { count: list.total })}
-              </Text>
+              <View className="flex-row">
+                <CountBadge label={t('count_results', { count: list.total })} />
+              </View>
             ) : null}
           </View>
         }
@@ -109,34 +127,41 @@ export function LeadsListScreen() {
             }}
           />
         }
-        renderItem={({ item: l }) => (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(links.detail(l.uuid))}
-            className="gap-1 rounded-lg border border-border bg-card px-4 py-3 active:opacity-80">
-            <View className="flex-row items-center justify-between gap-3">
-              <Text variant="headline" numberOfLines={1} className="flex-1">
-                {leadName(l) || l.candidate_phone_e164 || l.candidate_email || t(`target.${l.target_type}`)}
-              </Text>
-              <StatusPill label={t(`status.${l.status}`)} tone={leadStatusTone(l.status)} />
-            </View>
-            <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-              <StatusPill label={t(`temperature.${l.temperature}`)} tone={leadTemperatureTone(l.temperature)} />
-              <Text variant="footnote" tone="muted">
-                {t(`source.${l.source}`)}
-              </Text>
-            </View>
-            <Text variant="footnote" tone={isOverdue(l.follow_up_date, l.status) ? 'danger' : 'muted'} numberOfLines={1}>
-              {[
-                leadName(l) ? l.candidate_phone_e164 : null,
-                leadName(l) || l.candidate_phone_e164 ? l.candidate_email : null,
-                l.follow_up_date ? t('follow_up_on', { date: formatDate(l.follow_up_date, i18n.language) }) : null,
-              ]
-                .filter(Boolean)
-                .join(' · ') || formatDate(l.created_at, i18n.language)}
-            </Text>
-          </Pressable>
-        )}
+        renderItem={({ item: l }) => {
+          const look = LEAD_LOOK[l.status];
+          const phone = leadName(l) ? l.candidate_phone_e164 : null;
+          const email = leadName(l) || l.candidate_phone_e164 ? l.candidate_email : null;
+          const overdue = isOverdue(l.follow_up_date, l.status);
+          return (
+            <RecordCard onPress={() => router.push(links.detail(l.uuid))}>
+              <View className="flex-row items-center gap-3">
+                <IconTile icon={look.icon} tone={look.tone} />
+                <View className="min-w-0 flex-1 gap-1">
+                  <Text variant="headline" numberOfLines={1}>
+                    {leadName(l) || l.candidate_phone_e164 || l.candidate_email || t(`target.${l.target_type}`)}
+                  </Text>
+                  <StatusPill label={t(`status.${l.status}`)} tone={leadStatusTone(l.status)} />
+                </View>
+                <Tag icon="gauge" label={t(`temperature.${l.temperature}`)} tone={TEMPERATURE_TONE[l.temperature]} />
+              </View>
+              <Tags>
+                <Tag icon="send" label={t(`source.${l.source}`)} />
+                {phone ? <Tag icon="phone" label={phone} /> : null}
+                {email ? <Tag icon="mail" label={email} /> : null}
+                {l.follow_up_date ? (
+                  <Tag
+                    icon="calendar"
+                    label={t('follow_up_on', { date: formatDate(l.follow_up_date, i18n.language) })}
+                    tone={overdue ? 'problem' : undefined}
+                  />
+                ) : null}
+                {!phone && !email && !l.follow_up_date ? (
+                  <Tag icon="clock" label={formatDate(l.created_at, i18n.language)} />
+                ) : null}
+              </Tags>
+            </RecordCard>
+          );
+        }}
         onEndReachedThreshold={0.5}
         onEndReached={() => {
           if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();

@@ -6,26 +6,35 @@ import { Linking, View } from 'react-native';
 
 import { api, unwrap } from '@/core/api/client';
 import type { paths } from '@/core/api/schema';
-import { List, ListRow, SectionHeader } from '@/ui/list';
+import { Button } from '@/ui/button';
+import { Icon } from '@/ui/icon';
+import type { IconName } from '@/ui/icons';
+import { RecordCard } from '@/ui/record-card';
 import { Screen } from '@/ui/screen';
 import { StatusPill, type StatusTone } from '@/ui/status-pill';
 import { Text } from '@/ui/text';
 import { PullRefresh } from '@/ui/pull-refresh';
 
-import { RefRow } from '@/features/entity/ref-row';
 import { RelatedList } from '@/features/entity/related-list';
+import { useEntityHrefs } from '@/features/entity/use-entity-href';
 import { useCan } from '@/core/spaces';
 import { useModuleFilter } from '@/core/modules';
 import { fullName, vehicleLabel } from '@/features/services/lib';
 
-import { CardRow, Chips, ErrorState, InfoRow, ListSkeleton, PagedList, PAGE_SIZE, useChildHref, useDebounced, useFormat, usePagedQuery } from './kit';
+import { DetailBox, DetailGrid, DetailRow, HeroCard, InitialsTile, Segmented, SectionTitle, Tag, Tags } from './center-ui';
+import { ErrorState, ListSkeleton, PagedList, PAGE_SIZE, useChildHref, useDebounced, useFormat, usePagedQuery } from './kit';
 
 type OrgType = 'center' | 'distributor' | 'dealer';
-type Org =
-  paths['/v1/tenant/organizations']['get']['responses'][200]['content']['application/json']['data']['items'][number];
+type Org = paths['/v1/tenant/organizations']['get']['responses'][200]['content']['application/json']['data']['items'][number];
 type Filter = 'all' | OrgType;
 
 const FILTERS: Filter[] = ['all', 'distributor', 'dealer'];
+const FILTER_ICONS: Record<Filter, IconName | undefined> = {
+  all: undefined,
+  center: undefined,
+  distributor: 'network',
+  dealer: 'building',
+};
 
 export function orgStatusTone(status: string): StatusTone {
   if (status === 'active') return 'done';
@@ -62,7 +71,12 @@ export function NetworkScreen() {
     );
     // No total in this response: a full page means there may be more.
     const more = data.items.length === PAGE_SIZE;
-    return { items: data.items, limit: PAGE_SIZE, offset, total: offset + data.items.length + (more ? 1 : 0) };
+    return {
+      items: data.items,
+      limit: PAGE_SIZE,
+      offset,
+      total: offset + data.items.length + (more ? 1 : 0),
+    };
   });
 
   return (
@@ -82,24 +96,64 @@ export function NetworkScreen() {
         query={list}
         keyOf={(o) => o.uuid}
         header={
-          <Chips
-            options={FILTERS.map((f) => ({ key: f, label: t(`network.filter.${f}`) }))}
+          <Segmented
+            className="mx-4 my-2"
+            options={FILTERS.map((f) => ({
+              key: f,
+              label: t(`network.filter.${f}`),
+              icon: FILTER_ICONS[f],
+            }))}
             value={filter}
             onChange={setFilter}
           />
         }
-        empty={{ icon: 'building', title: query ? t('network.no_results') : t('network.empty') }}
-        renderItem={({ item }) => (
-          <CardRow
-            title={item.name}
-            subtitle={[item.type ? t(`spaces:org_type.${item.type}`) : null, [item.district, item.city].filter(Boolean).join(', ')]
-              .filter(Boolean)
-              .join(' · ')}
-            meta={item.parent ? t('network.parent_of', { name: item.parent.name }) : undefined}
-            trailing={<StatusPill label={t(`network.status.${item.status}`, { defaultValue: item.status })} tone={orgStatusTone(item.status)} />}
-            onPress={() => router.push(href(item.uuid))}
-          />
-        )}
+        empty={{
+          icon: 'building',
+          title: query ? t('network.no_results') : t('network.empty'),
+        }}
+        renderItem={({ item }) => {
+          const place = [item.district, item.city].filter(Boolean).join(', ');
+          return (
+            <View className="mx-4">
+              <RecordCard onPress={() => router.push(href(item.uuid))} accessibilityLabel={item.name}>
+                <View className="flex-row items-center gap-3">
+                  <InitialsTile name={item.name} />
+                  <View className="min-w-0 flex-1 gap-1">
+                    <Text variant="headline" numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    <StatusPill
+                      label={t(`network.status.${item.status}`, {
+                        defaultValue: item.status,
+                      })}
+                      tone={orgStatusTone(item.status)}
+                    />
+                  </View>
+                  <Icon name="forward" tone="muted-foreground" size={16} />
+                </View>
+                {item.type || place || item.parent ? (
+                  <Tags>
+                    {item.type ? (
+                      <Tag
+                        icon={item.type === 'distributor' ? 'network' : 'building'}
+                        label={t(`spaces:org_type.${item.type}`)}
+                      />
+                    ) : null}
+                    {place ? <Tag icon="location" label={place} /> : null}
+                    {item.parent ? (
+                      <Tag
+                        icon="hierarchy"
+                        label={t('network.parent_of', {
+                          name: item.parent.name,
+                        })}
+                      />
+                    ) : null}
+                  </Tags>
+                ) : null}
+              </RecordCard>
+            </View>
+          );
+        }}
       />
     </>
   );
@@ -111,10 +165,17 @@ export function NetworkDetailScreen() {
   const { uuid } = useLocalSearchParams<{ uuid: string }>();
   const q = useQuery({
     queryKey: ['network', 'detail', uuid],
-    queryFn: () => unwrap(api.GET('/v1/tenant/organizations/{uuid}', { params: { path: { uuid: uuid! } } })),
+    queryFn: () =>
+      unwrap(
+        api.GET('/v1/tenant/organizations/{uuid}', {
+          params: { path: { uuid: uuid! } },
+        }),
+      ),
     enabled: !!uuid,
   });
   const o = q.data;
+  const hrefOf = useEntityHrefs();
+  const parentHref = o?.parent ? hrefOf('organization', o.parent.uuid) : null;
 
   return (
     <>
@@ -126,38 +187,68 @@ export function NetworkDetailScreen() {
           <ErrorState error={q.error} onRetry={() => void q.refetch()} />
         ) : (
           <>
-            <View className="gap-2">
-              <Text variant="title">{o.name}</Text>
-              <View className="flex-row flex-wrap items-center gap-2">
-                <StatusPill label={t(`network.status.${o.status}`, { defaultValue: o.status })} tone={orgStatusTone(o.status)} />
-                {o.type ? (
-                  <Text variant="footnote" tone="muted">
-                    {t(`spaces:org_type.${o.type}`)}
-                  </Text>
-                ) : null}
-              </View>
+            <HeroCard
+              center
+              tile={<InitialsTile name={o.name} size="lg" />}
+              title={o.name}
+              pills={
+                <>
+                  <StatusPill
+                    label={t(`network.status.${o.status}`, {
+                      defaultValue: o.status,
+                    })}
+                    tone={orgStatusTone(o.status)}
+                  />
+                  {o.type ? <StatusPill label={t(`spaces:org_type.${o.type}`)} /> : null}
+                </>
+              }>
+              {o.phone ? <Button title={o.phone} icon="phone" onPress={() => void Linking.openURL(`tel:${o.phone}`)} /> : null}
+            </HeroCard>
+
+            <View>
+              <SectionTitle icon="phone" title={t('network.contact')} />
+              <DetailBox>
+                {o.phone ? null : <DetailRow icon="phone" label={t('network.phone')} value={null} />}
+                <DetailRow icon="location" label={t('network.city')} value={[o.district, o.city].filter(Boolean).join(', ')} />
+                <DetailRow icon="building" label={t('network.address')} value={o.address} selectable last />
+              </DetailBox>
             </View>
 
-            <SectionHeader title={t('network.contact')} />
-            <List>
-              {o.phone ? (
-                <ListRow title={o.phone} subtitle={t('network.phone')} onPress={() => void Linking.openURL(`tel:${o.phone}`)} />
-              ) : (
-                <InfoRow label={t('network.phone')} value={null} />
-              )}
-              <InfoRow label={t('network.city')} value={[o.district, o.city].filter(Boolean).join(', ')} />
-              <InfoRow label={t('network.address')} value={o.address} last />
-            </List>
-
-            <SectionHeader title={t('network.details')} />
-            <List>
-              {o.parent ? <RefRow kind="organization" label={t('network.parent')} value={o.parent} /> : null}
-              {/* plan_code is a free-text code with no readable name anywhere (web edits it as text): not shown. */}
-              <InfoRow label={t('network.access_starts')} value={f.date(o.access_starts_at)} />
-              <InfoRow label={t('network.access_ends')} value={o.access_ends_at ? f.date(o.access_ends_at) : null} />
-              <InfoRow label={t('network.contract_until')} value={o.contract_valid_until ? f.date(o.contract_valid_until) : null} />
-              <InfoRow label={t('network.created')} value={f.date(o.created_at)} last />
-            </List>
+            <View>
+              <SectionTitle icon="info" title={t('network.details')} />
+              <DetailBox>
+                {o.parent?.name ? (
+                  <DetailRow
+                    icon="hierarchy"
+                    label={t('network.parent')}
+                    value={o.parent.name}
+                    valueTone={parentHref ? 'primary' : undefined}
+                    onPress={parentHref ? () => router.push(parentHref) : undefined}
+                  />
+                ) : null}
+                {/* plan_code is a free-text code with no readable name anywhere (web edits it as text): not shown. */}
+                <DetailGrid
+                  cells={[
+                    {
+                      label: t('network.access_starts'),
+                      value: f.date(o.access_starts_at),
+                    },
+                    {
+                      label: t('network.access_ends'),
+                      value: o.access_ends_at ? f.date(o.access_ends_at) : null,
+                    },
+                    {
+                      label: t('network.contract_until'),
+                      value: o.contract_valid_until ? f.date(o.contract_valid_until) : null,
+                    },
+                    {
+                      label: t('network.created'),
+                      value: f.date(o.created_at),
+                    },
+                  ]}
+                />
+              </DetailBox>
+            </View>
 
             <NetworkRelated orgUuid={o.uuid} />
           </>
@@ -187,11 +278,19 @@ function NetworkRelated({ orgUuid }: { orgUuid: string }) {
         queryKey={['orders', 'list', { organization: orgUuid }]}
         fetch={async (limit) => {
           const r = await unwrap(
-            api.GET('/v1/orders', { params: { query: { organization_uuid: [orgUuid], limit, offset: 0 } } }),
+            api.GET('/v1/orders', {
+              params: {
+                query: { organization_uuid: [orgUuid], limit, offset: 0 },
+              },
+            }),
           );
           return {
             total: r.total,
-            items: r.items.map((x) => ({ uuid: x.uuid, title: x.order_no, subtitle: `${x.status_label} · ${f.date(x.created_at)}` })),
+            items: r.items.map((x) => ({
+              uuid: x.uuid,
+              title: x.order_no,
+              subtitle: `${x.status_label} · ${f.date(x.created_at)}`,
+            })),
           };
         }}
       />
@@ -202,7 +301,16 @@ function NetworkRelated({ orgUuid }: { orgUuid: string }) {
         queryKey={['services', 'list', { organization: orgUuid }]}
         fetch={async (limit) => {
           const r = await unwrap(
-            api.GET('/v1/services', { params: { query: { organization_uuid: orgUuid, sort: '-created_at', limit, offset: 0 } } }),
+            api.GET('/v1/services', {
+              params: {
+                query: {
+                  organization_uuid: orgUuid,
+                  sort: '-created_at',
+                  limit,
+                  offset: 0,
+                },
+              },
+            }),
           );
           return {
             total: r.total,
@@ -221,14 +329,21 @@ function NetworkRelated({ orgUuid }: { orgUuid: string }) {
         queryKey={['warranties', 'list', { organization: orgUuid }]}
         fetch={async (limit) => {
           const r = await unwrap(
-            api.GET('/v1/warranties', { params: { query: { organization_uuid: orgUuid, limit, offset: 0 } } }),
+            api.GET('/v1/warranties', {
+              params: {
+                query: { organization_uuid: orgUuid, limit, offset: 0 },
+              },
+            }),
           );
           return {
             total: r.total,
             items: r.items.map((x) => ({
               uuid: x.uuid,
               title: x.public_code,
-              subtitle: [x.product.name, x.vehicle.plate ?? vehicleLabel(x.vehicle.brand_name, x.vehicle.model_name, x.vehicle.model_year)]
+              subtitle: [
+                x.product.name,
+                x.vehicle.plate ?? vehicleLabel(x.vehicle.brand_name, x.vehicle.model_name, x.vehicle.model_year),
+              ]
                 .filter(Boolean)
                 .join(' · '),
             })),
