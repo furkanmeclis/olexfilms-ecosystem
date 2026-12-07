@@ -36673,7 +36673,7 @@ paths:
       parameters:
         - name: product_uuid
           in: query
-          description: Product filter; several values as CSV.
+          description: Product filter; several values as CSV. The value `all` lists the rules of every product (system wide).
           schema: { type: string }
         - name: scope
           in: query
@@ -51349,13 +51349,16 @@ components:
       properties:
         uuid: { type: string, format: uuid }
         product:
-          type: object
-          required: [uuid, name, sku, usage_credits]
-          properties:
-            uuid: { type: string, format: uuid }
-            name: { type: string }
-            sku: { type: string }
-            usage_credits: { type: number, description: The product's default usage credits }
+          description: The rule's product; null for a rule of every product (system wide).
+          oneOf:
+            - type: object
+              required: [uuid, name, sku, usage_credits]
+              properties:
+                uuid: { type: string, format: uuid }
+                name: { type: string }
+                sku: { type: string }
+                usage_credits: { type: number, description: The product's default usage credits }
+            - type: "null"
         scope: { $ref: "#/components/schemas/CreditRuleScope" }
         car_brand:
           description: Target of a car_brand rule; null otherwise.
@@ -51411,11 +51414,11 @@ components:
 
     CreditRuleUpsertInput:
       type: object
-      required: [product_uuids, scope, parts]
+      required: [scope, parts]
       properties:
         product_uuids:
           type: array
-          minItems: 1
+          description: Products of the rules; empty or missing for one rule of every product (system wide).
           maxItems: 500
           items: { type: string, format: uuid }
         scope: { $ref: "#/components/schemas/CreditRuleScope" }

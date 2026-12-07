@@ -29836,6 +29836,7 @@ export interface components {
         CreditRule: {
             /** Format: uuid */
             uuid: string;
+            /** @description The rule's product; null for a rule of every product (system wide). */
             product: {
                 /** Format: uuid */
                 uuid: string;
@@ -29843,7 +29844,7 @@ export interface components {
                 sku: string;
                 /** @description The product's default usage credits */
                 usage_credits: number;
-            };
+            } | null;
             scope: components["schemas"]["CreditRuleScope"];
             /** @description Target of a car_brand rule; null otherwise. */
             car_brand: components["schemas"]["CreditCarBrandRef"] | null;
@@ -29882,7 +29883,8 @@ export interface components {
             meta: components["schemas"]["ResponseMeta"];
         };
         CreditRuleUpsertInput: {
-            product_uuids: string[];
+            /** @description Products of the rules; empty or missing for one rule of every product (system wide). */
+            product_uuids?: string[];
             scope: components["schemas"]["CreditRuleScope"];
             /** @description Empty for default; otherwise only the list of the scope. */
             targets?: {
@@ -71048,7 +71050,7 @@ export interface operations {
     listCreditRules: {
         parameters: {
             query?: {
-                /** @description Product filter; several values as CSV. */
+                /** @description Product filter; several values as CSV. The value `all` lists the rules of every product (system wide). */
                 product_uuid?: string;
                 /** @description Scope filter; CSV of default, car_brand, body_type, car_model. */
                 scope?: string;
