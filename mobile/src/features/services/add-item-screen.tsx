@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -10,8 +10,10 @@ import { useScannerInput } from '@/features/scanner/input-mode';
 import { WedgeInput } from '@/features/scanner/wedge-input';
 import { api, unwrap } from '@/core/api/client';
 import { isApiError } from '@/core/api/errors';
+import type { components } from '@/core/api/schema';
+import { intlLocale } from '@/core/digits';
 import { errorMessage } from '@/core/i18n';
-import { creditsText, hasCreditsLeft, isCutPiece } from '@/features/stock/credits';
+import { creditsText, formatCredits, hasCreditsLeft, isCutPiece } from '@/features/stock/credits';
 import { usePartLabel, VehiclePartPicker } from '@/features/vehicle-parts';
 import { Button } from '@/ui/button';
 import { cn } from '@/ui/cn';
@@ -22,13 +24,15 @@ import { toast } from '@/ui/toast';
 
 import type { IconName } from '@/ui/icons';
 
-import { IconTile, Tag, type Tint } from './detail-parts';
+import { chargedCredits, creditLevelLook, insufficientCredits, partsKey } from './credit-quote';
+import { IconTile, Tag, TintPill, type Tint } from './detail-parts';
 import { type ServiceStockUnit, useDebounced } from './lib';
 import { useServiceWrite } from './service-detail-screen';
 import { Chips, ListBody, SearchField } from './ui';
 import { itemPartsMode, parseParts, partsForProduct, togglePart } from './wizard';
 
 type Kind = 'full' | 'partial';
+type CreditQuote = components['schemas']['CreditQuote'];
 type ItemBody = {
   barcode: string;
   kind: Kind;
@@ -49,7 +53,8 @@ type ItemBody = {
 export function AddItemScreen() {
   const { uuid, parts: partsParam } = useLocalSearchParams<{ uuid: string; parts?: string }>();
   const preset = parseParts(partsParam);
-  const { t } = useTranslation('dealer');
+  const { t, i18n } = useTranslation('dealer');
+  const locale = intlLocale(i18n.language);
   const onWrite = useServiceWrite(uuid);
   const [q, setQ] = useState('');
   const [scanning, setScanning] = useState(false);
@@ -75,11 +80,17 @@ export function AddItemScreen() {
       router.back();
     },
     onError: (e) => {
-      // TEC-1221: the barcode has no usage credits left (another service took the last one).
-      if (isApiError(e) && e.code === 'UNIT_CREDITS_EXHAUSTED') {
-        setPicked(null);
+      // Kredi tanımları: the parts need more credits than the barcode has, beyond
+      // the brand tolerance (another service may have taken some meanwhile).
+      if (isApiError(e, 'UNIT_CREDITS_INSUFFICIENT')) {
         void qc.invalidateQueries({ queryKey: ['services', 'stock-units', uuid] });
-        return toast.error(t('credits.exhausted_title'), { description: errorMessage(e.code, t('credits.exhausted')) });
+        void qc.invalidateQueries({ queryKey: ['credit-rules', 'quote'] });
+        const c = insufficientCredits(e.details);
+        return toast.error(t('credits.insufficient_title'), {
+          description: c
+            ? t('credits.insufficient', { required: formatCredits(c.required, locale), remaining: formatCredits(c.remaining, locale) })
+            : errorMessage(e.code, t('credits.insufficient_generic')),
+        });
       }
       toast.apiError(e, { title: t('action_failed') });
     },
@@ -100,7 +111,7 @@ export function AddItemScreen() {
     <>
       <Stack.Screen options={{ title: t('item_add'), headerLargeTitle: false }} />
       {picked ? (
-        <UnitForm unit={picked} preset={preset} busy={add.isPending} onCancel={() => setPicked(null)} onSubmit={(b) => add.mutate(b)} />
+        <UnitForm serviceUuid={uuid} unit={picked} preset={preset} busy={add.isPending} onCancel={() => setPicked(null)} onSubmit={(b) => add.mutate(b)} />
       ) : (
         <FlatList
           data={items}
@@ -150,7 +161,7 @@ export function AddItemScreen() {
           }
           renderItem={({ item: u }) => {
             const look = unitLook(u);
-            const left = unitLeft(u, t);
+            const left = unitLeft(u, t, locale);
             return (
               <Pressable
                 accessibilityRole="button"
@@ -187,7 +198,7 @@ function unitLook(u: ServiceStockUnit): { icon: IconName; tint: Tint } {
 }
 
 /** What is left of a unit, as short facts (on hand / meters, credits). */
-function unitLeft(u: ServiceStockUnit, t: (k: string, o?: Record<string, unknown>) => string): string[] {
+function unitLeft(u: ServiceStockUnit, t: (k: string, o?: Record<string, unknown>) => string, locale: string): string[] {
   return [
     u.unit_kind === 'fixed'
       ? t('on_hand', { count: u.quantity_on_hand })
@@ -196,7 +207,7 @@ function unitLeft(u: ServiceStockUnit, t: (k: string, o?: Record<string, unknown
         : u.remaining_meters
           ? t('meters_left', { value: u.remaining_meters })
           : null,
-    u.credits ? t('credits.left', { value: creditsText(u.credits) }) : null,
+    u.credits ? t('credits.left', { value: creditsText(u.credits, locale) }) : null,
   ].filter((x): x is string => !!x);
 }
 
@@ -246,19 +257,22 @@ function BarcodeScanner({ onCode }: { onCode: (code: string) => void }) {
 }
 
 function UnitForm({
+  serviceUuid,
   unit,
   preset,
   busy,
   onCancel,
   onSubmit,
 }: {
+  serviceUuid: string;
   unit: ServiceStockUnit;
   preset: readonly string[];
   busy: boolean;
   onCancel: () => void;
   onSubmit: (b: ItemBody) => void;
 }) {
-  const { t } = useTranslation('dealer');
+  const { t, i18n } = useTranslation('dealer');
+  const locale = intlLocale(i18n.language);
   const fixed = unit.unit_kind === 'fixed';
   // TEC-1242 (K4): a cut piece with credits is used whole, never cut.
   const cut = isCutPiece(unit);
@@ -275,7 +289,22 @@ function UnitForm({
   const mode = itemPartsMode(preset, unit.product.available_parts);
   const assignable = partsForProduct(preset, unit.product.available_parts);
 
+  // Kredi tanımları: what the selected parts take from a credit barcode on this
+  // service's vehicle. The server computes it (and again on save); the amount
+  // cannot be changed here. Red = refused, adding is off.
+  const quote = useQuery({
+    queryKey: ['credit-rules', 'quote', serviceUuid, unit.uuid, partsKey(parts)],
+    queryFn: () =>
+      unwrap(api.POST('/v1/credit-rules/quote', { body: { unit_uuid: unit.uuid, service_uuid: serviceUuid, parts } })),
+    enabled: !!unit.credits,
+    placeholderData: keepPreviousData,
+  });
+  const refused = !!unit.credits && !!quote.data && !quote.isPlaceholderData && creditLevelLook(quote.data.level).blocks;
+  // While the parts changed and the new quote is on its way, the old one is not trusted.
+  const waiting = !!unit.credits && quote.isPlaceholderData;
+
   const submit = () => {
+    if (refused || waiting) return;
     setError(null);
     const body: Parameters<typeof onSubmit>[0] = { barcode: unit.barcode, kind: fixed ? 'full' : kind };
     if (fixed) {
@@ -307,7 +336,7 @@ function UnitForm({
             {unit.product.name}
           </Text>
           <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
-            {[unit.barcode, ...unitLeft(unit, t)].join(' · ')}
+            {[unit.barcode, ...unitLeft(unit, t, locale)].join(' · ')}
           </Text>
           {cut ? (
             <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
@@ -317,20 +346,21 @@ function UnitForm({
         </View>
       </View>
 
-      {/* TEC-1221: a credit unit takes one credit; "finish product" takes all that are left. */}
+      {/* TEC-1221 + kredi tanımları: a credit unit takes what its parts need; "finish product" takes all that are left. */}
       {unit.credits ? (
-        <View className="gap-1 rounded-[18px] border border-border bg-card px-4 py-3" style={{ borderCurve: 'continuous' }}>
+        <View className="gap-3 rounded-[18px] border border-border bg-card px-4 py-3" style={{ borderCurve: 'continuous' }}>
+          <CreditQuoteSummary data={quote.data} failed={quote.isError} finish={finish} locale={locale} />
           <View className="min-h-11 flex-row items-center justify-between gap-3">
             <Text variant="callout" className="flex-1">
               {t('credits.finish')}
             </Text>
             <Switch value={finish} onValueChange={setFinish} accessibilityLabel={t('credits.finish')} />
           </View>
-          <Text variant="footnote" tone="muted">
-            {finish
-              ? t('credits.finish_hint', { value: unit.credits.credits_remaining })
-              : t('credits.use_one_hint')}
-          </Text>
+          {finish ? (
+            <Text variant="footnote" tone="muted">
+              {t('credits.finish_hint', { value: formatCredits(unit.credits.credits_remaining, locale) })}
+            </Text>
+          ) : null}
         </View>
       ) : null}
 
@@ -423,8 +453,77 @@ function UnitForm({
 
       <View className="flex-row gap-2.5">
         <Button title={t('common:back')} variant="outline" size="lg" onPress={onCancel} disabled={busy} className="flex-1 rounded-[14px]" />
-        <Button title={t('item_add')} size="lg" loading={busy} onPress={submit} className="flex-[2] rounded-[14px]" />
+        <Button
+          title={t('item_add')}
+          size="lg"
+          loading={busy}
+          disabled={refused || waiting}
+          onPress={submit}
+          className="flex-[2] rounded-[14px]"
+        />
       </View>
     </ScrollView>
+  );
+}
+
+/**
+ * Kredi tanımları: required / remaining / to be taken credits of the barcode
+ * for the selected parts and the level color (yellow / orange: within the
+ * tolerance, the remaining credits drop to 0; red: refused). Read only.
+ */
+function CreditQuoteSummary({
+  data,
+  failed,
+  finish,
+  locale,
+}: {
+  data: CreditQuote | undefined;
+  failed: boolean;
+  finish: boolean;
+  locale: string;
+}) {
+  const { t } = useTranslation('dealer');
+  if (!data) {
+    return (
+      <Text variant="footnote" tone="muted">
+        {failed ? t('credits.quote.failed') : t('credits.quote.loading')}
+      </Text>
+    );
+  }
+  const look = creditLevelLook(data.level);
+  const facts: { key: string; label: string; value: number }[] = [
+    { key: 'required', label: t('credits.quote.required'), value: data.required },
+    { key: 'remaining', label: t('credits.quote.remaining'), value: data.remaining },
+    { key: 'charged', label: t('credits.quote.charged'), value: chargedCredits(data, finish) },
+  ];
+  return (
+    <View className="gap-2" accessibilityLiveRegion="polite">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        <Text variant="callout" className="font-semibold">
+          {t('credits.quote.title')}
+        </Text>
+        <TintPill label={t(look.labelKey)} tint={look.tint} icon={look.icon} />
+      </View>
+      <View className="flex-row gap-2">
+        {facts.map((f) => (
+          <View key={f.key} className="min-w-0 flex-1 gap-0.5 rounded-[12px] bg-muted px-3 py-2" style={{ borderCurve: 'continuous' }}>
+            <Text variant="footnote" tone="muted" numberOfLines={1}>
+              {f.label}
+            </Text>
+            <Text variant="callout" className="font-bold" selectable>
+              {formatCredits(f.value, locale)}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <Text variant="footnote" tone={look.blocks ? 'danger' : 'muted'}>
+        {t(look.hintKey)}
+      </Text>
+      {data.legacy ? (
+        <Text variant="footnote" tone="muted">
+          {t('credits.quote.legacy')}
+        </Text>
+      ) : null}
+    </View>
   );
 }

@@ -1,12 +1,29 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { creditsText, hasCreditsLeft, isCutPiece, parseCredits, productUsesCredits } from './credits.ts';
+import { creditsText, formatCredits, hasCreditsLeft, isCutPiece, parseCredits, productUsesCredits } from './credits.ts';
 
 test('creditsText: remaining / total, nothing for a roll or a fixed barcode (TEC-1221)', () => {
   assert.equal(creditsText({ credits_total: 5, credits_remaining: 3 }), '3 / 5');
   assert.equal(creditsText(null), null);
   assert.equal(creditsText(undefined), null);
+});
+
+test('creditsText: decimal credits in the locale format (kredi tanımları)', () => {
+  assert.equal(creditsText({ credits_total: 5, credits_remaining: 1.25 }, 'en'), '1.25 / 5');
+  assert.equal(creditsText({ credits_total: 5, credits_remaining: 1.25 }, 'tr'), '1,25 / 5');
+});
+
+test('formatCredits: whole numbers without decimals, else two digits', () => {
+  assert.equal(formatCredits(2, 'en'), '2');
+  assert.equal(formatCredits(1.25, 'en'), '1.25');
+  assert.equal(formatCredits(1.5, 'en'), '1.50');
+  assert.equal(formatCredits(0.25, 'de'), '0,25');
+  assert.equal(formatCredits(1.999, 'en'), '2');
+  assert.equal(formatCredits('3.10', 'en'), '3.10');
+  assert.equal(formatCredits(0, 'en'), '0');
+  assert.equal(formatCredits(null), '');
+  assert.equal(formatCredits(undefined), '');
 });
 
 test('hasCreditsLeft: a unit with 0 credits cannot be selected, one without credits can', () => {

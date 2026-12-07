@@ -7,7 +7,7 @@ import { Button } from "@/ui/button";
 import { Icon } from "@/ui/icon";
 import { Text } from "@/ui/text";
 
-import { formatNumber, whError } from "./format";
+import { creditsLabel, formatNumber, whError } from "./format";
 import {
   confirmKey,
   cutWarnings,
@@ -179,8 +179,8 @@ export function CutConfirm({
             ))}
             <Text variant="callout">
               {t("orders.cut.credits", {
-                credits: preview.credits,
-                line: preview.line_credits,
+                credits: creditsLabel(preview.credits),
+                line: creditsLabel(preview.line_credits),
               })}
               {preview.plotter_cut ? ` · ${t("orders.cut.plotter_mark")}` : ""}
             </Text>
