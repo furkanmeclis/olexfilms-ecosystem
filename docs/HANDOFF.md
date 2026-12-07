@@ -58,6 +58,7 @@ Bağımlılıklar Linear'da "blocked by" ilişkisiyle işaretli.
 
 - **Eski garanti kodları:** `chk_warranties_public_code` 12–32 karakter istiyor. Eski hub'ın 10 karakterlik kodları F2-01i migration'ı bu kısıtı gevşetene kadar 404 döner.
 - **Migrator env adları değişti (TEC-252):** `MIGRATOR_*_DSN` yerine `LEGACY_HUB_DSN`, `LEGACY_WH_DSN`, `LEGACY_HUB_STORAGE_DIR` ve `MIGRATOR_ARGS`. Sunucudaki env dosyası buna göre güncellenmeli.
+- **Migrator legacy medyayı S3'ten okuyabilir:** `LEGACY_HUB_S3_ENDPOINT`, `LEGACY_HUB_S3_REGION`, `LEGACY_HUB_S3_BUCKET`, `LEGACY_HUB_S3_ACCESS_KEY`, `LEGACY_HUB_S3_SECRET_KEY` (+ ops. `LEGACY_HUB_S3_PATH_STYLE`, `LEGACY_HUB_S3_PREFIX`) doluysa logolar/hero/hizmet görselleri eski sistemin Spaces bucket'ından salt okunur çekilir; `LEGACY_HUB_STORAGE_DIR` o zaman yok sayılır. Değerler eski sistemin `AWS_*` env'iyle aynıdır, elle girilir.
 - **Migrator SQL guard'ı sıkı:** Kaynak tarafında yalnız tek SELECT/WITH kabul ediliyor; REPLACE, SET ve INTO kelimeleri reddediliyor. Step sorguları bu sınırda yazılmalı.
 - **Glorian kimlik doğrulama:** İstemci hem `Authorization: Bearer` hem `X-Inventory-Api-Key` gönderiyor, mevcut hub kırılmasın diye. API anahtarı DB'de `api_key_enc` (SecretBox) olarak şifreli tutuluyor. `glorian.Store` henüz server'a bağlı değil.
 - **Mobil depo:** 23 uç `/v1/mobile/warehouse/*` altında. Bağlanmayan uçların listesi `docs/mobile-warehouse-endpoints.md` §4'te.
