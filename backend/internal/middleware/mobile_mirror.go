@@ -55,7 +55,9 @@ var MobilePanelMirrorPrefixes = []string{
 // mobilePanelMirrorExactPaths match only themselves, so their descendants stay off
 // the mirror. TEC-1044: the module list and the income widget read these two; the
 // module request (features/{key}/request) and the P&L export stay web only.
-var mobilePanelMirrorExactPaths = []string{"features", "accounting/reports/pnl"}
+// Kredi tanımları: the credit quote of a barcode on a service (read only, same
+// permission gate); the credit rules, tolerance and body types stay web only.
+var mobilePanelMirrorExactPaths = []string{"features", "accounting/reports/pnl", "credit-rules/quote"}
 
 type mobilePanelMirrorKey struct{}
 

@@ -50,3 +50,7 @@ Diğer tüm önekler 404 `NOT_FOUND` döndürür; `auth`, `platform`, `portal`,
 TEC-1044: `features` ve `accounting/reports/pnl` önek değil tam yol olarak açıktır
 (`middleware.mobilePanelMirrorExactPaths`). Alt yolları, yani `features/{key}/request` ve
 `accounting/reports/pnl/export`, ile diğer `accounting/reports/*` raporları kapalıdır.
+
+Kredi tanımları: `credit-rules/quote` de tam yol olarak açıktır. Mobil "Ürün ekle" ekranı,
+bir barkodun seçilen parçalar için düşeceği krediyi bununla gösterir. Kredi kuralları
+(`credit-rules`, `credit-rules/{uuid}`), `credit-settings` ve `car-body-types` kapalıdır.

@@ -182,18 +182,21 @@ export function OrdersScreen() {
             ...(item.is_supplement ? [{ icon: 'add' as IconName, label: t('orders:supplement.badge') }] : []),
             ...(item.seller_warehouse ? [{ icon: 'warehouse' as IconName, label: item.seller_warehouse.name }] : []),
           ];
+          // The shared list has no side padding (the chips scroll edge to edge): the card keeps its gutter.
           return (
-            <OrderCard
-              party={party}
-              orderNo={item.order_no}
-              createdAt={item.created_at}
-              status={{ label: item.status_label, tone: orderTone(item.status) }}
-              amounts={item}
-              money={money}
-              chips={chips}
-              activity={item.last_activity}
-              onPress={() => router.push(openInWarehouse(item) ? (`/depo/jobs/order/${item.uuid}` as never) : href(item.uuid))}
-            />
+            <View className="px-4">
+              <OrderCard
+                party={party}
+                orderNo={item.order_no}
+                createdAt={item.created_at}
+                status={{ label: item.status_label, tone: orderTone(item.status) }}
+                amounts={item}
+                money={money}
+                chips={chips}
+                activity={item.last_activity}
+                onPress={() => router.push(openInWarehouse(item) ? (`/depo/jobs/order/${item.uuid}` as never) : href(item.uuid))}
+              />
+            </View>
           );
         }}
       />
