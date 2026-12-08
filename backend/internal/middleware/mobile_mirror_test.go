@@ -496,3 +496,30 @@ func TestMobilePanelMirrorOrderSupplements(t *testing.T) {
 		t.Errorf("%s was not allowed", path)
 	}
 }
+
+// Kredi tanımları: the mobile add-item screen reads the credit quote; the
+// rule list, a rule, the tolerance and the body types are not mirrored.
+func TestMobilePanelMirrorCreditQuote(t *testing.T) {
+	cases := map[string]bool{
+		"credit-rules/quote":               true,
+		"credit-rules":                     false,
+		"credit-rules/" + uuid.NewString(): false,
+		"credit-rules/quote/x":             false,
+		"credit-settings":                  false,
+		"car-body-types":                   false,
+	}
+	for path, want := range cases {
+		req := httptest.NewRequest(http.MethodPost, "/v1/mobile/panel/"+path, nil)
+		req.Header.Set(MobileAPIVersionHeader, "1")
+		called := false
+		MobilePanelMirror(1, 1)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			called = true
+			if r.URL.Path != "/v1/"+path {
+				t.Errorf("rewrite = %s", r.URL.Path)
+			}
+		})).ServeHTTP(httptest.NewRecorder(), req)
+		if called != want {
+			t.Errorf("%s mirrored = %v, want %v", path, called, want)
+		}
+	}
+}

@@ -349,7 +349,7 @@ function UnitForm({
       {/* TEC-1221 + kredi tanımları: a credit unit takes what its parts need; "finish product" takes all that are left. */}
       {unit.credits ? (
         <View className="gap-3 rounded-[18px] border border-border bg-card px-4 py-3" style={{ borderCurve: 'continuous' }}>
-          <CreditQuoteSummary data={quote.data} failed={quote.isError} finish={finish} locale={locale} />
+          <CreditQuoteSummary data={quote.data} failed={quote.isError} finish={finish} locale={locale} partLabel={partLabel} />
           <View className="min-h-11 flex-row items-center justify-between gap-3">
             <Text variant="callout" className="flex-1">
               {t('credits.finish')}
@@ -403,6 +403,8 @@ function UnitForm({
           <Text variant="footnote" tone="muted" className="font-medium">
             {t('wizard.assign_parts')}
           </Text>
+          {/* The body as on the web: the parts this product goes on are drawn; the chips below change them. */}
+          <VehiclePartPicker value={parts} showLabels={false} />
           <View className="flex-row flex-wrap gap-2">
             {assignable.map((key) => {
               const on = parts.includes(key);
@@ -476,11 +478,13 @@ function CreditQuoteSummary({
   failed,
   finish,
   locale,
+  partLabel,
 }: {
   data: CreditQuote | undefined;
   failed: boolean;
   finish: boolean;
   locale: string;
+  partLabel: (key: string) => string;
 }) {
   const { t } = useTranslation('dealer');
   if (!data) {
@@ -516,6 +520,21 @@ function CreditQuoteSummary({
           </View>
         ))}
       </View>
+      {/* Per part, as on the web: "Kaput 2 (varsayılan)". */}
+      {!data.legacy && data.parts.length ? (
+        <View className="flex-row flex-wrap gap-1.5">
+          {data.parts.map((p) => (
+            <View key={p.part_key} className="flex-row items-center gap-1 rounded-lg bg-muted px-2 py-1">
+              <Text variant="footnote" className="text-[12px] leading-[16px] font-semibold">
+                {`${partLabel(p.part_key)} ${formatCredits(p.credits, locale)}`}
+              </Text>
+              <Text variant="footnote" tone="muted" className="text-[12px] leading-[16px]">
+                {`(${t(`credits.quote.source.${p.source}`)})`}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       <Text variant="footnote" tone={look.blocks ? 'danger' : 'muted'}>
         {t(look.hintKey)}
       </Text>
