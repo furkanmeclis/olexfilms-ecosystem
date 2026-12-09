@@ -163,6 +163,7 @@
   "complete.service_no_contract_hint": "Der Vertrag wurde mit der Nummer {{no}} erstellt; wenn Sie die Nummer ändern, behält der Vertrag die alte.",
   "complete.done": "Service {{no}} abgeschlossen; der Bestand wurde abgebucht.",
   "complete.no_permission": "Sie dürfen keine Services abschließen. Der Service bleibt für einen berechtigten Benutzer offen.",
+  "complete.no_items": "Fügen Sie mindestens ein Produkt (Barcode) hinzu, um den Auftrag abzuschließen. Gehen Sie zum Produktschritt zurück.",
   "parts.names.body_kaput": "Motorhaube",
   "parts.names.body_tavan": "Dach",
   "parts.names.body_bagaj": "Heckklappe",

@@ -163,6 +163,7 @@
   "complete.service_no_contract_hint": "Sözleşme {{no}} numarasıyla oluşturuldu; numarayı değiştirirseniz sözleşmede eski numara kalır.",
   "complete.done": "{{no}} numaralı hizmet tamamlandı; stok düşüldü.",
   "complete.no_permission": "Hizmet tamamlama yetkiniz yok. Hizmet, yetkili bir kullanıcı için açık kalır.",
+  "complete.no_items": "Hizmeti tamamlamak için en az bir ürün (barkod) ekleyin. Ürün adımına geri dönün.",
   "parts.names.body_kaput": "Kaput",
   "parts.names.body_tavan": "Tavan",
   "parts.names.body_bagaj": "Bagaj",

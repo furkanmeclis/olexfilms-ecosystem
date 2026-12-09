@@ -163,6 +163,7 @@
   "complete.service_no_contract_hint": "تم إنشاء العقد بالرقم {{no}}؛ إذا غيّرت الرقم فسيحتفظ العقد بالرقم القديم.",
   "complete.done": "اكتملت الخدمة {{no}}؛ وتم خصم المخزون.",
   "complete.no_permission": "ليست لديك صلاحية إكمال الخدمات. ستبقى الخدمة مفتوحة لمستخدم مخوَّل.",
+  "complete.no_items": "أضف منتجًا واحدًا على الأقل (باركود) لإكمال الخدمة. ارجع إلى خطوة المنتجات.",
   "parts.names.body_kaput": "غطاء المحرك",
   "parts.names.body_tavan": "السقف",
   "parts.names.body_bagaj": "غطاء الصندوق",

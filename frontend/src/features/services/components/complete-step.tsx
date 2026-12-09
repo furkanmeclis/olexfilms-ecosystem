@@ -226,6 +226,14 @@ export function CompleteStep({
           {t("services.complete.no_permission")}
         </p>
       ) : null}
+      {canCompletePermission && items.length === 0 ? (
+        <p
+          className="text-muted-foreground text-sm"
+          data-testid="complete-hint-no-items"
+        >
+          {t("services.complete.no_items")}
+        </p>
+      ) : null}
       <CertificateWarningBand
         service={service}
         compact

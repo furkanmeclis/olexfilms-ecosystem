@@ -163,6 +163,7 @@
   "complete.service_no_contract_hint": "Le contrat a été créé avec le numéro {{no}} ; si vous changez le numéro, le contrat garde l'ancien.",
   "complete.done": "Prestation {{no}} terminée ; le stock a été déduit.",
   "complete.no_permission": "Vous n'avez pas le droit de terminer des prestations. La prestation reste ouverte pour un utilisateur autorisé.",
+  "complete.no_items": "Ajoutez au moins un produit (code-barres) pour terminer la prestation. Revenez à l'étape des produits.",
   "parts.names.body_kaput": "Capot",
   "parts.names.body_tavan": "Toit",
   "parts.names.body_bagaj": "Hayon",
