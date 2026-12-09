@@ -134,7 +134,7 @@ func TestStockGrants(t *testing.T) {
 	}
 	// TEC-216 (000061): the distributor reads dealer stock (subtree) but
 	// writes and adjusts only its own (managed); other distributor roles
-	// and dealer_staff hold no stock grant.
+	// hold no stock grant (dealer_staff reads only, 000212).
 	for _, slug := range []string{RoleDistributorOwner, RoleDistributorWarehouseStaff} {
 		r, _ := RoleBySlug(slug)
 		if r.Grants[PermStockRead] != ScopeSubtree {
@@ -144,11 +144,20 @@ func TestStockGrants(t *testing.T) {
 			t.Fatalf("%s stock.write/adjust must stay managed: %v", slug, r.Grants)
 		}
 	}
-	for _, slug := range []string{RoleDistributorStaff, RoleDistributorAccounting, RoleDealerStaff} {
+	for _, slug := range []string{RoleDistributorStaff, RoleDistributorAccounting} {
 		r, _ := RoleBySlug(slug)
 		if _, ok := r.Grants[PermStockRead]; ok {
 			t.Fatalf("%s must not hold stock.read", slug)
 		}
+	}
+	// 000212: dealer_staff reads its own stock (half-used units for a
+	// service) and writes none of it.
+	ds, _ := RoleBySlug(RoleDealerStaff)
+	if ds.Grants[PermStockRead] != ScopeManaged {
+		t.Fatalf("dealer_staff stock.read = %q, want managed", ds.Grants[PermStockRead])
+	}
+	if _, ok := ds.Grants[PermStockWrite]; ok {
+		t.Fatalf("dealer_staff must not hold stock.write")
 	}
 }
 

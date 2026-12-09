@@ -228,15 +228,9 @@ func TestIntegrationAIToolsScope(t *testing.T) {
 	if owner.IsError || !strings.Contains(owner.Content, held.Barcode) || !strings.Contains(owner.Content, `"purchase_price":{"amount":"120`) {
 		t.Fatalf("dealer owner stock units: %+v", owner)
 	}
-	// The seeded dealer staff has neither stock.read nor the price: no
-	// stock tool at all.
+	// The seeded dealer staff holds stock.read (000212) without
+	// pricing.purchase.read: it sees the unit but no purchase price.
 	staff := it.aiTool(tokAStaff, "stock_units", units)
-	if hasTool(staff, "stock_units") || !staff.NotAllowed || staff.Code != aitools.CodeToolNotAllowed {
-		t.Fatalf("dealer staff stock_units: %+v", staff)
-	}
-	// A dealer staff granted stock.read (still without
-	// pricing.purchase.read) sees the unit but no purchase price.
-	staff = it.aiTool(tokAStaff, "stock_units", units, "stock.read:managed")
 	if staff.IsError || !strings.Contains(staff.Content, held.Barcode) || strings.Contains(staff.Content, "purchase_price") {
 		t.Fatalf("dealer staff with stock.read: %+v", staff)
 	}

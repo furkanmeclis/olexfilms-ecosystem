@@ -521,13 +521,14 @@ describe("MyStockPage (TEC-224, TEC-374 DataTable)", () => {
 });
 
 describe("MyStockPage center and product tab (TEC-763)", () => {
-  it("titles the center's own stock and has no dealer picker", async () => {
+  it("titles the center's own stock and picks dealers and distributors", async () => {
     state.grants = new Set([Permission.StockRead]);
     state.orgType = "center";
     api.listUnits.mockResolvedValue(page([unit()]));
+    api.listDealers.mockResolvedValue([]);
     await render(createElement(MyStockPage, { slug: "acme" }));
     expect(container.textContent).toContain("stock.page.title_center");
-    expect(api.listDealers).not.toHaveBeenCalled();
+    expect(api.listDealers).toHaveBeenCalledWith("", ["dealer", "distributor"]);
     expect(api.listUnits).toHaveBeenCalledWith("org-1", expect.anything());
   });
 

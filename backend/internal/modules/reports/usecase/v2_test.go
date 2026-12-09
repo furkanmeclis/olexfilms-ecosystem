@@ -572,10 +572,11 @@ func TestExportReport(t *testing.T) {
 		t.Fatalf("summary rows = %v", rows)
 	}
 
-	// Same gates as the report.
+	// Same gates as the report: dealer staff reads its own stock (000212)
+	// but not the network performance.
 	staff := f.caller(t, f.dealer1, rbac.RoleDealerStaff)
-	if _, err := s.Export(f.ctx, staff, ReportStockSummary, "csv", Input{Fallback: in30.Fallback}); !errors.Is(err, ErrForbidden) {
-		t.Fatalf("dealer staff stock export: %v", err)
+	if _, err := s.Export(f.ctx, staff, ReportDealersPerformance, "csv", Input{Fallback: in30.Fallback}); !errors.Is(err, ErrForbidden) {
+		t.Fatalf("dealer staff performance export: %v", err)
 	}
 	var ve *ValidationError
 	if _, err := s.Export(f.ctx, center, ReportOrdersTrend, "pdf", Input{Fallback: in30.Fallback}); !errors.As(err, &ve) || ve.Field != "format" {

@@ -372,12 +372,13 @@ WHERE id = (SELECT MIN(id) FROM warranties WHERE brand_id = $1 AND status = 'act
 }
 
 // TestDealerStaffLegacyMatrix: dealer staff lacks the owner-only reports of
-// the legacy role-access matrix (dealers.performance, stock).
+// the legacy role-access matrix (dealers.performance). Since 000212 it reads
+// its own stock, so the stock summary is open to it.
 func TestDealerStaffLegacyMatrix(t *testing.T) {
 	f := newFixture(t)
 	s := f.svc(featureMap{})
 	staff := f.caller(t, f.dealer1, rbac.RoleDealerStaff)
-	for _, key := range []string{ReportDealersPerformance, ReportDealersTopByWarranty, ReportStockSummary} {
+	for _, key := range []string{ReportDealersPerformance, ReportDealersTopByWarranty} {
 		if _, err := s.Report(f.ctx, staff, key, in30); !errors.Is(err, ErrForbidden) {
 			t.Fatalf("%s: err = %v, want ErrForbidden", key, err)
 		}
@@ -387,7 +388,7 @@ func TestDealerStaffLegacyMatrix(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, it := range items {
-		if it.Key == ReportDealersPerformance || it.Key == ReportStockSummary {
+		if it.Key == ReportDealersPerformance {
 			t.Fatalf("catalog of dealer staff lists %s", it.Key)
 		}
 	}
