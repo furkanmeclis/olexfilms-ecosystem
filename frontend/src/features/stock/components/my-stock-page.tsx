@@ -116,12 +116,29 @@ export function MyStockPage({
 
   const targetUuid = dealer === OWN ? (org?.uuid ?? "") : dealer;
 
+  // The center reads every dealer and distributor of the brand (stock.read
+  // at brand scope); it searches them by name.
+  const pickerTypes = useMemo(
+    () =>
+      isCenter ? (["dealer", "distributor"] as const) : (["dealer"] as const),
+    [isCenter],
+  );
   const dealers = useQuery({
-    queryKey: stockKeys.dealers,
-    queryFn: () => stockService.listDealers(),
-    enabled: canRead && isDistributor,
+    queryKey: [...stockKeys.dealers, pickerTypes],
+    queryFn: () => stockService.listDealers("", pickerTypes),
+    enabled: canRead && (isDistributor || isCenter),
     staleTime: 60_000,
   });
+  const [pickedName, setPickedName] = useState("");
+  const seenDealers = useRef(new Map<string, string>());
+  const loadDealers = useCallback(
+    async (q: string): Promise<ComboboxOption[]> => {
+      const items = await stockService.listDealers(q, pickerTypes);
+      for (const d of items) seenDealers.current.set(d.uuid, d.name);
+      return items.map((d) => ({ value: d.uuid, label: d.name }));
+    },
+    [pickerTypes],
+  );
 
   // The product picker searches the organization's stock products page by
   // page (TEC-373: the endpoint caps limit at 100).
@@ -512,46 +529,54 @@ export function MyStockPage({
     );
   }
 
-  const viewingDealer = isDistributor && dealer !== OWN;
-  const dealerName = dealers.data?.find((d) => d.uuid === dealer)?.name ?? "";
+  const viewingDealer = (isDistributor || isCenter) && dealer !== OWN;
+  const dealerName =
+    dealers.data?.find((d) => d.uuid === dealer)?.name ?? pickedName;
   const filtered = columnFilters.length > 0 || Boolean(params.q);
 
-  const dealerPicker = isDistributor ? (
-    <Card>
-      <CardContent className="space-y-2 pt-6">
-        <Label htmlFor="stock-dealer">{t("stock.dealer.label")}</Label>
-        <AsyncCombobox
-          id="stock-dealer"
-          data-testid="stock-dealer"
-          className="max-w-md"
-          value={dealer}
-          options={[
-            {
-              value: OWN,
-              label: t("stock.dealer.own", { name: org?.name ?? "" }),
-            },
-            ...(dealers.data ?? []).map((d) => ({
-              value: d.uuid,
-              label: d.name,
-            })),
-          ]}
-          onValueChange={(next) => {
-            // Re-picking the current entry clears it; keep a view.
-            if (!next) return;
-            setDealer(next);
-            setProduct(null);
-            onColumnFiltersChange([]);
-            setPagination((prev) => ({ ...prev, pageIndex: 0 }));
-          }}
-        />
-        <p className="text-muted-foreground text-xs">
-          {viewingDealer
-            ? t("stock.dealer.read_only", { name: dealerName })
-            : t("stock.dealer.hint")}
-        </p>
-      </CardContent>
-    </Card>
-  ) : null;
+  const ownOption = {
+    value: OWN,
+    label: t("stock.dealer.own", { name: org?.name ?? "" }),
+  };
+  const dealerOptions = [
+    ownOption,
+    ...(dealers.data ?? []).map((d) => ({ value: d.uuid, label: d.name })),
+  ];
+  const dealerPicker =
+    isDistributor || isCenter ? (
+      <Card>
+        <CardContent className="space-y-2 pt-6">
+          <Label htmlFor="stock-dealer">{t("stock.dealer.label")}</Label>
+          <AsyncCombobox
+            id="stock-dealer"
+            data-testid="stock-dealer"
+            className="max-w-md"
+            value={dealer}
+            {...(isCenter
+              ? {
+                  initialOptions: dealerOptions,
+                  loadOptions: async (q: string) =>
+                    q.trim() ? loadDealers(q) : dealerOptions,
+                }
+              : { options: dealerOptions })}
+            onValueChange={(next) => {
+              // Re-picking the current entry clears it; keep a view.
+              if (!next) return;
+              setDealer(next);
+              setPickedName(seenDealers.current.get(next) ?? "");
+              setProduct(null);
+              onColumnFiltersChange([]);
+              setPagination((prev) => ({ ...prev, pageIndex: 0 }));
+            }}
+          />
+          <p className="text-muted-foreground text-xs">
+            {viewingDealer
+              ? t("stock.dealer.read_only", { name: dealerName })
+              : t("stock.dealer.hint")}
+          </p>
+        </CardContent>
+      </Card>
+    ) : null;
   const tabs = (
     <div
       className="flex flex-wrap gap-2"

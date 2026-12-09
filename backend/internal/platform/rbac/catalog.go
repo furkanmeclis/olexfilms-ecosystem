@@ -876,6 +876,7 @@ var dealerStaffGrants = grants(baseGrants, map[string]Scope{
 	PermCatalogRead:        ScopeManaged,
 	PermServicesRead:       ScopeManaged,
 	PermServicesWrite:      ScopeOwn,
+	PermStockRead:          ScopeManaged, // 000212: own stock (half-used units)
 	PermCustomersRead:      ScopeManaged,
 	PermCustomersWrite:     ScopeOwn,
 	PermVehiclesRead:       ScopeManaged,

@@ -145,14 +145,25 @@ export const stockService = {
     return platformDownloadFile(unitLabelsPath(barcodes));
   },
   /** Dealers in the organizations.read scope (a distributor's subtree). */
-  async listDealers(): Promise<StockDealerOption[]> {
-    const data = await platformRequest<{ items: StockDealerOption[] }>(
-      "GET",
-      "/v1/tenant/organizations",
-      // The list endpoint caps `limit` at 100 (apiquery).
-      { query: { type: "dealer", limit: 100 } },
+  async listDealers(
+    q = "",
+    types: readonly ("dealer" | "distributor")[] = ["dealer"],
+  ): Promise<StockDealerOption[]> {
+    const query = q.trim();
+    const pages = await Promise.all(
+      types.map((type) =>
+        platformRequest<{ items: StockDealerOption[] }>(
+          "GET",
+          "/v1/tenant/organizations",
+          // The list endpoint caps `limit` at 100 (apiquery).
+          { query: { type, limit: 100, ...(query ? { q: query } : {}) } },
+        ),
+      ),
     );
-    return (data.items ?? []).map((o) => ({ uuid: o.uuid, name: o.name }));
+    return pages
+      .flatMap((data) => data.items ?? [])
+      .map((o) => ({ uuid: o.uuid, name: o.name }))
+      .sort((a, b) => a.name.localeCompare(b.name, "tr"));
   },
 };
 
