@@ -25,7 +25,8 @@ test("valid service number shows the vehicle, warranties and dealer", async ({
 }) => {
   await page.goto(`/warranty/${E2E_WARRANTY.ok}`);
 
-  const card = page.locator('[data-screen="warranty"]');
+  // The page shell and the card both carry data-screen="warranty" (TEC-1353).
+  const card = page.locator('[data-screen="warranty"]').first();
   await expect(card).toBeVisible();
   await expect(card).toContainText("Olex PPF Gloss");
   await expect(card).toContainText(E2E_WARRANTY.ok);
@@ -75,7 +76,7 @@ test("an old per-warranty code moves to the service page", async ({ page }) => {
   await expect(page).toHaveURL(
     new RegExp(`/warranty/${E2E_WARRANTY.ok}\\?lang=en$`),
   );
-  await expect(page.locator('[data-screen="warranty"]')).toBeVisible();
+  await expect(page.locator('[data-screen="warranty"]').first()).toBeVisible();
 });
 
 test("unknown code shows not found", async ({ page }) => {
@@ -130,7 +131,7 @@ test("the page fits a phone without horizontal scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/warranty/${E2E_WARRANTY.ok}`);
 
-  await expect(page.locator('[data-screen="warranty"]')).toBeVisible();
+  await expect(page.locator('[data-screen="warranty"]').first()).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
