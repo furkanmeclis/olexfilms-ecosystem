@@ -277,5 +277,10 @@
   "tenant_detail.count.members": "Μέλη",
   "tenant_detail.count.customers": "Πελάτες",
   "tenant_detail.count.leads": "Υποψήφιοι πελάτες",
-  "tenant_detail.count.warehouses": "Αποθήκες"
+  "tenant_detail.count.warehouses": "Αποθήκες",
+  "tenant_detail.recent_services": "Πρόσφατες υπηρεσίες",
+  "tenant_detail.recent_orders": "Πρόσφατες παραγγελίες",
+  "tenant_detail.recent_stock": "Διαθέσιμο απόθεμα",
+  "tenant_detail.recent_empty": "Δεν υπάρχουν εγγραφές.",
+  "tenant_detail.view_all": "Προβολή όλων"
 }

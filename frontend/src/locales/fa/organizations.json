@@ -277,5 +277,10 @@
   "tenant_detail.count.members": "اعضا",
   "tenant_detail.count.customers": "مشتریان",
   "tenant_detail.count.leads": "سرنخ‌های فروش",
-  "tenant_detail.count.warehouses": "انبارها"
+  "tenant_detail.count.warehouses": "انبارها",
+  "tenant_detail.recent_services": "خدمات اخیر",
+  "tenant_detail.recent_orders": "سفارش‌های اخیر",
+  "tenant_detail.recent_stock": "موجودی در دسترس",
+  "tenant_detail.recent_empty": "رکوردی نیست.",
+  "tenant_detail.view_all": "مشاهده همه"
 }

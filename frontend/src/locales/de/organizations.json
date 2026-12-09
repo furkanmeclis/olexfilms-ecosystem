@@ -277,5 +277,10 @@
   "tenant_detail.count.members": "Mitglieder",
   "tenant_detail.count.customers": "Kunden",
   "tenant_detail.count.leads": "Interessenten",
-  "tenant_detail.count.warehouses": "Lager"
+  "tenant_detail.count.warehouses": "Lager",
+  "tenant_detail.recent_services": "Letzte Leistungen",
+  "tenant_detail.recent_orders": "Letzte Bestellungen",
+  "tenant_detail.recent_stock": "Verfügbarer Bestand",
+  "tenant_detail.recent_empty": "Keine Einträge.",
+  "tenant_detail.view_all": "Alle anzeigen"
 }
