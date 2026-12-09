@@ -163,6 +163,7 @@
   "complete.service_no_contract_hint": "Il contratto è stato creato con il numero {{no}}; se cambi il numero, il contratto conserva quello vecchio.",
   "complete.done": "Servizio {{no}} completato; le scorte sono state scaricate.",
   "complete.no_permission": "Non hai il permesso di completare i servizi. Il servizio resta aperto per un utente autorizzato.",
+  "complete.no_items": "Aggiungi almeno un prodotto (codice a barre) per completare il servizio. Torna al passaggio dei prodotti.",
   "parts.names.body_kaput": "Cofano",
   "parts.names.body_tavan": "Tetto",
   "parts.names.body_bagaj": "Portellone",

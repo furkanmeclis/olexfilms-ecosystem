@@ -163,6 +163,7 @@
   "complete.service_no_contract_hint": "The contract was created with number {{no}}; if you change the number, the contract keeps the old one.",
   "complete.done": "Service {{no}} completed; the stock was deducted.",
   "complete.no_permission": "You do not have permission to complete services. The service stays open for an authorized user.",
+  "complete.no_items": "Add at least one product (barcode) to complete the service. Go back to the products step.",
   "parts.names.body_kaput": "Hood",
   "parts.names.body_tavan": "Roof",
   "parts.names.body_bagaj": "Trunk lid",

@@ -163,6 +163,7 @@
   "complete.service_no_contract_hint": "合同以编号 {{no}} 创建；如修改编号，合同仍保留旧编号。",
   "complete.done": "服务 {{no}} 已完成；库存已扣减。",
   "complete.no_permission": "您没有完成服务的权限。服务将保持开启，等待授权用户处理。",
+  "complete.no_items": "请至少添加一个产品（条码）以完成服务。请返回产品步骤。",
   "parts.names.body_kaput": "引擎盖",
   "parts.names.body_tavan": "车顶",
   "parts.names.body_bagaj": "后备箱盖",
