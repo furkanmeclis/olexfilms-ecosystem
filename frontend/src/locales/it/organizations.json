@@ -277,5 +277,10 @@
   "tenant_detail.count.members": "Membri",
   "tenant_detail.count.customers": "Clienti",
   "tenant_detail.count.leads": "Lead",
-  "tenant_detail.count.warehouses": "Magazzini"
+  "tenant_detail.count.warehouses": "Magazzini",
+  "tenant_detail.recent_services": "Servizi recenti",
+  "tenant_detail.recent_orders": "Ordini recenti",
+  "tenant_detail.recent_stock": "Giacenza disponibile",
+  "tenant_detail.recent_empty": "Nessun record.",
+  "tenant_detail.view_all": "Vedi tutto"
 }

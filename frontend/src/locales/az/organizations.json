@@ -277,5 +277,10 @@
   "tenant_detail.count.members": "Üzvlər",
   "tenant_detail.count.customers": "Müştərilər",
   "tenant_detail.count.leads": "Lead-lər",
-  "tenant_detail.count.warehouses": "Anbarlar"
+  "tenant_detail.count.warehouses": "Anbarlar",
+  "tenant_detail.recent_services": "Son xidmətlər",
+  "tenant_detail.recent_orders": "Son sifarişlər",
+  "tenant_detail.recent_stock": "Mövcud stok",
+  "tenant_detail.recent_empty": "Qeyd yoxdur.",
+  "tenant_detail.view_all": "Hamısına bax"
 }

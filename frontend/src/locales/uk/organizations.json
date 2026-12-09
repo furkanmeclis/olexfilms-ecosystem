@@ -277,5 +277,10 @@
   "tenant_detail.count.members": "Учасники",
   "tenant_detail.count.customers": "Клієнти",
   "tenant_detail.count.leads": "Ліди",
-  "tenant_detail.count.warehouses": "Склади"
+  "tenant_detail.count.warehouses": "Склади",
+  "tenant_detail.recent_services": "Останні послуги",
+  "tenant_detail.recent_orders": "Останні замовлення",
+  "tenant_detail.recent_stock": "Доступний запас",
+  "tenant_detail.recent_empty": "Записів немає.",
+  "tenant_detail.view_all": "Переглянути всі"
 }

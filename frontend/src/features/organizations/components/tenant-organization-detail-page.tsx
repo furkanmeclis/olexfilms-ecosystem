@@ -19,7 +19,13 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { createColumn } from "@/components/tables";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { permissions } from "@/config/permissions";
 import { routes } from "@/config/routes";
@@ -31,6 +37,10 @@ import {
   type Organization,
 } from "@/features/organizations/services/organizations.service";
 import { ordersService } from "@/features/orders/services/orders.service";
+import {
+  stockService,
+  type StockUnitRow,
+} from "@/features/stock/services/stock.service";
 import type { components } from "@/generated/api";
 import { useActiveOrganization } from "@/hooks/use-active-organization";
 import { useCanSeePrices } from "@/hooks/use-can-see-prices";
@@ -39,6 +49,8 @@ import { useLocale } from "@/providers/locale-provider";
 import { usePermission } from "@/providers/permission-provider";
 
 type StockProduct = components["schemas"]["StockProduct"];
+type ServiceRow = components["schemas"]["Service"];
+type OrderRow = components["schemas"]["Order"];
 type OrganizationSummary = components["schemas"]["OrganizationSummary"];
 type OrganizationCounts = OrganizationSummary["counts"];
 
@@ -279,7 +291,14 @@ export function TenantOrganizationDetailPage({
           ))}
         </TabsList>
         <TabsContent value="summary" className="pt-4">
-          {tab === "summary" ? <SummaryTab org={org} counts={counts} /> : null}
+          {tab === "summary" ? (
+            <SummaryTab
+              slug={slug}
+              org={org}
+              counts={counts}
+              onOpenTab={setTab}
+            />
+          ) : null}
         </TabsContent>
         <TabsContent value="children" className="pt-4">
           {tab === "children" ? <ChildrenTab slug={slug} org={org} /> : null}
@@ -329,11 +348,15 @@ export function TenantOrganizationDetailPage({
 }
 
 function SummaryTab({
+  slug,
   org,
   counts,
+  onOpenTab,
 }: {
+  slug: string;
   org: Organization;
   counts: OrganizationCounts | undefined;
+  onOpenTab: (tab: OrganizationTab) => void;
 }) {
   const { t, format } = useLocale();
   const { can } = usePermission();
@@ -397,7 +420,264 @@ function SummaryTab({
       </Card>
       {canDiscount && org.parent ? <DiscountCard uuid={org.uuid} /> : null}
       {counts ? <CountsCard counts={counts} /> : null}
+      {can(permissions.services.read) ? (
+        <RecentServicesCard
+          slug={slug}
+          uuid={org.uuid}
+          onViewAll={() => onOpenTab("services")}
+        />
+      ) : null}
+      {can(permissions.orders.read) ? (
+        <RecentOrdersCard
+          slug={slug}
+          uuid={org.uuid}
+          onViewAll={() => onOpenTab("orders")}
+        />
+      ) : null}
+      {can(permissions.stock.read) ? (
+        <AvailableStockCard slug={slug} uuid={org.uuid} />
+      ) : null}
     </div>
+  );
+}
+
+const RECENT_LIMIT = 10;
+
+type RecentRow = {
+  key: string;
+  primary: ReactNode;
+  secondary: ReactNode;
+  trailing?: ReactNode;
+};
+
+/** Short "latest records" card of the summary tab (cari detail pattern). */
+function RecentCard({
+  testId,
+  title,
+  action,
+  isLoading,
+  isError,
+  onRetry,
+  rows,
+}: {
+  testId: string;
+  title: string;
+  action: ReactNode;
+  isLoading: boolean;
+  isError: boolean;
+  onRetry: () => void;
+  rows: RecentRow[];
+}) {
+  const { t } = useLocale();
+  return (
+    <Card data-testid={testId}>
+      <CardHeader>
+        <CardTitle className="text-base">{title}</CardTitle>
+        <CardAction>{action}</CardAction>
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <p className="text-muted-foreground text-sm">
+            {t("organizations.tenant_detail.loading")}
+          </p>
+        ) : isError ? (
+          <ErrorState title={t("common.error_generic")} onRetry={onRetry} />
+        ) : rows.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            {t("organizations.tenant_detail.recent_empty")}
+          </p>
+        ) : (
+          <ul className="divide-y">
+            {rows.map((row) => (
+              <li
+                key={row.key}
+                className="flex items-center justify-between gap-3 py-2"
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium">
+                    {row.primary}
+                  </div>
+                  <div className="text-muted-foreground truncate text-xs">
+                    {row.secondary}
+                  </div>
+                </div>
+                {row.trailing ? (
+                  <div className="shrink-0">{row.trailing}</div>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function ViewAllButton({ onClick }: { onClick: () => void }) {
+  const { t } = useLocale();
+  return (
+    <Button variant="link" size="sm" onClick={onClick}>
+      {t("organizations.tenant_detail.view_all")}
+    </Button>
+  );
+}
+
+/** Last services done by the organization (GET /v1/services). */
+function RecentServicesCard({
+  slug,
+  uuid,
+  onViewAll,
+}: {
+  slug: string;
+  uuid: string;
+  onViewAll: () => void;
+}) {
+  const { t, format } = useLocale();
+  const recent = useQuery({
+    queryKey: ["organizations", "tenant", "recent-services", uuid],
+    queryFn: () =>
+      platformRequest<{ items: ServiceRow[]; total: number }>(
+        "GET",
+        "/v1/services",
+        {
+          query: {
+            organization_uuid: uuid,
+            sort: "-created_at",
+            limit: RECENT_LIMIT,
+            offset: 0,
+          },
+        },
+      ),
+  });
+  const rows = (recent.data?.items ?? []).map((s) => ({
+    key: s.uuid,
+    primary: (
+      <Link
+        href={routes.tenant.services.detail(slug, s.uuid)}
+        className="font-mono hover:underline"
+      >
+        {s.service_no || s.uuid.slice(0, 8)}
+      </Link>
+    ),
+    secondary: [
+      format.date(s.created_at),
+      [s.plate, s.car_brand?.name, s.car_model?.name]
+        .filter(Boolean)
+        .join(" · "),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    trailing: <StatusChip label={s.status_label} />,
+  }));
+  return (
+    <RecentCard
+      testId="organization-recent-services"
+      title={t("organizations.tenant_detail.recent_services")}
+      action={<ViewAllButton onClick={onViewAll} />}
+      isLoading={recent.isLoading}
+      isError={recent.isError}
+      onRetry={() => void recent.refetch()}
+      rows={rows}
+    />
+  );
+}
+
+/** Last orders the organization placed as buyer (GET /v1/orders). */
+function RecentOrdersCard({
+  slug,
+  uuid,
+  onViewAll,
+}: {
+  slug: string;
+  uuid: string;
+  onViewAll: () => void;
+}) {
+  const { t, format } = useLocale();
+  const recent = useQuery({
+    queryKey: ["organizations", "tenant", "recent-orders", uuid],
+    queryFn: () =>
+      platformRequest<{ items: OrderRow[]; total: number }>(
+        "GET",
+        "/v1/orders",
+        {
+          query: {
+            buyer_org_uuid: uuid,
+            sort: "-created_at",
+            limit: RECENT_LIMIT,
+            offset: 0,
+          },
+        },
+      ),
+  });
+  const rows = (recent.data?.items ?? []).map((o) => ({
+    key: o.uuid,
+    primary: (
+      <Link
+        href={routes.tenant.orders.detail(slug, o.uuid)}
+        className="font-mono hover:underline"
+      >
+        {o.order_no}
+      </Link>
+    ),
+    secondary: [format.date(o.created_at), o.seller?.name]
+      .filter(Boolean)
+      .join(" · "),
+    trailing: <StatusChip label={o.status_label} />,
+  }));
+  return (
+    <RecentCard
+      testId="organization-recent-orders"
+      title={t("organizations.tenant_detail.recent_orders")}
+      action={<ViewAllButton onClick={onViewAll} />}
+      isLoading={recent.isLoading}
+      isError={recent.isError}
+      onRetry={() => void recent.refetch()}
+      rows={rows}
+    />
+  );
+}
+
+/** Available units on hand (GET /v1/stock/organizations/{uuid}/units). */
+function AvailableStockCard({ slug, uuid }: { slug: string; uuid: string }) {
+  const { t } = useLocale();
+  const recent = useQuery({
+    queryKey: ["organizations", "tenant", "available-units", uuid],
+    queryFn: () =>
+      stockService.listUnits(uuid, {
+        status: "available",
+        sort: "-updated_at",
+        limit: RECENT_LIMIT,
+        offset: 0,
+      }),
+  });
+  const rows = (recent.data?.items ?? []).map((u: StockUnitRow) => ({
+    key: u.uuid,
+    primary: (
+      <span className="font-mono" dir="ltr">
+        {u.barcode}
+      </span>
+    ),
+    secondary: `${u.product.name} · ${u.product.sku}`,
+    trailing: <StatusChip label={t(`stock.status.${u.status}`)} />,
+  }));
+  return (
+    <RecentCard
+      testId="organization-available-stock"
+      title={t("organizations.tenant_detail.recent_stock")}
+      action={
+        <Button asChild variant="link" size="sm">
+          <Link
+            href={`${routes.tenant.stock.root(slug)}?organization=${encodeURIComponent(uuid)}`}
+          >
+            {t("organizations.tenant_detail.view_all")}
+          </Link>
+        </Button>
+      }
+      isLoading={recent.isLoading}
+      isError={recent.isError}
+      onRetry={() => void recent.refetch()}
+      rows={rows}
+    />
   );
 }
 

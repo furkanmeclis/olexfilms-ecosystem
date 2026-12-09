@@ -277,5 +277,10 @@
   "tenant_detail.count.members": "成员",
   "tenant_detail.count.customers": "客户",
   "tenant_detail.count.leads": "线索",
-  "tenant_detail.count.warehouses": "仓库"
+  "tenant_detail.count.warehouses": "仓库",
+  "tenant_detail.recent_services": "最近服务",
+  "tenant_detail.recent_orders": "最近订单",
+  "tenant_detail.recent_stock": "可用库存",
+  "tenant_detail.recent_empty": "暂无记录。",
+  "tenant_detail.view_all": "查看全部"
 }
