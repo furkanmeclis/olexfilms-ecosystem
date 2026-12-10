@@ -280,6 +280,7 @@
   "tenant_detail.count.warehouses": "Склады",
   "tenant_detail.recent_services": "Последние услуги",
   "tenant_detail.recent_orders": "Последние заказы",
+  "tenant_detail.members": "Пользователи",
   "tenant_detail.recent_stock": "Доступный остаток",
   "tenant_detail.recent_empty": "Записей нет.",
   "tenant_detail.view_all": "Смотреть все"

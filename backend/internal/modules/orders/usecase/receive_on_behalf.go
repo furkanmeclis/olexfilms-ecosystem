@@ -87,23 +87,16 @@ func historyOnBehalf(raw []byte) bool {
 const MetaAutoOnDelivery = "auto_on_delivery"
 
 // receivesOnDelivery reports whether o is received for the buyer as soon as
-// the seller marks it delivered (TEC-1334): the seller is a distributor and
-// the buyer a dealer. A dealer then holds the units (and can use them)
-// without opening the order and pressing "received"; the center's orders
-// keep the buyer's own receipt.
+// the seller marks it delivered (TEC-1334, widened for remote deliveries):
+// the buyer is a dealer or a distributor, whoever sells. The buyer then
+// holds the units (and can use them) without opening the order and
+// pressing "received".
 func receivesOnDelivery(ctx context.Context, q *db.Queries, o db.Order) (bool, error) {
-	seller, err := q.GetOrganizationByID(ctx, o.SellerOrgID)
-	if err != nil {
-		return false, fmt.Errorf("orders: seller: %w", err)
-	}
-	if seller.Type != "distributor" {
-		return false, nil
-	}
 	buyer, err := q.GetOrganizationByID(ctx, o.BuyerOrgID)
 	if err != nil {
 		return false, fmt.Errorf("orders: buyer: %w", err)
 	}
-	return buyer.Type == "dealer", nil
+	return buyer.Type == "dealer" || buyer.Type == "distributor", nil
 }
 
 // receiveOnDelivery moves a just delivered order on to received for the

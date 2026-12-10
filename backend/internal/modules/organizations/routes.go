@@ -107,6 +107,8 @@ func RegisterRoutes(
 	// TEC-1216: detail summaries (counters gated by each module's read
 	// permission) for the organization and staff user detail pages.
 	mux.Handle("GET /v1/tenant/organizations/{uuid}/summary", orgsInScope(h.TenantOrganizationSummary))
+	mux.Handle("GET /v1/tenant/organizations/{uuid}/members", middleware.Chain(http.HandlerFunc(h.TenantOrganizationMembers),
+		authn, requireOrg, middleware.RequireScope(q, rbac.PermMembersRead)))
 	mux.Handle("GET /v1/tenant/users/{uuid}/summary", middleware.Chain(http.HandlerFunc(h.TenantMemberSummary), authn,
 		requireOrg, middleware.RequireScope(q, rbac.PermMembersRead)))
 	// Phone-first account opening: staff of the active organization

@@ -280,6 +280,7 @@
   "tenant_detail.count.warehouses": "المستودعات",
   "tenant_detail.recent_services": "أحدث الخدمات",
   "tenant_detail.recent_orders": "أحدث الطلبات",
+  "tenant_detail.members": "المستخدمون",
   "tenant_detail.recent_stock": "المخزون المتاح",
   "tenant_detail.recent_empty": "لا توجد سجلات.",
   "tenant_detail.view_all": "عرض الكل"

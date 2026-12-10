@@ -56,6 +56,10 @@ import {
 import { CertificateWarningBand } from "@/features/certificates";
 import { ServiceContractCard } from "@/features/services/components/service-contract-card";
 import { ServicePdfButton } from "@/features/services/components/service-pdf-button";
+import {
+  ServiceStatusMenu,
+  ServiceWarrantyLink,
+} from "@/features/services/components/service-status-menu";
 import { IntakePhotoGallery } from "@/features/photo-standard/components/intake-photo-gallery";
 import { useAccountingAccess } from "@/features/accounting/hooks/use-accounting-access";
 import { ServiceMeasurementsSection } from "@/features/measurements/components/service-measurements-section";
@@ -532,6 +536,8 @@ export function ServiceDetailPage({
                 locale={locale}
               />
             ) : null}
+            <ServiceWarrantyLink service={s} />
+            <ServiceStatusMenu service={s} />
             <ServicePdfButton
               serviceUuid={s.uuid}
               serviceNo={s.service_no}

@@ -6288,6 +6288,36 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /v1/tenant/organizations/{uuid}/members:
+    get:
+      tags: [Tenant]
+      operationId: listTenantOrganizationMembers
+      summary: Staff of an organization inside the members.read scope
+      description: >-
+        Same rows as GET /v1/tenant/members, for an organization inside the
+        caller's members.read scope (the center sees its dealers; 404
+        outside it). Deleted users are left out.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Members
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvelopeTenantMemberList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
   /v1/tenant/users/{uuid}/summary:
     get:
       tags: [Tenant]

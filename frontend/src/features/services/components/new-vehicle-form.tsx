@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { countryName, usePlateFormats } from "@/features/geo/hooks/use-geo";
 import { VinField } from "@/features/services/components/vin-field";
 import { normalizeVin, validateVin } from "@/features/services/lib/vin";
 import {
@@ -48,9 +49,13 @@ export function NewVehicleForm({
   onCreated: (vehicle: Vehicle) => void;
   onCancel: () => void;
 }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [plate, setPlate] = useState("");
   const [plateCountry, setPlateCountry] = useState("");
+  const plateFormats = usePlateFormats();
+  const plateFormat = (plateFormats.data ?? []).find(
+    (f) => f.country_iso2 === (plateCountry || "TR"),
+  );
   const [brand, setBrand] = useState<ComboboxOption | null>(null);
   const [model, setModel] = useState("");
   const [year, setYear] = useState("");
@@ -206,6 +211,7 @@ export function NewVehicleForm({
           </Label>
           <Input
             id="new-vehicle-plate"
+            placeholder={plateFormat?.example}
             name="plate"
             dir="ltr"
             className="uppercase"
@@ -221,15 +227,21 @@ export function NewVehicleForm({
             <Label htmlFor="new-vehicle-country">
               {t("services.vehicle.plate_country")}
             </Label>
-            <Input
+            <AsyncCombobox
               id="new-vehicle-country"
-              name="plate_country"
-              dir="ltr"
-              className="uppercase"
-              maxLength={2}
-              placeholder="TR"
+              data-testid="new-vehicle-country"
               value={plateCountry}
-              onChange={(e) => setPlateCountry(e.target.value)}
+              placeholder="TR"
+              options={(plateFormats.data ?? []).map((f) => ({
+                value: f.country_iso2,
+                label: `${f.country_iso2} · ${countryName(
+                  { name_en: f.country_name_en, name_tr: f.country_name_tr },
+                  locale,
+                )}`,
+              }))}
+              onValueChange={(next) => {
+                if (next) setPlateCountry(next);
+              }}
             />
           </div>
           <div className="space-y-2">

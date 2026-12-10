@@ -11,8 +11,8 @@ import (
 // TEC-1334: when the distributor marks a dealer's order delivered, the
 // dealer receives it at once (no "received" press): the unit is available
 // in the dealer's stock and the history shows delivered then received on
-// the buyer's behalf. A center -> distributor order still waits for the
-// buyer's own receipt.
+// the buyer's behalf. A center -> distributor delivery is received for the
+// distributor the same way.
 func TestIntegrationOrdersDistributorDeliveryReceivesForDealer(t *testing.T) {
 	it := newIntegration(t)
 	ctx := context.Background()
@@ -26,20 +26,17 @@ func TestIntegrationOrdersDistributorDeliveryReceivesForDealer(t *testing.T) {
 		return st
 	}
 
-	// Center -> distributor: delivered stays delivered (center sale).
+	// Center -> distributor: delivered means received for the distributor.
 	a := it.openPreparing(f.distTok, f.staffTok, []any{map[string]any{"product_uuid": f.piece.Uuid.String(), "quantity": 1}})
 	it.shipOrder(f.staffTok, a, [][]map[string]any{{{"barcode": f.u1.Barcode}}})
 	if code, ec := it.transition(f.staffTok, a.UUID, "delivered"); code != http.StatusOK {
 		t.Fatalf("center delivered = %d %s", code, ec)
 	}
-	if v := it.orderCall("GET", "/v1/orders/"+a.UUID, f.distTok, nil, http.StatusOK); v.Status != "delivered" {
+	if v := it.orderCall("GET", "/v1/orders/"+a.UUID, f.distTok, nil, http.StatusOK); v.Status != "received" {
 		t.Fatalf("center order status = %s", v.Status)
 	}
-	if st := state(f.u1); st.Status != "in_transit" {
+	if st := state(f.u1); st.Status != "available" || st.OwnerID != f.dist.ID {
 		t.Fatalf("u1 after center delivery = %+v", st)
-	}
-	if code, ec := it.transition(f.distTok, a.UUID, "received"); code != http.StatusOK {
-		t.Fatalf("distributor receive = %d %s", code, ec)
 	}
 
 	// Distributor -> dealer: delivered means received for the dealer.

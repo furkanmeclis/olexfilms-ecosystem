@@ -280,6 +280,7 @@
   "tenant_detail.count.warehouses": "Warehouses",
   "tenant_detail.recent_services": "Recent services",
   "tenant_detail.recent_orders": "Recent orders",
+  "tenant_detail.members": "Users",
   "tenant_detail.recent_stock": "Available stock",
   "tenant_detail.recent_empty": "No records.",
   "tenant_detail.view_all": "View all"

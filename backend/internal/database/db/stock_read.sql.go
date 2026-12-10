@@ -97,7 +97,10 @@ WITH held AS (
     SELECT s.unit_id, s.owner_type, s.owner_id, s.updated_at
     FROM unit_current_state s
     WHERE s.holder_org_id = $11
-      AND s.owner_type IN ('organization', 'warehouse_location')
+      -- A unit consumed in the organization's service (owner service,
+      -- used) shows on the consumed tab (status=used).
+      AND (s.owner_type IN ('organization', 'warehouse_location')
+           OR (s.owner_type = 'service' AND s.status = 'used'))
     UNION ALL
     SELECT h.unit_id, NULL::varchar AS owner_type, NULL::bigint AS owner_id, MAX(h.updated_at) AS updated_at
     FROM fixed_barcode_holdings h
@@ -519,7 +522,10 @@ WITH held AS (
     SELECT s.unit_id, 1::int AS quantity, s.owner_type, s.owner_id, s.updated_at
     FROM unit_current_state s
     WHERE s.holder_org_id = $16
-      AND s.owner_type IN ('organization', 'warehouse_location')
+      -- A unit consumed in the organization's service (owner service,
+      -- used) shows on the consumed tab (status=used).
+      AND (s.owner_type IN ('organization', 'warehouse_location')
+           OR (s.owner_type = 'service' AND s.status = 'used'))
     UNION ALL
     SELECT h.unit_id, SUM(h.quantity_on_hand)::int AS quantity,
            NULL::varchar AS owner_type, NULL::bigint AS owner_id, MAX(h.updated_at) AS updated_at

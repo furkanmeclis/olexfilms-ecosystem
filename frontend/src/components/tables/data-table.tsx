@@ -42,6 +42,13 @@ export function DataTable<TData>({
 }: DataTableProps<TData>) {
   const { t } = useLocale();
   const isMobile = useIsMobile();
+  // After the first load, a refetch (new search, filter, page) keeps the
+  // table and its toolbar mounted with the last rows, so the search input
+  // keeps focus instead of being swapped for a skeleton.
+  const [settled, setSettled] = useState<{ data: TData[] } | null>(null);
+  if (!isLoading && settled?.data !== data) setSettled({ data });
+  const refetching = Boolean(isLoading && settled);
+  const shownData = refetching && settled ? settled.data : data;
   const [reorderModeRequested, setReorderModeRequested] = useState(false);
   const [editingCell, setEditingCell] = useState<{
     rowId: string;
@@ -78,7 +85,7 @@ export function DataTable<TData>({
     resetAll,
   } = useDataTable({
     columns: columnsWithReorder,
-    data,
+    data: shownData,
     getRowId: resolvedGetRowId,
     features,
     manual,
@@ -102,7 +109,7 @@ export function DataTable<TData>({
   const toolbarNode: ReactNode =
     typeof toolbar === "function" ? toolbar(table) : toolbar;
 
-  if (isLoading) {
+  if (isLoading && !refetching) {
     return (
       <div className={cn("space-y-3", className)}>
         <Skeleton className="h-9 w-full max-w-sm" />
@@ -127,7 +134,7 @@ export function DataTable<TData>({
   const hasRows = table.getRowModel().rows.length > 0;
   const columnCount = table.getVisibleLeafColumns().length;
 
-  const emptyMessage = !data.length
+  const emptyMessage = !shownData.length
     ? {
         title: emptyTitle ?? t("common.empty_title"),
         description: emptyDescription ?? t("common.empty_description"),
@@ -140,7 +147,10 @@ export function DataTable<TData>({
       : null;
 
   return (
-    <div className={cn("space-y-3", className)}>
+    <div
+      className={cn("space-y-3", className)}
+      aria-busy={refetching || undefined}
+    >
       <DataTableToolbar
         table={table}
         features={resolvedFeatures}
