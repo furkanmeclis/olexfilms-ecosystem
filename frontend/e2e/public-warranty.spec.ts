@@ -123,7 +123,7 @@ test("the language menu switches the page to Arabic (RTL)", async ({
   await expect(page).toHaveURL(
     new RegExp(`/warranty/${E2E_WARRANTY.ok}\\?lang=ar$`),
   );
-  await expect(page.locator("main")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("main[dir]")).toHaveAttribute("dir", "rtl");
   await expect(page.locator('[data-slot="plate"]')).toHaveText("34 ABC 112");
 });
 
