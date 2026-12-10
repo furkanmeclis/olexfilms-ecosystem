@@ -134,7 +134,7 @@ describe("useServerListState", () => {
     expect(result.params.name).toBeUndefined();
 
     act(() => {
-      vi.advanceTimersByTime(300);
+      vi.advanceTimersByTime(600);
     });
     expect(result.params.name).toBe("ali");
     expect(result.filterParams).toEqual({
@@ -157,7 +157,7 @@ describe("useServerListState", () => {
     expect(result.params.offset).toBe(0);
     expect(result.params.q).toBeUndefined();
     act(() => {
-      vi.advanceTimersByTime(300);
+      vi.advanceTimersByTime(600);
     });
     expect(result.params.q).toBe("foo");
   });

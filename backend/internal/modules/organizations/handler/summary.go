@@ -53,3 +53,24 @@ func (h *Handler) TenantMemberSummary(w http.ResponseWriter, r *http.Request) {
 	}
 	response.JSON(w, r, http.StatusOK, out)
 }
+
+// TenantOrganizationMembers (GET /v1/tenant/organizations/{uuid}/members):
+// the staff of an organization inside the caller's members.read scope.
+func (h *Handler) TenantOrganizationMembers(w http.ResponseWriter, r *http.Request) {
+	f, ok := scopefilter.From(r.Context())
+	if !ok {
+		response.Forbidden(w, r, "Missing permission: "+rbac.PermMembersRead)
+		return
+	}
+	id, err := uuid.Parse(r.PathValue("uuid"))
+	if err != nil {
+		response.BadRequest(w, r, response.CodeValidationError, "organization uuid is invalid")
+		return
+	}
+	rows, err := h.svc.MembersInScope(r.Context(), f, id)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	response.JSON(w, r, http.StatusOK, map[string]any{"items": rows})
+}

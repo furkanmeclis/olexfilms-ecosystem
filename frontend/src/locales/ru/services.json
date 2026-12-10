@@ -16,6 +16,7 @@
   "wizard.km_invalid": "Введите целое число от 0 до 5 000 000.",
   "wizard.package": "Пакет",
   "wizard.package_hint": "Применённый пакет, например «PPF на весь кузов».",
+  "wizard.package_placeholder": "напр. Comfortline, Highline, Elegance",
   "wizard.create_draft": "Создать черновик и продолжить",
   "wizard.save_continue": "Сохранить и продолжить",
   "wizard.saved": "Услуга сохранена.",

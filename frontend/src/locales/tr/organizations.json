@@ -280,6 +280,7 @@
   "tenant_detail.count.warehouses": "Depolar",
   "tenant_detail.recent_services": "Son hizmetler",
   "tenant_detail.recent_orders": "Son siparişler",
+  "tenant_detail.members": "Kullanıcılar",
   "tenant_detail.recent_stock": "Kullanılabilir stok",
   "tenant_detail.recent_empty": "Kayıt yok.",
   "tenant_detail.view_all": "Tümünü gör"

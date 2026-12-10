@@ -16,6 +16,7 @@
   "wizard.km_invalid": "Introduzca un número entero entre 0 y 5.000.000.",
   "wizard.package": "Paquete",
   "wizard.package_hint": "El paquete aplicado, por ejemplo «PPF carrocería completa».",
+  "wizard.package_placeholder": "p. ej. Comfortline, Highline, Elegance",
   "wizard.create_draft": "Crear borrador y continuar",
   "wizard.save_continue": "Guardar y continuar",
   "wizard.saved": "Servicio guardado.",

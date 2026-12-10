@@ -16,6 +16,7 @@
   "wizard.km_invalid": "0 और 5,000,000 के बीच एक पूर्ण संख्या दर्ज करें।",
   "wizard.package": "पैकेज",
   "wizard.package_hint": "लागू किया गया पैकेज, जैसे \"फुल बॉडी PPF\"।",
+  "wizard.package_placeholder": "Comfortline, Highline, Elegance…",
   "wizard.create_draft": "ड्राफ़्ट बनाएँ और जारी रखें",
   "wizard.save_continue": "सहेजें और जारी रखें",
   "wizard.saved": "सर्विस सहेजी गई।",

@@ -294,6 +294,7 @@ export function CustomerVehicleStep({
           data-testid="service-package"
           maxLength={255}
           value={pkg}
+          placeholder={t("services.wizard.package_placeholder")}
           disabled={locked && !service?.editable}
           onChange={(e) => setPkg(e.target.value)}
         />

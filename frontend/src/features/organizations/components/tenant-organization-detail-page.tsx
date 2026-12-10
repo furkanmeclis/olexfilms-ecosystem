@@ -51,6 +51,7 @@ import { usePermission } from "@/providers/permission-provider";
 type StockProduct = components["schemas"]["StockProduct"];
 type ServiceRow = components["schemas"]["Service"];
 type OrderRow = components["schemas"]["Order"];
+type MemberRow = components["schemas"]["TenantMemberListItem"];
 type OrganizationSummary = components["schemas"]["OrganizationSummary"];
 type OrganizationCounts = OrganizationSummary["counts"];
 
@@ -437,6 +438,9 @@ function SummaryTab({
       {can(permissions.stock.read) ? (
         <AvailableStockCard slug={slug} uuid={org.uuid} />
       ) : null}
+      {can(permissions.members.read) ? (
+        <MembersCard slug={slug} uuid={org.uuid} />
+      ) : null}
     </div>
   );
 }
@@ -632,6 +636,48 @@ function RecentOrdersCard({
       isLoading={recent.isLoading}
       isError={recent.isError}
       onRetry={() => void recent.refetch()}
+      rows={rows}
+    />
+  );
+}
+
+/** Staff of the organization (GET /v1/tenant/organizations/{uuid}/members). */
+function MembersCard({ slug, uuid }: { slug: string; uuid: string }) {
+  const { t } = useLocale();
+  const members = useQuery({
+    queryKey: ["organizations", "tenant", "members", uuid],
+    queryFn: () =>
+      platformRequest<{ items: MemberRow[] }>(
+        "GET",
+        `/v1/tenant/organizations/${uuid}/members`,
+      ),
+  });
+  const rows = (members.data?.items ?? []).map((m) => ({
+    key: m.uuid,
+    primary: (
+      <Link
+        href={routes.tenant.users.detail(slug, m.uuid)}
+        className="hover:underline"
+      >
+        {[m.name, m.surname].filter(Boolean).join(" ") || m.email || "—"}
+      </Link>
+    ),
+    secondary: m.email ?? "",
+    trailing: (
+      <StatusChip
+        label={t(`organizations.roles.${m.role}`)}
+        tone={m.status === "active" ? "success" : "default"}
+      />
+    ),
+  }));
+  return (
+    <RecentCard
+      testId="organization-members"
+      title={t("organizations.tenant_detail.members")}
+      action={null}
+      isLoading={members.isLoading}
+      isError={members.isError}
+      onRetry={() => void members.refetch()}
       rows={rows}
     />
   );

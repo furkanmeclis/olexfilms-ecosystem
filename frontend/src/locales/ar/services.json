@@ -16,6 +16,7 @@
   "wizard.km_invalid": "أدخل عددًا صحيحًا بين 0 و5,000,000.",
   "wizard.package": "الباقة",
   "wizard.package_hint": "الباقة المطبقة، مثل \"PPF لكامل الهيكل\".",
+  "wizard.package_placeholder": "Comfortline, Highline, Elegance…",
   "wizard.create_draft": "إنشاء مسودة والمتابعة",
   "wizard.save_continue": "حفظ ومتابعة",
   "wizard.saved": "تم حفظ الخدمة.",

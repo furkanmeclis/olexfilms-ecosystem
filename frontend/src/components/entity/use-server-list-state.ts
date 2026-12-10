@@ -88,7 +88,7 @@ export function useServerListState<TData = unknown>(
   const {
     initialPageSize = 20,
     initialSort,
-    searchDebounceMs = 300,
+    searchDebounceMs = 600,
     columns,
     filterParams,
     persistKey,

@@ -3534,6 +3534,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenant/organizations/{uuid}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Staff of an organization inside the members.read scope
+         * @description Same rows as GET /v1/tenant/members, for an organization inside the caller's members.read scope (the center sees its dealers; 404 outside it). Deleted users are left out.
+         */
+        get: operations["listTenantOrganizationMembers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/tenant/users/{uuid}/summary": {
         parameters: {
             query?: never;
@@ -42847,6 +42867,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvelopeOrganizationSummary"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listTenantOrganizationMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Members */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeTenantMemberList"];
                 };
             };
             401: components["responses"]["Unauthenticated"];

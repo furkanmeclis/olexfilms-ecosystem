@@ -280,6 +280,7 @@
   "tenant_detail.count.warehouses": "Almacenes",
   "tenant_detail.recent_services": "Servicios recientes",
   "tenant_detail.recent_orders": "Pedidos recientes",
+  "tenant_detail.members": "Usuarios",
   "tenant_detail.recent_stock": "Stock disponible",
   "tenant_detail.recent_empty": "Sin registros.",
   "tenant_detail.view_all": "Ver todo"

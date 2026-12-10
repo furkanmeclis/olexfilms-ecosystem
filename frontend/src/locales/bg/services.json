@@ -16,6 +16,7 @@
   "wizard.km_invalid": "Въведете цяло число от 0 до 5 000 000.",
   "wizard.package": "Пакет",
   "wizard.package_hint": "Приложеният пакет, например „PPF за цялото тяло“.",
+  "wizard.package_placeholder": "напр. Comfortline, Highline, Elegance",
   "wizard.create_draft": "Създай чернова и продължи",
   "wizard.save_continue": "Запази и продължи",
   "wizard.saved": "Услугата е запазена.",

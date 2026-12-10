@@ -200,3 +200,24 @@ func (s *Service) MemberSummaryInScope(ctx context.Context, f scopefilter.Filter
 	}
 	return out, nil
 }
+
+// MembersInScope lists the staff of an organization inside the caller's
+// members.read scope (the center's dealer detail page); 404 outside it.
+func (s *Service) MembersInScope(ctx context.Context, f scopefilter.Filter, id uuid.UUID) ([]db.ListOrganizationMembersRow, error) {
+	row, err := s.brandOrg(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	o := row.Organization
+	if !f.AllowsOrg(o.ID, o.BrandID) {
+		return nil, ErrNotFound
+	}
+	rows, err := s.q.ListOrganizationMembers(ctx, o.ID)
+	if err != nil {
+		return nil, fmt.Errorf("organizations: members: %w", err)
+	}
+	if rows == nil {
+		rows = []db.ListOrganizationMembersRow{}
+	}
+	return rows, nil
+}

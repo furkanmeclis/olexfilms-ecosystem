@@ -280,6 +280,7 @@
   "tenant_detail.count.warehouses": "गोदाम",
   "tenant_detail.recent_services": "हाल की सेवाएँ",
   "tenant_detail.recent_orders": "हाल के ऑर्डर",
+  "tenant_detail.members": "उपयोगकर्ता",
   "tenant_detail.recent_stock": "उपलब्ध स्टॉक",
   "tenant_detail.recent_empty": "कोई रिकॉर्ड नहीं।",
   "tenant_detail.view_all": "सभी देखें"
