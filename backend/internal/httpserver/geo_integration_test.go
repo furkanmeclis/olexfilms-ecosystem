@@ -268,8 +268,8 @@ func TestIntegrationPlateValidation(t *testing.T) {
 	if code, ec, _ := check("NL", "AB-123-C"); code != http.StatusOK {
 		t.Fatalf("NL valid: %d %s", code, ec)
 	}
-	if code, _, _ := check("FR", "AB-123-CD"); code != http.StatusNotFound {
-		t.Fatalf("no FR format: %d", code)
+	if code, _, _ := check("JP", "AB-123-CD"); code != http.StatusNotFound {
+		t.Fatalf("no JP format: %d", code)
 	}
 
 	code, env := it.do("GET", "/v1/plate-formats", hostOlex, admin, nil)
@@ -284,26 +284,26 @@ func TestIntegrationPlateValidation(t *testing.T) {
 	// Admin CRUD: a lookahead regex is not RE2 and is rejected.
 	t.Cleanup(func() {
 		_, _ = it.pool.Exec(context.Background(),
-			"DELETE FROM plate_formats WHERE country_id = (SELECT id FROM countries WHERE iso2 = 'FR')")
+			"DELETE FROM plate_formats WHERE country_id = (SELECT id FROM countries WHERE iso2 = 'JP')")
 	})
 	if code, _ := it.do("POST", "/v1/platform/plate-formats", hostOlex, admin, map[string]any{
-		"country": "FR", "regex": "^(?=A)[A-Z]{2}$", "country_label": "F",
+		"country": "JP", "regex": "^(?=A)[A-Z]{2}$", "country_label": "J",
 	}); code != http.StatusUnprocessableEntity {
 		t.Fatalf("lookahead regex: %d", code)
 	}
 	if code, env := it.do("POST", "/v1/platform/plate-formats", hostOlex, admin, map[string]any{
-		"country": "FR", "regex": "^[A-Z]{2}[0-9]{3}[A-Z]{2}$", "country_label": "F", "example": "AB-123-CD",
+		"country": "JP", "regex": "^[A-Z]{2}[0-9]{3}[A-Z]{2}$", "country_label": "J", "example": "AB-123-CD",
 	}); code != http.StatusCreated {
-		t.Fatalf("create FR: %d %s", code, errCode(env))
+		t.Fatalf("create JP: %d %s", code, errCode(env))
 	}
-	if code, _, _ := check("FR", "AB-123-CD"); code != http.StatusOK {
-		t.Fatalf("FR valid after create: %d", code)
+	if code, _, _ := check("JP", "AB-123-CD"); code != http.StatusOK {
+		t.Fatalf("JP valid after create: %d", code)
 	}
-	if code, _ := it.do("PATCH", "/v1/platform/plate-formats/FR", hostOlex, admin, map[string]any{"is_active": false}); code != http.StatusOK {
-		t.Fatalf("deactivate FR: %d", code)
+	if code, _ := it.do("PATCH", "/v1/platform/plate-formats/JP", hostOlex, admin, map[string]any{"is_active": false}); code != http.StatusOK {
+		t.Fatalf("deactivate JP: %d", code)
 	}
-	if code, _ := it.do("DELETE", "/v1/platform/plate-formats/FR", hostOlex, admin, nil); code != http.StatusOK {
-		t.Fatalf("delete FR: %d", code)
+	if code, _ := it.do("DELETE", "/v1/platform/plate-formats/JP", hostOlex, admin, nil); code != http.StatusOK {
+		t.Fatalf("delete JP: %d", code)
 	}
 }
 
