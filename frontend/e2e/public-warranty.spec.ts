@@ -116,15 +116,17 @@ test("the language menu switches the page to Arabic (RTL)", async ({
 }) => {
   await page.goto(`/warranty/${E2E_WARRANTY.ok}?lang=en`);
 
-  const menu = page.locator('[data-slot="language-menu"]');
+  const menu = page.locator('[data-slot="language-menu"]').first();
   await menu.locator("summary").click();
   await menu.locator('a[hreflang="ar"]').click();
 
   await expect(page).toHaveURL(
     new RegExp(`/warranty/${E2E_WARRANTY.ok}\\?lang=ar$`),
   );
-  await expect(page.locator("main[dir]")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator('[data-slot="plate"]')).toHaveText("34 ABC 112");
+  await expect(page.locator("main[dir]").first()).toHaveAttribute("dir", "rtl");
+  await expect(page.locator('[data-slot="plate"]').first()).toHaveText(
+    "34 ABC 112",
+  );
 });
 
 test("the page fits a phone without horizontal scroll", async ({ page }) => {
