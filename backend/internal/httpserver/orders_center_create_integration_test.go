@@ -172,8 +172,8 @@ func TestIntegrationOrdersCenterCreatesForDealer(t *testing.T) {
 	}
 	prep := it.orderCall("GET", "/v1/orders/"+o.UUID, staffTok, nil, http.StatusOK)
 	it.shipOrder(staffTok, prep, [][]map[string]any{{{"barcode": u1.Barcode}}, {{"barcode": u2.Barcode}}})
-	// The seller marks it delivered (status only, with a note); only the
-	// buyer can, and the dealer then receives it.
+	// The seller marks it delivered (with a note); a remote delivery is the
+	// dealer's receipt at once, the units go into its stock.
 	if code, ec := it.transition(dealerTok, o.UUID, "delivered"); code != http.StatusForbidden {
 		t.Fatalf("dealer delivered = %d %s", code, ec)
 	}
@@ -186,12 +186,10 @@ func TestIntegrationOrdersCenterCreatesForDealer(t *testing.T) {
 		Status      string  `json:"status"`
 		DeliveredAt *string `json:"delivered_at"`
 	}
-	if err := json.Unmarshal(env.Data, &del); err != nil || del.Status != "delivered" || del.DeliveredAt == nil {
+	if err := json.Unmarshal(env.Data, &del); err != nil || del.Status != "received" || del.DeliveredAt == nil {
 		t.Fatalf("delivered view = %+v %v", del, err)
 	}
-	if n := it.countRows(`SELECT COUNT(*) FROM stock_movements WHERE unit_id = $1 AND type = 'received'`, u1.ID); n != 0 {
-		t.Fatalf("received movements before receipt = %d", n)
-	}
+	// Pressing "received" afterwards is a no-op answer.
 	if code, ec := it.transition(dealerTok, o.UUID, "received"); code != http.StatusOK {
 		t.Fatalf("received = %d %s", code, ec)
 	}
