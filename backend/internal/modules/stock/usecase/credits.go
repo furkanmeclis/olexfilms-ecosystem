@@ -157,8 +157,26 @@ func (s *UnitCredits) Increase(ctx context.Context, unitUUID uuid.UUID, in Incre
 	if err != nil {
 		return nil, err
 	}
+	if out != nil {
+		// Super admin only route: the flag is always visible here.
+		if out.LegacyEstimate, err = legacyEstimate(ctx, q, u.ID); err != nil {
+			return nil, err
+		}
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("stock: commit: %w", err)
 	}
 	return out, nil
+}
+
+// legacyEstimate reports whether the unit's credits are a legacy estimate.
+func legacyEstimate(ctx context.Context, q *db.Queries, unitID int64) (bool, error) {
+	b, err := q.GetUnitCreditBalance(ctx, unitID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("stock: legacy estimate: %w", err)
+	}
+	return b.LegacyEstimate, nil
 }

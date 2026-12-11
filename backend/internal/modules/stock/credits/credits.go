@@ -49,6 +49,9 @@ const (
 	TypeServiceFinish = "service_finish"
 	TypeServiceRefund = "service_refund"
 	TypeIncrease      = "increase"
+	// TypeLegacyRestore gives a reopened legacy unit its remaining credits
+	// back (total unchanged; cmd/legacy-credits).
+	TypeLegacyRestore = "legacy_restore"
 )
 
 // MaxCredits bounds a product default, a plotter override and an increase.
@@ -405,4 +408,32 @@ func view(b db.UnitCreditBalance) Balance {
 		Total: creditamt.Of(b.CreditsTotal), Remaining: creditamt.Of(b.CreditsRemaining),
 		Used: b.UsedCount, Opened: true,
 	}
+}
+
+// RestoreLegacy gives a migrated unit back the credits its legacy uses left
+// (total − uses; the legacy hub let a used unit be selected again) and
+// flags the balance as a legacy estimate. Idempotent per unit.
+func RestoreLegacy(ctx context.Context, q *db.Queries, u db.Unit, a Actor) (Balance, error) {
+	cur, err := q.LockUnitCreditBalance(ctx, u.ID)
+	if err != nil {
+		return Balance{}, fmt.Errorf("credits: legacy balance: %w", err)
+	}
+	b := view(cur)
+	delta := b.Total - creditamt.FromInt(int64(b.Used)) - b.Remaining
+	if delta > 0 {
+		nb, err := post(ctx, q, u, a, entry{
+			typ: TypeLegacyRestore, remaining: delta,
+			reason: "legacy credits: total minus legacy uses",
+			key:    "credit:unit:" + strconv.FormatInt(u.ID, 10) + ":legacy_restore",
+			meta:   map[string]any{"legacy_estimate": true},
+		})
+		if err != nil {
+			return Balance{}, err
+		}
+		b = view(nb)
+	}
+	if err := q.SetUnitCreditLegacyEstimate(ctx, u.ID); err != nil {
+		return Balance{}, fmt.Errorf("credits: legacy flag: %w", err)
+	}
+	return b, nil
 }

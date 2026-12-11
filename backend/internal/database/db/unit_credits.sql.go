@@ -19,7 +19,7 @@ SET credits_total = credits_total + $1::numeric,
     used_count = used_count + $3::int,
     last_movement_id = $4
 WHERE unit_id = $5
-RETURNING unit_id, organization_id, brand_id, credits_total, credits_remaining, used_count, last_movement_id, created_at, updated_at
+RETURNING unit_id, organization_id, brand_id, credits_total, credits_remaining, used_count, last_movement_id, created_at, updated_at, legacy_estimate
 `
 
 type ApplyUnitCreditMovementParams struct {
@@ -49,12 +49,13 @@ func (q *Queries) ApplyUnitCreditMovement(ctx context.Context, arg ApplyUnitCred
 		&i.LastMovementID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LegacyEstimate,
 	)
 	return i, err
 }
 
 const getUnitCreditBalance = `-- name: GetUnitCreditBalance :one
-SELECT unit_id, organization_id, brand_id, credits_total, credits_remaining, used_count, last_movement_id, created_at, updated_at FROM unit_credit_balances WHERE unit_id = $1
+SELECT unit_id, organization_id, brand_id, credits_total, credits_remaining, used_count, last_movement_id, created_at, updated_at, legacy_estimate FROM unit_credit_balances WHERE unit_id = $1
 `
 
 func (q *Queries) GetUnitCreditBalance(ctx context.Context, unitID int64) (UnitCreditBalance, error) {
@@ -70,6 +71,7 @@ func (q *Queries) GetUnitCreditBalance(ctx context.Context, unitID int64) (UnitC
 		&i.LastMovementID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LegacyEstimate,
 	)
 	return i, err
 }
@@ -96,7 +98,7 @@ INSERT INTO unit_credit_balances (
     $1, $2, $3, $4,
     $5, $6, $7
 )
-RETURNING unit_id, organization_id, brand_id, credits_total, credits_remaining, used_count, last_movement_id, created_at, updated_at
+RETURNING unit_id, organization_id, brand_id, credits_total, credits_remaining, used_count, last_movement_id, created_at, updated_at, legacy_estimate
 `
 
 type InsertUnitCreditBalanceParams struct {
@@ -130,6 +132,7 @@ func (q *Queries) InsertUnitCreditBalance(ctx context.Context, arg InsertUnitCre
 		&i.LastMovementID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LegacyEstimate,
 	)
 	return i, err
 }
@@ -200,6 +203,60 @@ func (q *Queries) InsertUnitCreditMovement(ctx context.Context, arg InsertUnitCr
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const listLegacyCreditReopenCandidates = `-- name: ListLegacyCreditReopenCandidates :many
+SELECT b.unit_id, b.credits_total, b.credits_remaining, b.used_count,
+       st.owner_id AS service_id, st.holder_org_id, u.barcode
+FROM unit_credit_balances b
+JOIN unit_current_state st ON st.unit_id = b.unit_id
+JOIN units u ON u.id = b.unit_id
+WHERE st.status = 'used' AND st.owner_type = 'service' AND st.holder_org_id IS NOT NULL
+  AND u.unit_kind = 'serial' AND u.initial_meters IS NULL
+  AND b.used_count < b.credits_total
+  AND NOT EXISTS (SELECT 1 FROM unit_credit_movements m WHERE m.unit_id = b.unit_id AND m.type <> 'migration')
+ORDER BY b.unit_id
+`
+
+type ListLegacyCreditReopenCandidatesRow struct {
+	UnitID           int64          `json:"unit_id"`
+	CreditsTotal     pgtype.Numeric `json:"credits_total"`
+	CreditsRemaining pgtype.Numeric `json:"credits_remaining"`
+	UsedCount        int32          `json:"used_count"`
+	ServiceID        int64          `json:"service_id"`
+	HolderOrgID      int64          `json:"holder_org_id"`
+	Barcode          string         `json:"barcode"`
+}
+
+// Legacy units the migration left used up although the legacy hub let a
+// used unit be selected again: serial pieces consumed in a service, with
+// only the migration credit movement and fewer uses than credits.
+func (q *Queries) ListLegacyCreditReopenCandidates(ctx context.Context) ([]ListLegacyCreditReopenCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, listLegacyCreditReopenCandidates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLegacyCreditReopenCandidatesRow{}
+	for rows.Next() {
+		var i ListLegacyCreditReopenCandidatesRow
+		if err := rows.Scan(
+			&i.UnitID,
+			&i.CreditsTotal,
+			&i.CreditsRemaining,
+			&i.UsedCount,
+			&i.ServiceID,
+			&i.HolderOrgID,
+			&i.Barcode,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listUnitCreditDrift = `-- name: ListUnitCreditDrift :many
@@ -417,7 +474,7 @@ func (q *Queries) ListUnitCreditServices(ctx context.Context, unitID int64) ([]L
 }
 
 const lockUnitCreditBalance = `-- name: LockUnitCreditBalance :one
-SELECT unit_id, organization_id, brand_id, credits_total, credits_remaining, used_count, last_movement_id, created_at, updated_at FROM unit_credit_balances WHERE unit_id = $1 FOR UPDATE
+SELECT unit_id, organization_id, brand_id, credits_total, credits_remaining, used_count, last_movement_id, created_at, updated_at, legacy_estimate FROM unit_credit_balances WHERE unit_id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockUnitCreditBalance(ctx context.Context, unitID int64) (UnitCreditBalance, error) {
@@ -433,8 +490,18 @@ func (q *Queries) LockUnitCreditBalance(ctx context.Context, unitID int64) (Unit
 		&i.LastMovementID,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.LegacyEstimate,
 	)
 	return i, err
+}
+
+const setUnitCreditLegacyEstimate = `-- name: SetUnitCreditLegacyEstimate :exec
+UPDATE unit_credit_balances SET legacy_estimate = true WHERE unit_id = $1
+`
+
+func (q *Queries) SetUnitCreditLegacyEstimate(ctx context.Context, unitID int64) error {
+	_, err := q.db.Exec(ctx, setUnitCreditLegacyEstimate, unitID)
+	return err
 }
 
 const sumUnitCreditsByItem = `-- name: SumUnitCreditsByItem :one

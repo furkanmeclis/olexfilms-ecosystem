@@ -132,3 +132,21 @@ SET credits_total = EXCLUDED.credits_total,
     credits_remaining = EXCLUDED.credits_remaining,
     used_count = EXCLUDED.used_count,
     last_movement_id = EXCLUDED.last_movement_id;
+
+-- name: ListLegacyCreditReopenCandidates :many
+-- Legacy units the migration left used up although the legacy hub let a
+-- used unit be selected again: serial pieces consumed in a service, with
+-- only the migration credit movement and fewer uses than credits.
+SELECT b.unit_id, b.credits_total, b.credits_remaining, b.used_count,
+       st.owner_id AS service_id, st.holder_org_id, u.barcode
+FROM unit_credit_balances b
+JOIN unit_current_state st ON st.unit_id = b.unit_id
+JOIN units u ON u.id = b.unit_id
+WHERE st.status = 'used' AND st.owner_type = 'service' AND st.holder_org_id IS NOT NULL
+  AND u.unit_kind = 'serial' AND u.initial_meters IS NULL
+  AND b.used_count < b.credits_total
+  AND NOT EXISTS (SELECT 1 FROM unit_credit_movements m WHERE m.unit_id = b.unit_id AND m.type <> 'migration')
+ORDER BY b.unit_id;
+
+-- name: SetUnitCreditLegacyEstimate :exec
+UPDATE unit_credit_balances SET legacy_estimate = true WHERE unit_id = sqlc.arg(unit_id);

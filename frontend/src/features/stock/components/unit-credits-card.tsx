@@ -106,6 +106,16 @@ export function UnitCreditsCard({
         <CardTitle className="flex items-center gap-2">
           <Coins className="size-4" />
           {t("stock.credits.title")}
+          {credits.legacy_estimate ? (
+            <Badge
+              variant="outline"
+              className="text-xs"
+              data-testid="credits-legacy-estimate"
+              title={t("stock.credits.legacy_estimate_hint")}
+            >
+              {t("stock.credits.legacy_estimate")}
+            </Badge>
+          ) : null}
         </CardTitle>
         {isSuperAdmin ? (
           <Button

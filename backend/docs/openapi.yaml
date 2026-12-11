@@ -45623,6 +45623,11 @@ components:
         credits_total: { type: number }
         credits_remaining: { type: number }
         used_count: { type: integer, description: Services the unit is used in (not refunded) }
+        legacy_estimate:
+          type: boolean
+          description: >-
+            The credits are estimated from the legacy service history
+            (migration); true only for the center and the platform.
         services:
           type: array
           description: Services the unit was selected in (in the viewer's reach), newest first.
@@ -45646,7 +45651,7 @@ components:
               uuid: { type: string, format: uuid }
               type:
                 type: string
-                enum: [opening, migration, service_use, service_finish, service_refund, increase]
+                enum: [opening, migration, service_use, service_finish, service_refund, increase, legacy_restore]
               total_delta: { type: number }
               remaining_delta: { type: number }
               reason: { type: [string, "null"] }
