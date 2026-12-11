@@ -543,7 +543,7 @@
   "import.title": "Exceldən sifariş yüklə",
   "import.description": "Hər alıcıya bir sifariş açılır; dərhal hazırlanır, göndərilir və təhvil verilir, barkodlar alıcının anbarına istifadəyə hazır düşür.",
   "import.step_template": "Şablonu endirin: alıcılarınız və satıla bilən anbarınız içində hazırdır.",
-  "import.step_fill": "Sifariş vərəqində hər sətrə alıcı və barkod yazın (sabit barkodda say, rulonda metr).",
+  "import.step_fill": "Sifariş vərəqinin hər sətrinə alıcı və barkod yazın (sabit barkodda ədəd, rulonda metr). Sistemdə olmayan barkod üçün SKU və Depo/Raf yazsanız, əvvəlcə anbara daxil edilir.",
   "import.step_upload": "Faylı yükləyin, önbaxışı yoxlayın və təsdiqləyin.",
   "import.download_template": "Şablonu endir",
   "import.choose_file": "Fayl seç",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "Alıcı boşdur.",
   "import.errors.BUYER_NOT_FOUND": "Bu kod və ya adla aktiv diler/distribyutor yoxdur.",
   "import.errors.BARCODE_REQUIRED": "Barkod boşdur.",
-  "import.errors.UNIT_NOT_FOUND": "Bu barkod sistemdə yoxdur.",
+  "import.errors.UNIT_NOT_FOUND": "Bu barkod sistemdə yoxdur; anbara daxil etmək üçün SKU yazın.",
   "import.errors.DUPLICATE_BARCODE": "Barkod faylda bir neçə dəfə var.",
   "import.errors.INVALID_AMOUNT": "Miqdar yanlışdır.",
   "import.errors.AMOUNT_REQUIRED": "Sabit barkod üçün say yazın.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "Barkodu əvvəlcə anbar gözünə yerləşdirin.",
   "import.errors.INSUFFICIENT_STOCK": "Bu barkod üçün kifayət qədər sərbəst anbar yoxdur.",
   "import.errors.ROLL_METERS_EXCEED": "Rulonda bu qədər metr qalmayıb.",
-  "import.errors.ORDER_FAILED": "Bu alıcının sifarişi yaradılmadı."
+  "import.errors.ORDER_FAILED": "Bu alıcının sifarişi yaradılmadı.",
+  "import.stock_in": "{{count}} yeni barkod anbara daxil ediləcək",
+  "import.placed": "{{count}} barkod əvvəlcə rəfə yerləşdiriləcək",
+  "import.errors.SKU_REQUIRED": "Yeni barkod üçün SKU yazın.",
+  "import.errors.PRODUCT_NOT_FOUND": "Bu SKU ilə aktiv məhsul yoxdur.",
+  "import.errors.LOCATION_NOT_FOUND": "Bu kodla aktiv anbar gözü yoxdur.",
+  "import.errors.LOCATION_REQUIRED": "Yeni barkodun anbar gözünü (Depo/Raf) yazın.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "Yeni barkodu yalnız mərkəz anbara daxil edə bilər."
 }

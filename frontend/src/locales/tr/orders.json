@@ -543,7 +543,7 @@
   "import.title": "Excel ile sipariş yükle",
   "import.description": "Her alıcıya bir sipariş açılır; hazırlanır, sevk edilir, teslim edilir ve barkodlar alıcının stoğuna kullanıma hazır düşer.",
   "import.step_template": "Şablonu indirin: alıcılarınız ve satılabilir stoğunuz içinde hazır gelir.",
-  "import.step_fill": "Sipariş sayfasında her satıra alıcı ve barkod yazın (sabit barkodda adet, ruloda metre).",
+  "import.step_fill": "Sipariş sayfasında her satıra alıcı ve barkod yazın (sabit barkodda adet, ruloda metre). Sistemde olmayan barkod için SKU ve Depo/Raf yazarsanız önce stoğa alınır.",
   "import.step_upload": "Dosyayı yükleyin, önizlemeyi kontrol edin ve onaylayın.",
   "import.download_template": "Şablonu indir",
   "import.choose_file": "Dosya seç",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "Alıcı boş.",
   "import.errors.BUYER_NOT_FOUND": "Bu kod veya adla bağlı aktif bir bayi/distribütör yok.",
   "import.errors.BARCODE_REQUIRED": "Barkod boş.",
-  "import.errors.UNIT_NOT_FOUND": "Bu barkod sistemde yok.",
+  "import.errors.UNIT_NOT_FOUND": "Bu barkod sistemde yok; stoğa almak için SKU yazın.",
   "import.errors.DUPLICATE_BARCODE": "Barkod dosyada birden fazla kez var.",
   "import.errors.INVALID_AMOUNT": "Miktar geçersiz.",
   "import.errors.AMOUNT_REQUIRED": "Sabit barkod için adet yazın.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "Barkodu önce bir depo gözüne yerleştirin.",
   "import.errors.INSUFFICIENT_STOCK": "Bu barkod için yeterli serbest stok yok.",
   "import.errors.ROLL_METERS_EXCEED": "Ruloda bu kadar metre kalmamış.",
-  "import.errors.ORDER_FAILED": "Bu alıcının siparişi oluşturulamadı."
+  "import.errors.ORDER_FAILED": "Bu alıcının siparişi oluşturulamadı.",
+  "import.stock_in": "{{count}} yeni barkod stoğa girilecek",
+  "import.placed": "{{count}} barkod önce rafa yerleştirilecek",
+  "import.errors.SKU_REQUIRED": "Yeni barkod için SKU yazın.",
+  "import.errors.PRODUCT_NOT_FOUND": "Bu SKU ile aktif bir ürün yok.",
+  "import.errors.LOCATION_NOT_FOUND": "Bu kodla aktif bir depo gözü yok.",
+  "import.errors.LOCATION_REQUIRED": "Yeni barkodun depo gözünü (Depo/Raf) yazın.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "Yeni barkodu yalnız merkez stoğa alabilir."
 }

@@ -543,7 +543,7 @@
   "import.title": "从 Excel 导入订单",
   "import.description": "每个买方获得一张订单，立即备货、发货并交付；条码进入买方库存即可使用。",
   "import.step_template": "下载模板：其中已包含您的买方和可售库存。",
-  "import.step_fill": "在订单表每行填写买方和条码（固定条码填数量，卷材填米数）。",
+  "import.step_fill": "在订单表每行填写买方和条码（固定条码填件数，卷材填米数）。系统中没有的条码，填写 SKU 和 Depo/Raf 后会先入库。",
   "import.step_upload": "上传文件，检查预览并确认。",
   "import.download_template": "下载模板",
   "import.choose_file": "选择文件",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "买方为空。",
   "import.errors.BUYER_NOT_FOUND": "没有该代码或名称的有效经销商或分销商。",
   "import.errors.BARCODE_REQUIRED": "条码为空。",
-  "import.errors.UNIT_NOT_FOUND": "系统中没有此条码。",
+  "import.errors.UNIT_NOT_FOUND": "系统中没有此条码；填写 SKU 即可入库。",
   "import.errors.DUPLICATE_BARCODE": "条码重复出现。",
   "import.errors.INVALID_AMOUNT": "数量无效。",
   "import.errors.AMOUNT_REQUIRED": "固定条码需填写数量。",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "请先将条码放入库位。",
   "import.errors.INSUFFICIENT_STOCK": "该条码的可用库存不足。",
   "import.errors.ROLL_METERS_EXCEED": "卷材剩余米数不足。",
-  "import.errors.ORDER_FAILED": "无法创建该买方的订单。"
+  "import.errors.ORDER_FAILED": "无法创建该买方的订单。",
+  "import.stock_in": "{{count}} 个新条码将入库",
+  "import.placed": "{{count}} 个条码将先上架",
+  "import.errors.SKU_REQUIRED": "请填写新条码的 SKU。",
+  "import.errors.PRODUCT_NOT_FOUND": "没有此 SKU 的有效产品。",
+  "import.errors.LOCATION_NOT_FOUND": "没有此代码的有效库位。",
+  "import.errors.LOCATION_REQUIRED": "请填写新条码的库位（Depo/Raf）。",
+  "import.errors.STOCK_IN_CENTER_ONLY": "只有总部可以将新条码入库。"
 }

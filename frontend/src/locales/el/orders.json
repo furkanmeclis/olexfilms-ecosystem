@@ -543,7 +543,7 @@
   "import.title": "Εισαγωγή παραγγελιών από Excel",
   "import.description": "Κάθε αγοραστής λαμβάνει μία παραγγελία που ετοιμάζεται, αποστέλλεται και παραδίδεται αμέσως· τα barcode μπαίνουν στο απόθεμα του αγοραστή έτοιμα για χρήση.",
   "import.step_template": "Κατεβάστε το πρότυπο: περιέχει τους αγοραστές σας και το διαθέσιμο απόθεμα.",
-  "import.step_fill": "Στο φύλλο παραγγελίας γράψτε αγοραστή και barcode ανά γραμμή (ποσότητα για σταθερό, μέτρα για ρολό).",
+  "import.step_fill": "Σε κάθε γραμμή γράψτε αγοραστή και κωδικό (τεμάχια για σταθερό, μέτρα για ρολό). Για κωδικό που δεν υπάρχει, γράψτε SKU και Depo/Raf για να μπει πρώτα στο απόθεμα.",
   "import.step_upload": "Ανεβάστε το αρχείο, ελέγξτε την προεπισκόπηση και επιβεβαιώστε.",
   "import.download_template": "Λήψη προτύπου",
   "import.choose_file": "Επιλογή αρχείου",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "Λείπει ο αγοραστής.",
   "import.errors.BUYER_NOT_FOUND": "Δεν υπάρχει ενεργός αντιπρόσωπος ή διανομέας με αυτόν τον κωδικό ή όνομα.",
   "import.errors.BARCODE_REQUIRED": "Λείπει το barcode.",
-  "import.errors.UNIT_NOT_FOUND": "Αυτό το barcode δεν υπάρχει στο σύστημα.",
+  "import.errors.UNIT_NOT_FOUND": "Ο κωδικός δεν υπάρχει· γράψτε το SKU για να μπει στο απόθεμα.",
   "import.errors.DUPLICATE_BARCODE": "Το barcode εμφανίζεται πολλές φορές.",
   "import.errors.INVALID_AMOUNT": "Μη έγκυρη ποσότητα.",
   "import.errors.AMOUNT_REQUIRED": "Δώστε ποσότητα για σταθερό barcode.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "Τοποθετήστε πρώτα το barcode σε θέση αποθήκης.",
   "import.errors.INSUFFICIENT_STOCK": "Ανεπαρκές ελεύθερο απόθεμα για το barcode.",
   "import.errors.ROLL_METERS_EXCEED": "Το ρολό έχει λιγότερα μέτρα.",
-  "import.errors.ORDER_FAILED": "Δεν ήταν δυνατή η δημιουργία της παραγγελίας."
+  "import.errors.ORDER_FAILED": "Δεν ήταν δυνατή η δημιουργία της παραγγελίας.",
+  "import.stock_in": "{{count}} νέοι κωδικοί θα μπουν στο απόθεμα",
+  "import.placed": "{{count}} κωδικοί θα τοποθετηθούν πρώτα σε ράφι",
+  "import.errors.SKU_REQUIRED": "Γράψτε το SKU του νέου κωδικού.",
+  "import.errors.PRODUCT_NOT_FOUND": "Δεν υπάρχει ενεργό προϊόν με αυτό το SKU.",
+  "import.errors.LOCATION_NOT_FOUND": "Δεν υπάρχει ενεργή θέση αποθήκης με αυτόν τον κωδικό.",
+  "import.errors.LOCATION_REQUIRED": "Γράψτε τη θέση αποθήκης (Depo/Raf) του νέου κωδικού.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "Μόνο το κέντρο καταχωρεί νέους κωδικούς."
 }

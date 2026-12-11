@@ -46,6 +46,13 @@ const (
 	ImportInsufficientStock = "INSUFFICIENT_STOCK"
 	ImportRollMetersExceed  = "ROLL_METERS_EXCEED"
 	ImportOrderFailed       = "ORDER_FAILED"
+	// 2026-12-11 stock-in: a barcode not in the system is entered into the
+	// center's stock from the row's SKU (and placed in its location).
+	ImportSKURequired      = "SKU_REQUIRED"
+	ImportProductNotFound  = "PRODUCT_NOT_FOUND"
+	ImportLocationNotFound = "LOCATION_NOT_FOUND"
+	ImportLocationRequired = "LOCATION_REQUIRED"
+	ImportStockInCenter    = "STOCK_IN_CENTER_ONLY"
 )
 
 // Import file errors.
@@ -69,6 +76,12 @@ type ImportRowView struct {
 	Amount    string `json:"amount,omitempty"`
 	SKU       string `json:"sku,omitempty"`
 	Product   string `json:"product,omitempty"`
+	// Location is the row's warehouse location (Depo/Raf column).
+	Location string `json:"location,omitempty"`
+	// StockIn: the barcode is new and is entered into the seller's stock;
+	// Placed: an unplaced unit is placed in Location first.
+	StockIn   bool   `json:"stock_in,omitempty"`
+	Placed    bool   `json:"placed,omitempty"`
 	OK        bool   `json:"ok"`
 	ErrorCode string `json:"error_code,omitempty"`
 	Error     string `json:"error,omitempty"`
@@ -104,6 +117,10 @@ type importRow struct {
 	qty    *int64
 	meters *string
 	note   string
+	// stock-in / placement (2026-12-11): newUnit enters a barcode that is
+	// not in the system; loc is where it (or an unplaced unit) goes.
+	newUnit bool
+	loc     *db.WarehouseLocation
 }
 
 func (r *importRow) fail(code, msg string) {
@@ -188,10 +205,10 @@ func (s *Service) ImportTemplate(ctx context.Context, c Caller) ([]byte, error) 
 		_ = f.SetCellStyle(sheet, "A1", last, bold)
 		return f.SetPanes(sheet, &excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})
 	}
-	if err := header(order, []string{"Alıcı", "Barkod", "Miktar", "Not"}, []float64{28, 26, 12, 40}); err != nil {
+	if err := header(order, []string{"Alıcı", "Barkod", "Miktar", "Not", "SKU", "Depo/Raf"}, []float64{28, 26, 12, 40, 18, 16}); err != nil {
 		return nil, err
 	}
-	_ = f.SetColStyle(order, "A:D", text)
+	_ = f.SetColStyle(order, "A:F", text)
 	if err := header(buyerSheet, []string{"Kod", "Ad", "Tür"}, []float64{28, 40, 14}); err != nil {
 		return nil, err
 	}
@@ -238,6 +255,7 @@ func (s *Service) ImportTemplate(ctx context.Context, c Caller) ([]byte, error) 
 		"2. Barkodu Stok sayfasından kopyalayın; listede satılabilir stoğunuz vardır.",
 		"3. Miktar: adetli ürünlerde boş bırakın. Sabit barkodda adet, ruloda metre yazın (rulo için boş = rulonun tamamı).",
 		"4. Not: alıcının siparişine yazılır (alıcının ilk dolu notu).",
+		"SKU ve Depo/Raf (isteğe bağlı): barkod sistemde kayıtlı değilse SKU yazın; ürün önce Depo/Raf sütunundaki göze stok girişiyle alınır, sonra siparişe eklenir (yalnız merkez). Kayıtlı ama göze yerleşmemiş bir barkodda Depo/Raf yazarsanız önce oraya yerleştirilir.",
 		"5. Dosyayı Siparişler > Excel ile yükle ekranına yükleyin; önizlemede hatalı satırlar gösterilir.",
 		"Onaylayınca her alıcıya bir sipariş açılır; hazırlanır, sevk edilir, teslim edilir ve barkodlar alıcının stoğuna kullanıma hazır düşer.",
 	} {
@@ -284,6 +302,9 @@ var importHeaders = map[string][]string{
 	"barcode": {"barkod", "barcode", "urun kodu", "product code", "kod"},
 	"amount":  {"miktar", "adet", "metre", "quantity", "meters", "amount"},
 	"note":    {"not", "note", "aciklama"},
+	// 2026-12-11 stock-in columns.
+	"sku":      {"sku", "stok kodu", "urun sku", "product sku"},
+	"location": {"depo/raf", "depo raf", "depo", "raf", "goz", "lokasyon", "konum", "location", "warehouse location"},
 }
 
 // parseImportRows reads the first sheet: the header row, then the data.
@@ -334,7 +355,8 @@ func parseImportRows(file []byte) ([]ImportRowView, []string, error) {
 	var out []ImportRowView
 	var notes []string
 	for i, r := range rows[1:] {
-		v := ImportRowView{Row: i + 2, Buyer: cell(r, "buyer"), Barcode: barcodeCell(cell(r, "barcode")), Amount: cell(r, "amount")}
+		v := ImportRowView{Row: i + 2, Buyer: cell(r, "buyer"), Barcode: barcodeCell(cell(r, "barcode")), Amount: cell(r, "amount"),
+			SKU: cell(r, "sku"), Location: cell(r, "location")}
 		if v.Buyer == "" && v.Barcode == "" && v.Amount == "" {
 			continue
 		}
@@ -394,6 +416,11 @@ func (s *Service) resolveImport(ctx context.Context, c Caller, file []byte) (db.
 		byName[foldHeader(b.Name)] = b
 	}
 	seen := map[string]int{}
+	locs := map[string]*db.WarehouseLocation{}
+	requiresPlacement, err := s.q.OrganizationRequiresPlacement(ctx, seller.ID)
+	if err != nil {
+		return seller, nil, nil, fmt.Errorf("orders: placement rule: %w", err)
+	}
 	rows := make([]*importRow, len(views))
 	for i := range views {
 		v := &views[i]
@@ -417,10 +444,30 @@ func (s *Service) resolveImport(ctx context.Context, c Caller, file []byte) (db.
 			r.fail(ImportBarcodeRequired, "barcode is required")
 			continue
 		}
+		if v.Location != "" {
+			l, ok := locs[v.Location]
+			if !ok {
+				got, err := s.q.GetWarehouseLocationByCode(ctx, db.GetWarehouseLocationByCodeParams{OrganizationID: seller.ID, Code: v.Location})
+				if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+					return seller, nil, nil, fmt.Errorf("orders: import location: %w", err)
+				}
+				if err == nil && got.Active {
+					l = &got
+				}
+				locs[v.Location] = l
+			}
+			if l == nil {
+				r.fail(ImportLocationNotFound, "no active warehouse location with this code")
+				continue
+			}
+			r.loc = l
+		}
 		u, err := s.q.GetUnitByBarcode(ctx, db.GetUnitByBarcodeParams{BrandID: seller.BrandID, Barcode: v.Barcode})
 		if errors.Is(err, pgx.ErrNoRows) {
-			r.fail(CodeUnitNotFound, "unit not found")
-			continue
+			if !s.importNewUnit(ctx, seller, r, requiresPlacement) {
+				continue
+			}
+			u, err = r.unit, nil
 		}
 		if err != nil {
 			return seller, nil, nil, fmt.Errorf("orders: import unit: %w", err)
@@ -430,6 +477,14 @@ func (s *Service) resolveImport(ctx context.Context, c Caller, file []byte) (db.
 			return seller, nil, nil, fmt.Errorf("orders: import product: %w", err)
 		}
 		r.unit, r.prod, v.SKU, v.Product = u, p, p.Sku, p.Name
+		if r.loc != nil && !r.newUnit && u.UnitKind != ledger.KindFixed {
+			st, err := s.q.GetUnitCurrentState(ctx, u.ID)
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return seller, nil, nil, fmt.Errorf("orders: import unit state: %w", err)
+			}
+			v.Placed = err == nil && st.Status == string(ledger.StatusAvailable) &&
+				st.OwnerType == string(ledger.OwnerOrganization) && st.OwnerID == seller.ID
+		}
 		if u.UnitKind != ledger.KindFixed {
 			if prev, dup := seen[v.Barcode]; dup {
 				r.fail(ImportDuplicateBarcode, fmt.Sprintf("the barcode is already on row %d", prev))
@@ -517,6 +572,9 @@ func (s *Service) importRun(ctx context.Context, c Caller, buyer db.Organization
 	defer func() { _ = outer.Rollback(ctx) }()
 	in := *s
 	in.pool, in.q, in.store, in.pdf, in.finder = outer, s.q.WithTx(outer), nil, nil, nil
+	if err := s.importStockIn(ctx, &in, outer, c, c.Org.InternalID, rows); err != nil {
+		return nil, false, err
+	}
 
 	type agg struct {
 		qty    int64
@@ -678,4 +736,103 @@ func (s *Service) ImportOrders(ctx context.Context, c Caller, file []byte, apply
 		}
 	}
 	return out, nil
+}
+
+// importNewUnit resolves a row whose barcode is not in the system
+// (2026-12-11): the center enters it from the row's SKU into its stock, in
+// the row's location (required when the center places its stock). Nothing
+// is written here; importRun creates and enters the unit. false = the row
+// failed.
+func (s *Service) importNewUnit(ctx context.Context, seller db.Organization, r *importRow, requiresPlacement bool) bool {
+	v := r.view
+	switch {
+	case v.SKU == "":
+		r.fail(CodeUnitNotFound, "unit not found; write the SKU to enter it into stock")
+		return false
+	case seller.Type != OrgCenter:
+		r.fail(ImportStockInCenter, "only the center enters new barcodes into stock")
+		return false
+	case r.loc == nil && requiresPlacement:
+		r.fail(ImportLocationRequired, "write the warehouse location of the new barcode")
+		return false
+	}
+	p, err := s.q.GetProductBySKU(ctx, db.GetProductBySKUParams{BrandID: seller.BrandID, Sku: v.SKU})
+	if err != nil || !p.Active {
+		r.fail(ImportProductNotFound, "no active product with this SKU")
+		return false
+	}
+	u := db.Unit{BrandID: seller.BrandID, OrganizationID: seller.ID, ProductID: p.ID, Barcode: v.Barcode, UnitKind: ledger.KindSerial}
+	switch {
+	case p.UsesFixedBarcode:
+		u.UnitKind = ledger.KindFixed
+	case p.UnitType == "roll_meter":
+		a, ok := parseImportAmount(v.Amount)
+		if !ok {
+			r.fail(ImportAmountRequired, "write the meters of the new roll")
+			return false
+		}
+		var n pgtype.Numeric
+		if err := n.Scan(a.FloatString(2)); err != nil {
+			r.fail(ImportInvalidAmount, "the meters must be a positive number")
+			return false
+		}
+		u.InitialMeters, u.RemainingMeters = n, n
+	}
+	r.unit, r.newUnit, v.StockIn = u, true, true
+	return true
+}
+
+// importStockIn enters the new barcodes of the rows into the seller's stock
+// and places the unplaced ones, on the run's transaction.
+func (s *Service) importStockIn(ctx context.Context, in *Service, tx pgx.Tx, c Caller, seller int64, rows []*importRow) error {
+	var actor *int64
+	if c.Principal.UserInternal != 0 {
+		id := c.Principal.UserInternal
+		actor = &id
+	}
+	org := ledger.Owner{Type: ledger.OwnerOrganization, ID: seller, OrgID: seller}
+	for _, r := range rows {
+		if !r.newUnit && !r.view.Placed {
+			continue
+		}
+		var to *ledger.Owner
+		if r.loc != nil {
+			to = &ledger.Owner{Type: ledger.OwnerWarehouseLocation, ID: r.loc.ID, OrgID: seller}
+		}
+		base := ledger.Movement{
+			Source: "order_import", RefType: "order_import_row", ActorUserID: actor,
+			Metadata: map[string]any{"row": r.view.Row, "barcode": r.view.Barcode},
+		}
+		if r.newUnit {
+			u, err := in.q.CreateUnit(ctx, db.CreateUnitParams{
+				OrganizationID: seller, BrandID: r.unit.BrandID, ProductID: r.unit.ProductID, Barcode: r.unit.Barcode,
+				UnitKind: r.unit.UnitKind, Source: "imported", Status: string(ledger.StatusPrinted),
+				InitialMeters: r.unit.InitialMeters, RemainingMeters: r.unit.RemainingMeters,
+			})
+			if err != nil {
+				return fmt.Errorf("orders: import create unit %s: %w", r.view.Barcode, err)
+			}
+			m := base
+			m.Type, m.UnitID, m.RefID, m.Reason = ledger.TypeEntry, u.ID, u.ID, "order import stock entry"
+			m.To = &org
+			if to != nil {
+				m.To = to
+			}
+			if u.UnitKind == ledger.KindFixed {
+				m.Quantity = int32(*r.qty)
+			}
+			if _, err := in.ledger.Post(ctx, tx, m); err != nil {
+				return fmt.Errorf("orders: import entry %s: %w", r.view.Barcode, err)
+			}
+			r.unit = u
+			continue
+		}
+		m := base
+		m.Type, m.UnitID, m.RefID, m.Reason = ledger.TypePlacement, r.unit.ID, r.unit.ID, "order import placement"
+		m.From, m.To = &org, to
+		if _, err := in.ledger.Post(ctx, tx, m); err != nil {
+			return fmt.Errorf("orders: import placement %s: %w", r.view.Barcode, err)
+		}
+	}
+	return nil
 }

@@ -543,7 +543,7 @@
   "import.title": "Загрузка заказов из Excel",
   "import.description": "Каждый покупатель получает заказ, который сразу собирается, отгружается и доставляется; штрихкоды попадают на склад покупателя готовыми к использованию.",
   "import.step_template": "Скачайте шаблон: в нём уже есть ваши покупатели и доступный для продажи склад.",
-  "import.step_fill": "На листе заказа укажите в каждой строке покупателя и штрихкод (количество для фиксированного, метры для рулона).",
+  "import.step_fill": "В каждой строке листа заказа укажите покупателя и штрихкод (штуки для фиксированного, метры для рулона). Для штрихкода, которого нет в системе, укажите SKU и Depo/Raf — он сначала будет оприходован.",
   "import.step_upload": "Загрузите файл, проверьте предпросмотр и подтвердите.",
   "import.download_template": "Скачать шаблон",
   "import.choose_file": "Выбрать файл",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "Не указан покупатель.",
   "import.errors.BUYER_NOT_FOUND": "Нет активного дилера или дистрибьютора с таким кодом или именем.",
   "import.errors.BARCODE_REQUIRED": "Не указан штрихкод.",
-  "import.errors.UNIT_NOT_FOUND": "Такого штрихкода нет в системе.",
+  "import.errors.UNIT_NOT_FOUND": "Этого штрихкода нет в системе; укажите SKU, чтобы оприходовать его.",
   "import.errors.DUPLICATE_BARCODE": "Штрихкод указан несколько раз.",
   "import.errors.INVALID_AMOUNT": "Неверное количество.",
   "import.errors.AMOUNT_REQUIRED": "Укажите количество для фиксированного штрихкода.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "Сначала разместите штрихкод в ячейке склада.",
   "import.errors.INSUFFICIENT_STOCK": "Недостаточно свободного остатка по штрихкоду.",
   "import.errors.ROLL_METERS_EXCEED": "В рулоне осталось меньше метров.",
-  "import.errors.ORDER_FAILED": "Не удалось создать заказ этого покупателя."
+  "import.errors.ORDER_FAILED": "Не удалось создать заказ этого покупателя.",
+  "import.stock_in": "{{count}} новых штрихкодов будет оприходовано",
+  "import.placed": "{{count}} штрихкодов сначала разместят на полке",
+  "import.errors.SKU_REQUIRED": "Укажите SKU нового штрихкода.",
+  "import.errors.PRODUCT_NOT_FOUND": "Нет активного товара с таким SKU.",
+  "import.errors.LOCATION_NOT_FOUND": "Нет активной ячейки склада с таким кодом.",
+  "import.errors.LOCATION_REQUIRED": "Укажите ячейку склада (Depo/Raf) нового штрихкода.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "Новые штрихкоды оприходует только центр."
 }

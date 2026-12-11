@@ -543,7 +543,7 @@
   "import.title": "Import orders from Excel",
   "import.description": "Each buyer gets one order that is prepared, shipped and delivered at once; the barcodes land in the buyer's stock ready to use.",
   "import.step_template": "Download the template: it comes with your buyers and your sellable stock.",
-  "import.step_fill": "On the order sheet write a buyer and a barcode per row (quantity for a fixed barcode, meters for a roll).",
+  "import.step_fill": "Write the buyer and the barcode on each row of the order sheet (pieces for a fixed barcode, meters for a roll). For a barcode not in the system, write the SKU and Depo/Raf to enter it into stock first.",
   "import.step_upload": "Upload the file, check the preview and confirm.",
   "import.download_template": "Download template",
   "import.choose_file": "Choose file",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "Buyer is empty.",
   "import.errors.BUYER_NOT_FOUND": "No active dealer or distributor under you with this code or name.",
   "import.errors.BARCODE_REQUIRED": "Barcode is empty.",
-  "import.errors.UNIT_NOT_FOUND": "This barcode is not in the system.",
+  "import.errors.UNIT_NOT_FOUND": "This barcode is not in the system; write the SKU to enter it into stock.",
   "import.errors.DUPLICATE_BARCODE": "The barcode is listed more than once.",
   "import.errors.INVALID_AMOUNT": "The amount is invalid.",
   "import.errors.AMOUNT_REQUIRED": "Enter a quantity for a fixed barcode.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "Place the barcode in a warehouse location first.",
   "import.errors.INSUFFICIENT_STOCK": "Not enough free stock for this barcode.",
   "import.errors.ROLL_METERS_EXCEED": "The roll has fewer meters left.",
-  "import.errors.ORDER_FAILED": "This buyer's order could not be created."
+  "import.errors.ORDER_FAILED": "This buyer's order could not be created.",
+  "import.stock_in": "{{count}} new barcodes will be entered into stock",
+  "import.placed": "{{count}} barcodes will be placed in a location first",
+  "import.errors.SKU_REQUIRED": "Write the SKU for the new barcode.",
+  "import.errors.PRODUCT_NOT_FOUND": "No active product with this SKU.",
+  "import.errors.LOCATION_NOT_FOUND": "No active warehouse location with this code.",
+  "import.errors.LOCATION_REQUIRED": "Write the warehouse location (Depo/Raf) of the new barcode.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "Only the center enters new barcodes into stock."
 }
