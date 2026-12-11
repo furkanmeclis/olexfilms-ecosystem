@@ -489,6 +489,19 @@ describe("OrdersListPage (TEC-374 DataTable)", () => {
     expect(container.querySelector("[data-testid=new-order]")).not.toBeNull();
   });
 
+  it("offers the Excel import to a center or distributor that writes and ships", async () => {
+    await render();
+    expect(container.querySelector("[data-testid=order-import]")).toBeNull();
+    state.grants.add("orders.ship");
+    await render();
+    expect(
+      container.querySelector("[data-testid=order-import]"),
+    ).not.toBeNull();
+    state.orgType = "dealer";
+    await render();
+    expect(container.querySelector("[data-testid=order-import]")).toBeNull();
+  });
+
   it("seeds the status filter from ?status= (warehouse queue, TEC-1024)", async () => {
     captured.search = "status=approved,preparing,bogus";
     await render();

@@ -710,3 +710,33 @@ SET excess_billing = sqlc.narg(excess_billing),
     line_total = sqlc.arg(line_total)
 WHERE id = sqlc.arg(id)
 RETURNING *;
+
+-- name: ListOrderImportStock :many
+-- Order import template (Excel): the seller's sellable stock, a serial
+-- piece or roll per row (not reserved) and a fixed barcode with its free
+-- quantity.
+SELECT u.barcode, p.sku, p.name AS product_name, u.unit_kind,
+       u.remaining_meters, 1::bigint AS quantity, COALESCE(l.code, '')::text AS location_code
+FROM unit_current_state s
+JOIN units u ON u.id = s.unit_id
+JOIN products p ON p.id = u.product_id
+LEFT JOIN warehouse_locations l ON s.owner_type = 'warehouse_location' AND l.id = s.owner_id
+WHERE s.holder_org_id = sqlc.arg(seller_org_id)
+  AND s.status IN ('available', 'placed')
+  AND s.owner_type IN ('organization', 'warehouse_location')
+  AND u.unit_kind = 'serial'
+  AND NOT EXISTS (SELECT 1 FROM stock_reservations r WHERE r.unit_id = u.id AND r.status = 'active')
+UNION ALL
+SELECT u.barcode, p.sku, p.name, u.unit_kind, u.remaining_meters,
+       (SUM(h.quantity_on_hand) - COALESCE((SELECT SUM(r.quantity) FROM stock_reservations r
+            WHERE r.unit_id = u.id AND r.status = 'active' AND r.organization_id = sqlc.arg(seller_org_id)), 0))::bigint,
+       ''::text
+FROM fixed_barcode_holdings h
+JOIN units u ON u.id = h.unit_id
+JOIN products p ON p.id = u.product_id
+WHERE h.holder_org_id = sqlc.arg(seller_org_id)
+  AND h.owner_type IN ('organization', 'warehouse_location')
+  AND h.quantity_on_hand > 0
+GROUP BY u.id, u.barcode, p.sku, p.name, u.unit_kind, u.remaining_meters
+ORDER BY 2, 1
+LIMIT 20000;

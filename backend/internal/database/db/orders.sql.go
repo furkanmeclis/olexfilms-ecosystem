@@ -1662,6 +1662,75 @@ func (q *Queries) ListOrderFacts(ctx context.Context, orderIds []int64) ([]ListO
 	return items, nil
 }
 
+const listOrderImportStock = `-- name: ListOrderImportStock :many
+SELECT u.barcode, p.sku, p.name AS product_name, u.unit_kind,
+       u.remaining_meters, 1::bigint AS quantity, COALESCE(l.code, '')::text AS location_code
+FROM unit_current_state s
+JOIN units u ON u.id = s.unit_id
+JOIN products p ON p.id = u.product_id
+LEFT JOIN warehouse_locations l ON s.owner_type = 'warehouse_location' AND l.id = s.owner_id
+WHERE s.holder_org_id = $1
+  AND s.status IN ('available', 'placed')
+  AND s.owner_type IN ('organization', 'warehouse_location')
+  AND u.unit_kind = 'serial'
+  AND NOT EXISTS (SELECT 1 FROM stock_reservations r WHERE r.unit_id = u.id AND r.status = 'active')
+UNION ALL
+SELECT u.barcode, p.sku, p.name, u.unit_kind, u.remaining_meters,
+       (SUM(h.quantity_on_hand) - COALESCE((SELECT SUM(r.quantity) FROM stock_reservations r
+            WHERE r.unit_id = u.id AND r.status = 'active' AND r.organization_id = $1), 0))::bigint,
+       ''::text
+FROM fixed_barcode_holdings h
+JOIN units u ON u.id = h.unit_id
+JOIN products p ON p.id = u.product_id
+WHERE h.holder_org_id = $1
+  AND h.owner_type IN ('organization', 'warehouse_location')
+  AND h.quantity_on_hand > 0
+GROUP BY u.id, u.barcode, p.sku, p.name, u.unit_kind, u.remaining_meters
+ORDER BY 2, 1
+LIMIT 20000
+`
+
+type ListOrderImportStockRow struct {
+	Barcode         string         `json:"barcode"`
+	Sku             string         `json:"sku"`
+	ProductName     string         `json:"product_name"`
+	UnitKind        string         `json:"unit_kind"`
+	RemainingMeters pgtype.Numeric `json:"remaining_meters"`
+	Quantity        int64          `json:"quantity"`
+	LocationCode    string         `json:"location_code"`
+}
+
+// Order import template (Excel): the seller's sellable stock, a serial
+// piece or roll per row (not reserved) and a fixed barcode with its free
+// quantity.
+func (q *Queries) ListOrderImportStock(ctx context.Context, sellerOrgID int64) ([]ListOrderImportStockRow, error) {
+	rows, err := q.db.Query(ctx, listOrderImportStock, sellerOrgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOrderImportStockRow{}
+	for rows.Next() {
+		var i ListOrderImportStockRow
+		if err := rows.Scan(
+			&i.Barcode,
+			&i.Sku,
+			&i.ProductName,
+			&i.UnitKind,
+			&i.RemainingMeters,
+			&i.Quantity,
+			&i.LocationCode,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOrderItemUnitsByItem = `-- name: ListOrderItemUnitsByItem :many
 SELECT id, order_item_id, organization_id, brand_id, unit_id, quantity, meters, reservation_id, movement_id, assigned_by_user_id, assigned_at, created_at, updated_at, credits, piece_note FROM order_item_units
 WHERE order_item_id = $1

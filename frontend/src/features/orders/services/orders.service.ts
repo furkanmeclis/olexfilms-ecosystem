@@ -28,6 +28,8 @@ export type OrderPickList = Schemas["OrderPickList"];
 export type OrderPickRow = Schemas["OrderPickRow"];
 export type OrderPickLine = Schemas["OrderPickLine"];
 export type DeliveryMethod = Schemas["DeliveryMethod"];
+export type OrderImport = Schemas["OrderImport"];
+export type OrderImportRow = Schemas["OrderImportRow"];
 export type DeliveryMethodInput = Schemas["DeliveryMethodInput"];
 export type OrderInvoice = Schemas["OrderInvoice"];
 export type OrderInvoiceInput = Schemas["OrderInvoiceInput"];
@@ -404,6 +406,17 @@ export const ordersService = {
   },
   downloadDocument(uuid: string, kind: OrderDocumentKind) {
     return platformDownloadFile(`/v1/orders/${enc(uuid)}/documents/${kind}`);
+  },
+  /** Excel order import (center / distributor): the filled template. */
+  downloadImportTemplate() {
+    return platformDownloadFile("/v1/orders/import-template");
+  },
+  /** Preview (apply false: run and rolled back) or apply the file. */
+  importOrders(file: File, apply: boolean) {
+    const form = new FormData();
+    form.append("file", file);
+    if (apply) form.append("apply", "true");
+    return platformFormRequest<OrderImport>("POST", "/v1/orders/import", form);
   },
   attachReceipt(uuid: string, file: File) {
     const form = new FormData();

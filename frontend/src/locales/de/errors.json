@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "Die Stücke dürfen nicht mehr Nutzungen tragen als die Position.",
   "codes.NOTE_REQUIRED": "Eine Notiz ist erforderlich.",
   "codes.BOX_LENGTH_UNKNOWN": "Für das Produkt ist keine Kartonlänge hinterlegt.",
-  "codes.UNIT_NOT_CUTTABLE": "Eine Meterposition wird nur von einer Rolle oder einem geschlossenen Karton geschnitten."
+  "codes.UNIT_NOT_CUTTABLE": "Eine Meterposition wird nur von einer Rolle oder einem geschlossenen Karton geschnitten.",
+  "codes.IMPORT_FILE_INVALID": "Die Datei ist keine lesbare Excel-Datei (xlsx, max. 10 MB).",
+  "codes.IMPORT_COLUMNS_MISSING": "Die Spalten Käufer und Barcode sind erforderlich; nutzen Sie die Vorlage.",
+  "codes.IMPORT_EMPTY": "Die Datei enthält keine Zeilen.",
+  "codes.IMPORT_TOO_MANY_ROWS": "Höchstens 2000 Zeilen pro Datei."
 }

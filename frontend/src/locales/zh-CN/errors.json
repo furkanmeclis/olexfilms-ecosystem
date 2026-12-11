@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "各段的使用次数不能超过该行。",
   "codes.NOTE_REQUIRED": "备注为必填项。",
   "codes.BOX_LENGTH_UNKNOWN": "产品未设置箱长。",
-  "codes.UNIT_NOT_CUTTABLE": "按米行只能从卷材或未开封的箱子裁切。"
+  "codes.UNIT_NOT_CUTTABLE": "按米行只能从卷材或未开封的箱子裁切。",
+  "codes.IMPORT_FILE_INVALID": "文件不是可读取的 Excel（xlsx，最大 10 MB）。",
+  "codes.IMPORT_COLUMNS_MISSING": "需要买方和条码列；请使用模板。",
+  "codes.IMPORT_EMPTY": "文件没有数据行。",
+  "codes.IMPORT_TOO_MANY_ROWS": "每个文件最多 2000 行。"
 }

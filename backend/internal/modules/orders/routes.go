@@ -43,6 +43,10 @@ func RegisterRoutes(
 	// TEC-373: list export with the list filters (orders.read scope).
 	mux.Handle("POST /v1/orders/export", route(h.RequestListExport))
 	mux.Handle("POST /v1/orders", route(h.Create, write))
+	// Excel order import (2026-12-11): the center or a distributor; the use
+	// case also needs orders.ship (the orders are prepared and shipped).
+	mux.Handle("GET /v1/orders/import-template", route(h.ImportTemplate, write))
+	mux.Handle("POST /v1/orders/import", route(h.Import, write))
 	// TEC-1064: price preview of a new order (list price, discount, TRY).
 	mux.Handle("POST /v1/orders/quote", route(h.Quote, write))
 	mux.Handle("GET /v1/orders/{uuid}", route(h.Get))

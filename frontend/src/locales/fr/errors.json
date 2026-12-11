@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "Les pièces ne peuvent pas porter plus d’utilisations que la ligne.",
   "codes.NOTE_REQUIRED": "Une note est obligatoire.",
   "codes.BOX_LENGTH_UNKNOWN": "Le produit n’a pas de longueur de carton.",
-  "codes.UNIT_NOT_CUTTABLE": "Une ligne au mètre se découpe uniquement d’un rouleau ou d’un carton fermé."
+  "codes.UNIT_NOT_CUTTABLE": "Une ligne au mètre se découpe uniquement d’un rouleau ou d’un carton fermé.",
+  "codes.IMPORT_FILE_INVALID": "Le fichier n'est pas un Excel (xlsx) lisible (10 Mo max).",
+  "codes.IMPORT_COLUMNS_MISSING": "Les colonnes Acheteur et Code-barres sont requises ; utilisez le modèle.",
+  "codes.IMPORT_EMPTY": "Le fichier ne contient aucune ligne.",
+  "codes.IMPORT_TOO_MANY_ROWS": "2000 lignes maximum par fichier."
 }

@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "Парчетата не могат да носят повече използвания от реда.",
   "codes.NOTE_REQUIRED": "Бележката е задължителна.",
   "codes.BOX_LENGTH_UNKNOWN": "Продуктът няма дължина на кашона.",
-  "codes.UNIT_NOT_CUTTABLE": "Метров ред се реже само от ролка или затворен кашон."
+  "codes.UNIT_NOT_CUTTABLE": "Метров ред се реже само от ролка или затворен кашон.",
+  "codes.IMPORT_FILE_INVALID": "Файлът не е четим Excel (xlsx, до 10 MB).",
+  "codes.IMPORT_COLUMNS_MISSING": "Нужни са колоните Купувач и Баркод; използвайте шаблона.",
+  "codes.IMPORT_EMPTY": "Файлът няма редове.",
+  "codes.IMPORT_TOO_MANY_ROWS": "Най-много 2000 реда във файл."
 }

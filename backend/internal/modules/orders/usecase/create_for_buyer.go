@@ -96,7 +96,9 @@ func (s *Service) createForBuyer(ctx context.Context, c Caller, in CreateInput) 
 		if err != nil {
 			return fmt.Errorf("orders: seller: %w", err)
 		}
-		if seller.Type != OrgCenter {
+		// Excel import (2026-12-11): a distributor opens orders for the
+		// dealers directly under it as well.
+		if seller.Type != OrgCenter && seller.Type != OrgDistributor {
 			return ErrForbidden
 		}
 		buyer, err := q.GetOrganizationByUUID(ctx, buyerUUID)
@@ -109,7 +111,10 @@ func (s *Service) createForBuyer(ctx context.Context, c Caller, in CreateInput) 
 		if !centerBuyerType(buyer.Type) || buyer.BrandID != seller.BrandID {
 			return errNotChildDealer()
 		}
-		if buyer.Status != "active" && buyer.Type == OrgDistributor {
+		if seller.Type == OrgDistributor && buyer.Type != OrgDealer {
+			return errNotChildDealer()
+		}
+		if buyer.Status != "active" && (buyer.Type == OrgDistributor || seller.Type == OrgDistributor) {
 			return errNotChildDealer()
 		}
 		if buyer.Status != "active" {

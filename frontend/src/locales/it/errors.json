@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "I pezzi non possono avere più utilizzi della riga.",
   "codes.NOTE_REQUIRED": "La nota è obbligatoria.",
   "codes.BOX_LENGTH_UNKNOWN": "Il prodotto non ha una lunghezza della scatola.",
-  "codes.UNIT_NOT_CUTTABLE": "Una riga a metri si taglia solo da un rotolo o da una scatola chiusa."
+  "codes.UNIT_NOT_CUTTABLE": "Una riga a metri si taglia solo da un rotolo o da una scatola chiusa.",
+  "codes.IMPORT_FILE_INVALID": "Il file non è un Excel (xlsx) leggibile (max 10 MB).",
+  "codes.IMPORT_COLUMNS_MISSING": "Servono le colonne Acquirente e Codice; usa il modello.",
+  "codes.IMPORT_EMPTY": "Il file non ha righe.",
+  "codes.IMPORT_TOO_MANY_ROWS": "Al massimo 2000 righe per file."
 }

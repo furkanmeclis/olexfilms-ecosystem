@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "टुकड़ों पर पंक्ति से अधिक क्रेडिट नहीं हो सकते।",
   "codes.NOTE_REQUIRED": "नोट आवश्यक है।",
   "codes.BOX_LENGTH_UNKNOWN": "उत्पाद की कोई बॉक्स लंबाई नहीं है।",
-  "codes.UNIT_NOT_CUTTABLE": "मीटर पंक्ति केवल रोल या बंद बॉक्स से ही काटी जाती है।"
+  "codes.UNIT_NOT_CUTTABLE": "मीटर पंक्ति केवल रोल या बंद बॉक्स से ही काटी जाती है।",
+  "codes.IMPORT_FILE_INVALID": "फ़ाइल पढ़ने योग्य Excel (xlsx) नहीं है (अधिकतम 10 MB)।",
+  "codes.IMPORT_COLUMNS_MISSING": "खरीदार और बारकोड कॉलम ज़रूरी हैं; टेम्पलेट इस्तेमाल करें।",
+  "codes.IMPORT_EMPTY": "फ़ाइल में कोई पंक्ति नहीं है।",
+  "codes.IMPORT_TOO_MANY_ROWS": "प्रति फ़ाइल अधिकतम 2000 पंक्तियाँ।"
 }

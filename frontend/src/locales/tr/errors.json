@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "Parçaların hakkı satırın hakkını aşamaz.",
   "codes.NOTE_REQUIRED": "Not zorunlu.",
   "codes.BOX_LENGTH_UNKNOWN": "Ürünün kutu metresi tanımlı değil.",
-  "codes.UNIT_NOT_CUTTABLE": "Metre satırı yalnız rulodan veya kapalı kutudan kesilir."
+  "codes.UNIT_NOT_CUTTABLE": "Metre satırı yalnız rulodan veya kapalı kutudan kesilir.",
+  "codes.IMPORT_FILE_INVALID": "Dosya okunabilir bir Excel (xlsx) değil (en fazla 10 MB).",
+  "codes.IMPORT_COLUMNS_MISSING": "Alıcı ve Barkod sütunları gerekli; şablonu kullanın.",
+  "codes.IMPORT_EMPTY": "Dosyada satır yok.",
+  "codes.IMPORT_TOO_MANY_ROWS": "Bir dosyada en fazla 2000 satır olabilir."
 }

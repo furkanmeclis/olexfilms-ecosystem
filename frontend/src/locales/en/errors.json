@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "The pieces cannot carry more credits than the line.",
   "codes.NOTE_REQUIRED": "A note is required.",
   "codes.BOX_LENGTH_UNKNOWN": "The product has no box length.",
-  "codes.UNIT_NOT_CUTTABLE": "A meter line is cut from a roll or a closed box only."
+  "codes.UNIT_NOT_CUTTABLE": "A meter line is cut from a roll or a closed box only.",
+  "codes.IMPORT_FILE_INVALID": "The file is not a readable Excel (xlsx) file (at most 10 MB).",
+  "codes.IMPORT_COLUMNS_MISSING": "The Buyer and Barcode columns are required; use the template.",
+  "codes.IMPORT_EMPTY": "The file has no rows.",
+  "codes.IMPORT_TOO_MANY_ROWS": "At most 2000 rows per file."
 }
