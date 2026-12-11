@@ -13,6 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { stockErrorMessage } from "@/features/stock/lib/errors";
@@ -304,11 +305,10 @@ function UsedCodesWindow() {
     >
       <Label htmlFor={id}>{t("stock.credit_code.window_label")}</Label>
       <div className="flex gap-2">
-        <Input
+        <DatePicker
           id={id}
-          type="date"
           value={value}
-          onChange={(e) => setDay(e.target.value)}
+          onChange={(v) => setDay(v)}
           className="max-w-48"
           data-testid="used-codes-until"
         />
