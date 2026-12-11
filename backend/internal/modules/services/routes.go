@@ -68,6 +68,7 @@ func RegisterRoutes(
 	mux.Handle("DELETE /v1/services/{uuid}/items/{item}", route(h.RemoveItem, write))
 	mux.Handle("GET /v1/services/{uuid}/stock-units", route(h.StockUnits, write))
 	mux.Handle("POST /v1/services/{uuid}/transitions", route(h.Transition, act))
+	mux.Handle("POST /v1/services/{uuid}/review-request", route(h.SendReviewRequest, write))
 	mux.Handle("POST /v1/services/{uuid}/cancel-completed", route(h.CancelCompleted, cancelCompleted))
 	mux.Handle("POST /v1/services/{uuid}/images", route(h.UploadImage, write))
 	mux.Handle("GET /v1/services/{uuid}/images/{image}", route(h.DownloadImage))

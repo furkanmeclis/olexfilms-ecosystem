@@ -771,3 +771,25 @@ func (s *Service) emit(ctx context.Context, tx pgx.Tx, name string, svc db.Servi
 	}
 	return nil
 }
+
+// ReviewRequestTarget resolves a completed service the caller may write
+// (services.write in scope) for a hand-sent review request; it returns the
+// internal id. Not completed: ErrInvalidTransition.
+func (s *Service) ReviewRequestTarget(ctx context.Context, c Caller, id uuid.UUID) (int64, error) {
+	var out int64
+	err := s.inTx(ctx, func(q *db.Queries, _ pgx.Tx) error {
+		svc, err := s.lockVisible(ctx, q, c, id)
+		if err != nil {
+			return err
+		}
+		if !c.allows(rbac.PermServicesWrite, svc) {
+			return ErrForbidden
+		}
+		if svc.Status != StatusCompleted {
+			return ErrInvalidTransition
+		}
+		out = svc.ID
+		return nil
+	})
+	return out, err
+}

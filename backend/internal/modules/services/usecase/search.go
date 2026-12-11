@@ -88,7 +88,7 @@ func serviceDocument(r db.GetServiceForIndexRow) searchengine.Document {
 		ID:              r.Uuid.String(),
 		Spec:            SearchSpec,
 		Title:           r.ServiceNo,
-		Keywords:        searchengine.Keywords(r.ServiceNo),
+		Keywords:        searchengine.Keywords(append([]string{r.ServiceNo}, r.ItemCodes...)...),
 		Href:            "/services/" + r.Uuid.String(),
 		Icon:            "wrench",
 		OrganizationIDs: []int64{r.OrganizationID},

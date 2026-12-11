@@ -57,6 +57,7 @@ import { CertificateWarningBand } from "@/features/certificates";
 import { ServiceContractCard } from "@/features/services/components/service-contract-card";
 import { ServicePdfButton } from "@/features/services/components/service-pdf-button";
 import {
+  ServiceReviewRequestButton,
   ServiceStatusMenu,
   ServiceWarrantyLink,
 } from "@/features/services/components/service-status-menu";
@@ -537,6 +538,7 @@ export function ServiceDetailPage({
               />
             ) : null}
             <ServiceWarrantyLink service={s} />
+            <ServiceReviewRequestButton service={s} />
             <ServiceStatusMenu service={s} />
             <ServicePdfButton
               serviceUuid={s.uuid}

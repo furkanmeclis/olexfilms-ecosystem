@@ -129,8 +129,11 @@ type UnitCredits struct {
 	Total     creditamt.Amount `json:"credits_total"`
 	Remaining creditamt.Amount `json:"credits_remaining"`
 	UsedCount int32            `json:"used_count"`
-	Services  []CreditService  `json:"services"`
-	Movements []CreditMovement `json:"movements"`
+	// LegacyEstimate: the credits are estimated from the legacy service
+	// history (migration); shown to the center and the platform only.
+	LegacyEstimate bool             `json:"legacy_estimate"`
+	Services       []CreditService  `json:"services"`
+	Movements      []CreditMovement `json:"movements"`
 }
 
 // CreditService is a service the unit was selected in.

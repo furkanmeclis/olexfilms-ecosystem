@@ -2426,6 +2426,10 @@ type Querier interface {
 	// docs/list-contract.md, keys from leads usecase LeadsSortSpec; status and
 	// temperature sort by pipeline rank, name is the company or contact name.
 	ListLeadsInScope(ctx context.Context, arg ListLeadsInScopeParams) ([]Lead, error)
+	// Legacy units the migration left used up although the legacy hub let a
+	// used unit be selected again: serial pieces consumed in a service, with
+	// only the migration credit movement and fewer uses than credits.
+	ListLegacyCreditReopenCandidates(ctx context.Context) ([]ListLegacyCreditReopenCandidatesRow, error)
 	// TEC-263: read-only access to the old hub's message archive
 	// (legacy_messages). No UI; the table is append-only and only the K19
 	// anonymization may mask a row.
@@ -4047,6 +4051,15 @@ type Querier interface {
 	RepriceOrderItems(ctx context.Context, arg RepriceOrderItemsParams) (int64, error)
 	// TEC-1229: an unresolved difference line goes back for a recount.
 	RequestStockCountLineRecount(ctx context.Context, arg RequestStockCountLineRecountParams) (StockCountLine, error)
+	// A hand-sent request from the service detail (legacy "send the review
+	// link (again)"): the same conditions without the not-sent-yet barrier.
+	// Stamps review_request_sent_at when every send condition holds: the
+	// service is still completed, the request was not sent yet, and the
+	// customer is a live, non-anonymized (TEC-161), non-merged user with a
+	// phone. The conditional
+	// UPDATE is the idempotency barrier: a second run (or a concurrent one)
+	// matches no row, so only one outbox event is ever written.
+	ResendServiceReviewRequest(ctx context.Context, arg ResendServiceReviewRequestParams) (ResendServiceReviewRequestRow, error)
 	// Finishes a claimed action: executing → confirmed | failed.
 	ResolveAIPendingAction(ctx context.Context, arg ResolveAIPendingActionParams) (AiPendingAction, error)
 	ResolveAccountingDispute(ctx context.Context, arg ResolveAccountingDisputeParams) (AccountingDispute, error)
@@ -4349,6 +4362,7 @@ type Querier interface {
 	SetTransferItemPrice(ctx context.Context, arg SetTransferItemPriceParams) error
 	SetTransferItemRestoreMovement(ctx context.Context, arg SetTransferItemRestoreMovementParams) error
 	SetTransferItemsAccountingExcluded(ctx context.Context, arg SetTransferItemsAccountingExcludedParams) error
+	SetUnitCreditLegacyEstimate(ctx context.Context, unitID int64) error
 	SetUnitLot(ctx context.Context, arg SetUnitLotParams) error
 	// TEC-1008: a piece unit becomes a roll (meters) or a never-cut roll a
 	// piece (NULL); only ledger.ConvertMeasure calls it.

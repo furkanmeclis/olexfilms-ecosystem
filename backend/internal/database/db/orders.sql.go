@@ -322,7 +322,12 @@ WHERE o.brand_id = $1
   AND ($9::text IS NULL
        OR o.order_no ILIKE '%' || $9::text || '%'
        OR o.tracking_no ILIKE '%' || $9::text || '%'
-       OR o.external_reference ILIKE '%' || $9::text || '%')
+       OR o.external_reference ILIKE '%' || $9::text || '%'
+       OR EXISTS (SELECT 1 FROM order_items qi JOIN products qp ON qp.id = qi.product_id
+                  WHERE qi.order_id = o.id AND qp.sku ILIKE '%' || $9::text || '%')
+       OR EXISTS (SELECT 1 FROM order_items qi JOIN order_item_units qiu ON qiu.order_item_id = qi.id
+                  JOIN units qu ON qu.id = qiu.unit_id
+                  WHERE qi.order_id = o.id AND qu.barcode ILIKE '%' || $9::text || '%'))
   AND (COALESCE(cardinality($10::uuid[]), 0) = 0
        OR o.organization_id IN (SELECT so.id FROM organizations so WHERE so.uuid = ANY ($10::uuid[])))
   AND (COALESCE(cardinality($11::uuid[]), 0) = 0
@@ -2006,7 +2011,12 @@ WHERE o.brand_id = $1
   AND ($9::text IS NULL
        OR o.order_no ILIKE '%' || $9::text || '%'
        OR o.tracking_no ILIKE '%' || $9::text || '%'
-       OR o.external_reference ILIKE '%' || $9::text || '%')
+       OR o.external_reference ILIKE '%' || $9::text || '%'
+       OR EXISTS (SELECT 1 FROM order_items qi JOIN products qp ON qp.id = qi.product_id
+                  WHERE qi.order_id = o.id AND qp.sku ILIKE '%' || $9::text || '%')
+       OR EXISTS (SELECT 1 FROM order_items qi JOIN order_item_units qiu ON qiu.order_item_id = qi.id
+                  JOIN units qu ON qu.id = qiu.unit_id
+                  WHERE qi.order_id = o.id AND qu.barcode ILIKE '%' || $9::text || '%'))
   AND (COALESCE(cardinality($10::uuid[]), 0) = 0
        OR o.organization_id IN (SELECT so.id FROM organizations so WHERE so.uuid = ANY ($10::uuid[])))
   AND (COALESCE(cardinality($11::uuid[]), 0) = 0

@@ -41,6 +41,10 @@ WHERE w.brand_id = $1::bigint
        OR w.public_code ILIKE '%' || $17::text || '%'
        OR s.service_no ILIKE '%' || $17::text || '%'
        OR p.name ILIKE '%' || $17::text || '%'
+       OR p.sku ILIKE '%' || $17::text || '%'
+       OR EXISTS (SELECT 1 FROM units qu WHERE qu.id = w.unit_id AND qu.barcode ILIKE '%' || $17::text || '%')
+       OR EXISTS (SELECT 1 FROM users qh WHERE qh.id = w.holder_user_id AND qh.status <> 'anonymized'
+                  AND qh.phone_e164 LIKE '%' || $17::text || '%')
        OR ($18::text IS NOT NULL AND $18::text <> '' AND (
               upper(translate(COALESCE(s.plate, ''), ' -._·', '')) LIKE '%' || $18::text || '%'
               OR COALESCE(v.plate_normalized, '') LIKE '%' || $18::text || '%')))
@@ -135,6 +139,10 @@ WHERE w.brand_id = $1::bigint
        OR w.public_code ILIKE '%' || $17::text || '%'
        OR s.service_no ILIKE '%' || $17::text || '%'
        OR p.name ILIKE '%' || $17::text || '%'
+       OR p.sku ILIKE '%' || $17::text || '%'
+       OR EXISTS (SELECT 1 FROM units qu WHERE qu.id = w.unit_id AND qu.barcode ILIKE '%' || $17::text || '%')
+       OR EXISTS (SELECT 1 FROM users qh WHERE qh.id = w.holder_user_id AND qh.status <> 'anonymized'
+                  AND qh.phone_e164 LIKE '%' || $17::text || '%')
        OR ($18::text IS NOT NULL AND $18::text <> '' AND (
               upper(translate(COALESCE(s.plate, ''), ' -._·', '')) LIKE '%' || $18::text || '%'
               OR COALESCE(v.plate_normalized, '') LIKE '%' || $18::text || '%')))

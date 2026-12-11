@@ -128,6 +128,26 @@ func TestServiceReviewRequest(t *testing.T) {
 
 	f.setReviewURL(t, &url)
 
+	t.Run("sent again by hand", func(t *testing.T) {
+		u, v := f.reviewCustomer(t, true)
+		svc := f.reviewService(t, u, v, true)
+		send(t, svc, true)
+		send(t, svc, false)
+		got, err := sender.SendManual(f.ctx, svc.ID)
+		if err != nil || !got {
+			t.Fatalf("manual = %v %v", got, err)
+		}
+		if sent, n := f.reviewState(t, svc); !sent || n != 2 {
+			t.Fatalf("manual resend: sent=%v events=%d", sent, n)
+		}
+		// No phone: the hand-sent request is refused, nothing written.
+		u2, v2 := f.reviewCustomer(t, false)
+		svc2 := f.reviewService(t, u2, v2, true)
+		if got, err := sender.SendManual(f.ctx, svc2.ID); err != nil || got {
+			t.Fatalf("manual without phone = %v %v", got, err)
+		}
+	})
+
 	t.Run("sent once", func(t *testing.T) {
 		u, v := f.reviewCustomer(t, true)
 		svc := f.reviewService(t, u, v, true)
