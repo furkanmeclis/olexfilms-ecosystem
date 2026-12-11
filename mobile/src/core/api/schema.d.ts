@@ -13937,6 +13937,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/services/{uuid}/review-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send the review link of a completed service now
+         * @description services.write reaching the service. Sends the same WhatsApp review request as the automatic one 24 hours after completion, also when it was sent before. 409 SERVICE_INVALID_TRANSITION when the service is not completed; 422 REVIEW_REQUEST_NOT_ELIGIBLE when the customer has no phone or is anonymized.
+         */
+        post: operations["sendServiceReviewRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/services/{uuid}/cancel-completed": {
         parameters: {
             query?: never;
@@ -25354,6 +25377,8 @@ export interface components {
             credits_remaining: number;
             /** @description Services the unit is used in (not refunded) */
             used_count: number;
+            /** @description The credits are estimated from the legacy service history (migration); true only for the center and the platform. */
+            legacy_estimate?: boolean;
             /** @description Services the unit was selected in (in the viewer's reach), newest first. */
             services: {
                 /** Format: uuid */
@@ -25372,7 +25397,7 @@ export interface components {
                 /** Format: uuid */
                 uuid: string;
                 /** @enum {string} */
-                type: "opening" | "migration" | "service_use" | "service_finish" | "service_refund" | "increase";
+                type: "opening" | "migration" | "service_use" | "service_finish" | "service_refund" | "increase" | "legacy_restore";
                 total_delta: number;
                 remaining_delta: number;
                 reason: string | null;
@@ -61622,6 +61647,41 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    sendServiceReviewRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Resource UUID */
+                uuid: components["parameters"]["ResourceUUID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sent */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {boolean} */
+                        success: true;
+                        meta: components["schemas"]["ResponseMeta"];
+                        data: {
+                            sent: boolean;
+                        };
+                    };
+                };
+            };
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
