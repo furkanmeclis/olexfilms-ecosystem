@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "Шматки не можуть мати більше використань, ніж рядок.",
   "codes.NOTE_REQUIRED": "Примітка обов’язкова.",
   "codes.BOX_LENGTH_UNKNOWN": "Для товару не задано довжину коробки.",
-  "codes.UNIT_NOT_CUTTABLE": "Метражний рядок відрізається лише від рулону або закритої коробки."
+  "codes.UNIT_NOT_CUTTABLE": "Метражний рядок відрізається лише від рулону або закритої коробки.",
+  "codes.IMPORT_FILE_INVALID": "Файл не є читабельним Excel (xlsx, до 10 МБ).",
+  "codes.IMPORT_COLUMNS_MISSING": "Потрібні стовпці «Покупець» і «Штрихкод»; використайте шаблон.",
+  "codes.IMPORT_EMPTY": "У файлі немає рядків.",
+  "codes.IMPORT_TOO_MANY_ROWS": "Не більше 2000 рядків у файлі."
 }

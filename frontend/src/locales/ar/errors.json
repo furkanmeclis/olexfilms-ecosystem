@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "لا يمكن أن تحمل القطع رصيدًا أكثر من السطر.",
   "codes.NOTE_REQUIRED": "الملاحظة إلزامية.",
   "codes.BOX_LENGTH_UNKNOWN": "لا يوجد طول صندوق للمنتج.",
-  "codes.UNIT_NOT_CUTTABLE": "يُقص سطر الأمتار من لفة أو صندوق مغلق فقط."
+  "codes.UNIT_NOT_CUTTABLE": "يُقص سطر الأمتار من لفة أو صندوق مغلق فقط.",
+  "codes.IMPORT_FILE_INVALID": "الملف ليس ملف Excel (xlsx) قابلًا للقراءة (حتى 10 ميغابايت).",
+  "codes.IMPORT_COLUMNS_MISSING": "عمودا المشتري والرمز مطلوبان؛ استخدم القالب.",
+  "codes.IMPORT_EMPTY": "الملف لا يحتوي على صفوف.",
+  "codes.IMPORT_TOO_MANY_ROWS": "2000 صف كحد أقصى لكل ملف."
 }

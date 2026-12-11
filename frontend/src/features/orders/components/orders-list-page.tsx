@@ -2,7 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowRightLeft, Eye, Pencil, Plus, ShoppingCart } from "lucide-react";
+import {
+  ArrowRightLeft,
+  Eye,
+  FileSpreadsheet,
+  Pencil,
+  Plus,
+  ShoppingCart,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -24,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { permissions } from "@/config/permissions";
 import { routes } from "@/config/routes";
 import { OrderActionDialog } from "@/features/orders/components/order-action-dialog";
+import { OrderImportDialog } from "@/features/orders/components/order-import-dialog";
 import { OrderQueueChips } from "@/features/orders/components/order-queue-chips";
 import { SupplementBadge } from "@/features/orders/components/order-supplements";
 import { BackorderBadge } from "@/features/orders/components/order-partial";
@@ -127,6 +135,13 @@ export function OrdersListPage({ slug }: { slug: string }) {
   const org = useActiveOrganization(slug);
   const access = resolveOrderListAccess(can, org?.type);
   const [pickedSide, setSide] = useState<OrderSide | null>(null);
+  // Excel order import (2026-12-11): the center or a distributor that
+  // writes and prepares orders.
+  const canImport =
+    (org?.type === "center" || org?.type === "distributor") &&
+    can(permissions.orders.write) &&
+    can(permissions.orders.ship);
+  const [importOpen, setImportOpen] = useState(false);
   const side = activeOrderSide(pickedSide, org?.type);
   const [action, setAction] = useState<{
     order: Order;
@@ -555,20 +570,42 @@ export function OrdersListPage({ slug }: { slug: string }) {
         { label: title },
       ]}
       actions={
-        access.canCreate || access.canCreateForDealer ? (
-          <Button asChild>
-            <Link
-              href={routes.tenant.orders.create(slug)}
-              data-testid="new-order"
-            >
-              <Plus className="size-4" />
-              {t("orders.nav_new")}
-            </Link>
-          </Button>
+        access.canCreate || access.canCreateForDealer || canImport ? (
+          <div className="flex flex-wrap gap-2">
+            {canImport ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setImportOpen(true)}
+                data-testid="order-import"
+              >
+                <FileSpreadsheet className="size-4" />
+                {t("orders.import.button")}
+              </Button>
+            ) : null}
+            {access.canCreate || access.canCreateForDealer ? (
+              <Button asChild>
+                <Link
+                  href={routes.tenant.orders.create(slug)}
+                  data-testid="new-order"
+                >
+                  <Plus className="size-4" />
+                  {t("orders.nav_new")}
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         ) : null
       }
     />
   );
+  const importDialog = canImport ? (
+    <OrderImportDialog
+      slug={slug}
+      open={importOpen}
+      onOpenChange={setImportOpen}
+    />
+  ) : null;
 
   if (!access.canRead) {
     return (
@@ -585,6 +622,7 @@ export function OrdersListPage({ slug }: { slug: string }) {
   return (
     <div className="space-y-6">
       {header}
+      {importDialog}
       {access.sides.length > 1 ? (
         <div
           className="flex gap-2"

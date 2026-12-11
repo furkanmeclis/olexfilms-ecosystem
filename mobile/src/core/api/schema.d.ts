@@ -14719,6 +14719,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orders/import-template": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Excel order import template (center or distributor)
+         * @description The xlsx template: the order sheet (buyer, barcode, amount, note; the buyer is chosen from a list), the buyers (active dealers and distributors directly under the organization) and the organization's sellable stock, filled in. Needs orders.write and orders.ship.
+         */
+        get: operations["downloadOrderImportTemplate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import orders from Excel (center or distributor)
+         * @description One order per buyer, taken through the whole flow at once (created, prepared with the listed barcodes, shipped, delivered and received), so the units are in the buyer's stock ready to use. Without apply=true a preview: every order is run and rolled back, so the rows marked failed are exactly the ones the import leaves out. 422 IMPORT_FILE_INVALID, IMPORT_COLUMNS_MISSING, IMPORT_EMPTY or IMPORT_TOO_MANY_ROWS (at most 2000 rows).
+         */
+        post: operations["importOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/orders/quote": {
         parameters: {
             query?: never;
@@ -32352,6 +32392,47 @@ export interface components {
             success: true;
             data: components["schemas"]["BuyerDiscount"];
             meta: components["schemas"]["ResponseMeta"];
+        };
+        EnvelopeOrderImport: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["OrderImport"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        OrderImport: {
+            applied: boolean;
+            rows: components["schemas"]["OrderImportRow"][];
+            orders: components["schemas"]["OrderImportOrder"][];
+            ok_rows: number;
+            failed_rows: number;
+        };
+        OrderImportRow: {
+            /** @description Excel row number */
+            row: number;
+            buyer: string;
+            buyer_name?: string;
+            barcode: string;
+            amount?: string;
+            sku?: string;
+            product?: string;
+            ok: boolean;
+            /** @description BUYER_REQUIRED, BUYER_NOT_FOUND, BARCODE_REQUIRED, UNIT_NOT_FOUND, DUPLICATE_BARCODE, INVALID_AMOUNT, AMOUNT_REQUIRED, UNIT_NOT_AVAILABLE, UNIT_RESERVED, LOCATION_PLACEMENT_REQUIRED, INSUFFICIENT_STOCK, ROLL_METERS_EXCEED, ORDER_FAILED */
+            error_code?: string;
+            error?: string;
+        };
+        OrderImportOrder: {
+            /** Format: uuid */
+            buyer_uuid: string;
+            buyer_name: string;
+            units: number;
+            /**
+             * Format: uuid
+             * @description Set once applied
+             */
+            order_uuid?: string;
+            order_no?: string;
+            total?: string | null;
+            currency?: string;
         };
         EnvelopeOrder: {
             /** @enum {boolean} */
@@ -63089,6 +63170,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvelopeOrder"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["UnprocessableEntity"];
+        };
+    };
+    downloadOrderImportTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    importOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                    /** @default false */
+                    apply?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The preview or the result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeOrderImport"];
                 };
             };
             400: components["responses"]["BadRequest"];

@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "Las piezas no pueden tener más usos que la línea.",
   "codes.NOTE_REQUIRED": "La nota es obligatoria.",
   "codes.BOX_LENGTH_UNKNOWN": "El producto no tiene longitud de caja.",
-  "codes.UNIT_NOT_CUTTABLE": "Una línea por metros solo se corta de un rollo o de una caja cerrada."
+  "codes.UNIT_NOT_CUTTABLE": "Una línea por metros solo se corta de un rollo o de una caja cerrada.",
+  "codes.IMPORT_FILE_INVALID": "El archivo no es un Excel (xlsx) legible (máx. 10 MB).",
+  "codes.IMPORT_COLUMNS_MISSING": "Se requieren las columnas Comprador y Código; use la plantilla.",
+  "codes.IMPORT_EMPTY": "El archivo no tiene filas.",
+  "codes.IMPORT_TOO_MANY_ROWS": "Máximo 2000 filas por archivo."
 }

@@ -2545,6 +2545,10 @@ type Querier interface {
 	// events — else the creator. last_action is "created" for the first status
 	// row and for an order without any step with a user.
 	ListOrderFacts(ctx context.Context, orderIds []int64) ([]ListOrderFactsRow, error)
+	// Order import template (Excel): the seller's sellable stock, a serial
+	// piece or roll per row (not reserved) and a fixed barcode with its free
+	// quantity.
+	ListOrderImportStock(ctx context.Context, sellerOrgID int64) ([]ListOrderImportStockRow, error)
 	ListOrderInvoiceItemsByOrder(ctx context.Context, orderID int64) ([]ListOrderInvoiceItemsByOrderRow, error)
 	ListOrderInvoices(ctx context.Context, orderID int64) ([]ListOrderInvoicesRow, error)
 	ListOrderItemUnitsByItem(ctx context.Context, orderItemID int64) ([]OrderItemUnit, error)

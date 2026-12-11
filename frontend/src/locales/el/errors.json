@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "Τα κομμάτια δεν μπορούν να έχουν περισσότερες χρήσεις από τη γραμμή.",
   "codes.NOTE_REQUIRED": "Η σημείωση είναι υποχρεωτική.",
   "codes.BOX_LENGTH_UNKNOWN": "Το προϊόν δεν έχει μήκος κιβωτίου.",
-  "codes.UNIT_NOT_CUTTABLE": "Γραμμή μέτρων κόβεται μόνο από ρολό ή κλειστό κιβώτιο."
+  "codes.UNIT_NOT_CUTTABLE": "Γραμμή μέτρων κόβεται μόνο από ρολό ή κλειστό κιβώτιο.",
+  "codes.IMPORT_FILE_INVALID": "Το αρχείο δεν είναι αναγνώσιμο Excel (xlsx, έως 10 MB).",
+  "codes.IMPORT_COLUMNS_MISSING": "Απαιτούνται οι στήλες Αγοραστής και Barcode· χρησιμοποιήστε το πρότυπο.",
+  "codes.IMPORT_EMPTY": "Το αρχείο δεν έχει γραμμές.",
+  "codes.IMPORT_TOO_MANY_ROWS": "Έως 2000 γραμμές ανά αρχείο."
 }

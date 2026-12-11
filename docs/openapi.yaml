@@ -28357,6 +28357,71 @@ paths:
         "422":
           $ref: "#/components/responses/UnprocessableEntity"
 
+  /v1/orders/import-template:
+    get:
+      tags: [Orders]
+      operationId: downloadOrderImportTemplate
+      summary: Excel order import template (center or distributor)
+      description: >-
+        The xlsx template: the order sheet (buyer, barcode, amount, note;
+        the buyer is chosen from a list), the buyers (active dealers and
+        distributors directly under the organization) and the
+        organization's sellable stock, filled in. Needs orders.write and
+        orders.ship.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The template
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/orders/import:
+    post:
+      tags: [Orders]
+      operationId: importOrders
+      summary: Import orders from Excel (center or distributor)
+      description: >-
+        One order per buyer, taken through the whole flow at once
+        (created, prepared with the listed barcodes, shipped, delivered and
+        received), so the units are in the buyer's stock ready to use.
+        Without apply=true a preview: every order is run and rolled back,
+        so the rows marked failed are exactly the ones the import leaves
+        out. 422 IMPORT_FILE_INVALID, IMPORT_COLUMNS_MISSING, IMPORT_EMPTY
+        or IMPORT_TOO_MANY_ROWS (at most 2000 rows).
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                apply: { type: boolean, default: false }
+      responses:
+        "200":
+          description: The preview or the result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvelopeOrderImport"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
   /v1/orders/quote:
     post:
       tags: [Orders]
@@ -54758,6 +54823,62 @@ components:
         success: { type: boolean, enum: [true] }
         data: { $ref: "#/components/schemas/BuyerDiscount" }
         meta: { $ref: "#/components/schemas/ResponseMeta" }
+
+    EnvelopeOrderImport:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: "#/components/schemas/OrderImport" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+
+    OrderImport:
+      type: object
+      required: [applied, rows, orders, ok_rows, failed_rows]
+      properties:
+        applied: { type: boolean }
+        rows:
+          type: array
+          items: { $ref: "#/components/schemas/OrderImportRow" }
+        orders:
+          type: array
+          items: { $ref: "#/components/schemas/OrderImportOrder" }
+        ok_rows: { type: integer }
+        failed_rows: { type: integer }
+
+    OrderImportRow:
+      type: object
+      required: [row, buyer, barcode, ok]
+      properties:
+        row: { type: integer, description: Excel row number }
+        buyer: { type: string }
+        buyer_name: { type: string }
+        barcode: { type: string }
+        amount: { type: string }
+        sku: { type: string }
+        product: { type: string }
+        ok: { type: boolean }
+        error_code:
+          type: string
+          description: >-
+            BUYER_REQUIRED, BUYER_NOT_FOUND, BARCODE_REQUIRED,
+            UNIT_NOT_FOUND, DUPLICATE_BARCODE, INVALID_AMOUNT,
+            AMOUNT_REQUIRED, UNIT_NOT_AVAILABLE, UNIT_RESERVED,
+            LOCATION_PLACEMENT_REQUIRED, INSUFFICIENT_STOCK,
+            ROLL_METERS_EXCEED, ORDER_FAILED
+        error: { type: string }
+
+    OrderImportOrder:
+      type: object
+      required: [buyer_uuid, buyer_name, units]
+      properties:
+        buyer_uuid: { type: string, format: uuid }
+        buyer_name: { type: string }
+        units: { type: integer }
+        order_uuid: { type: string, format: uuid, description: Set once applied }
+        order_no: { type: string }
+        total: { type: [string, "null"] }
+        currency: { type: string }
 
     EnvelopeOrder:
       type: object

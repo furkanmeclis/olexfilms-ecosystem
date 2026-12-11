@@ -199,5 +199,9 @@
   "codes.CREDITS_EXCEED_LINE": "Куски не могут иметь больше использований, чем строка.",
   "codes.NOTE_REQUIRED": "Примечание обязательно.",
   "codes.BOX_LENGTH_UNKNOWN": "Для товара не задана длина коробки.",
-  "codes.UNIT_NOT_CUTTABLE": "Метражная строка отрезается только от рулона или закрытой коробки."
+  "codes.UNIT_NOT_CUTTABLE": "Метражная строка отрезается только от рулона или закрытой коробки.",
+  "codes.IMPORT_FILE_INVALID": "Файл не является читаемым Excel (xlsx, до 10 МБ).",
+  "codes.IMPORT_COLUMNS_MISSING": "Нужны столбцы «Покупатель» и «Штрихкод»; используйте шаблон.",
+  "codes.IMPORT_EMPTY": "В файле нет строк.",
+  "codes.IMPORT_TOO_MANY_ROWS": "Не более 2000 строк в файле."
 }
