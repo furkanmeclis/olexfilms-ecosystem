@@ -135,6 +135,12 @@ func TestIntegrationOrdersExcelImport(t *testing.T) {
 	if !hasCell(buyers, dealer.Slug) || !hasCell(stock, u1.Barcode) || hasCell(stock, u3.Barcode) {
 		t.Fatalf("template buyers %v stock %v", buyers, stock)
 	}
+	if bins, _ := tf.GetRows("Gözler"); !hasCell(bins, "TIMP-"+it.suffix) {
+		t.Fatalf("template locations %v", bins)
+	}
+	if dvs, _ := tf.GetDataValidations("Sipariş"); len(dvs) != 2 {
+		t.Fatalf("template validations = %d", len(dvs))
+	}
 
 	file := importXLSX(t, [][]string{
 		{dealer.Slug, u1.Barcode, "", "Excel test"},
