@@ -26863,6 +26863,48 @@ paths:
         "422":
           $ref: "#/components/responses/UnprocessableEntity"
 
+  /v1/services/{uuid}/review-request:
+    parameters:
+      - $ref: "#/components/parameters/ResourceUUID"
+    post:
+      tags: [Services]
+      operationId: sendServiceReviewRequest
+      summary: Send the review link of a completed service now
+      description: >-
+        services.write reaching the service. Sends the same WhatsApp review
+        request as the automatic one 24 hours after completion, also when it
+        was sent before. 409 SERVICE_INVALID_TRANSITION when the service is
+        not completed; 422 REVIEW_REQUEST_NOT_ELIGIBLE when the customer has
+        no phone or is anonymized.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success: { type: boolean, enum: [true] }
+                  meta: { $ref: "#/components/schemas/ResponseMeta" }
+                  data:
+                    type: object
+                    required: [sent]
+                    properties:
+                      sent: { type: boolean }
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
   /v1/services/{uuid}/cancel-completed:
     parameters:
       - $ref: "#/components/parameters/ResourceUUID"

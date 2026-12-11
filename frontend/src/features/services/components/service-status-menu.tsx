@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ChevronDown, ExternalLink, Star } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Textarea } from "@/components/ui/textarea";
+import { permissions } from "@/config/permissions";
 import { routes } from "@/config/routes";
 import {
   serviceWizardKeys,
@@ -27,9 +28,10 @@ import {
   type Service,
   type ServiceStatus,
 } from "@/features/services/services/service-wizard.service";
-import { isApiError } from "@/lib/api";
+import { isApiError, platformRequest } from "@/lib/api";
 import { appToast } from "@/lib/toast";
 import { useLocale } from "@/providers/locale-provider";
+import { usePermission } from "@/providers/permission-provider";
 
 /**
  * "Change status" menu of the service detail header (the legacy panel's
@@ -163,6 +165,43 @@ export function ServiceWarrantyLink({ service }: { service: Service }) {
         <ExternalLink className="size-4" />
         {t("services.detail.view_warranty")}
       </a>
+    </Button>
+  );
+}
+
+/**
+ * Sends the review link of a completed service to the customer now
+ * (WhatsApp; the legacy panel's "send the review link (again)").
+ */
+export function ServiceReviewRequestButton({ service }: { service: Service }) {
+  const { t } = useLocale();
+  const { can } = usePermission();
+  const send = useMutation({
+    mutationFn: () =>
+      platformRequest<{ sent: boolean }>(
+        "POST",
+        `/v1/services/${encodeURIComponent(service.uuid)}/review-request`,
+      ),
+    onSuccess: () => appToast.success(t("services.detail.review_request_sent")),
+    onError: (error: unknown) =>
+      appToast.error(
+        isApiError(error) && error.code === "REVIEW_REQUEST_NOT_ELIGIBLE"
+          ? t("services.detail.review_request_no_phone")
+          : t("common.error_generic"),
+      ),
+  });
+  if (service.status !== "completed" || !can(permissions.services.write)) {
+    return null;
+  }
+  return (
+    <Button
+      variant="outline"
+      data-testid="service-review-request"
+      disabled={send.isPending}
+      onClick={() => send.mutate()}
+    >
+      <Star className="size-4" />
+      {t("services.detail.review_request")}
     </Button>
   );
 }

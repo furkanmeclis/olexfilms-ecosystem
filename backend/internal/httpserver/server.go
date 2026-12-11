@@ -618,6 +618,8 @@ func New(cfg config.Config, log *slog.Logger, deps Deps) (*Server, error) {
 		servicesSvc.SetFinder(listFinder) // TEC-209
 	}
 	servicesH := serviceshandler.New(servicesSvc, deps.Storage)
+	// Hand-sent review link from the service detail (legacy panel action).
+	servicesH.WithReviews(servicereview.NewTaskSender(deps.DB, deps.Queries, cfg.Auth.FrontendURL, log))
 	servicesmodule.RegisterRoutes(mux, servicesH, tokens, loader, deps.Queries, featureSvc)
 	photostandardmodule.RegisterRoutes(mux, photostandardhandler.New(photoStandardSvc, deps.Storage), tokens, loader, deps.Queries, featureSvc)
 	// Kredi tanımları: per part credit rules, tolerance, quote.

@@ -4051,6 +4051,15 @@ type Querier interface {
 	RepriceOrderItems(ctx context.Context, arg RepriceOrderItemsParams) (int64, error)
 	// TEC-1229: an unresolved difference line goes back for a recount.
 	RequestStockCountLineRecount(ctx context.Context, arg RequestStockCountLineRecountParams) (StockCountLine, error)
+	// A hand-sent request from the service detail (legacy "send the review
+	// link (again)"): the same conditions without the not-sent-yet barrier.
+	// Stamps review_request_sent_at when every send condition holds: the
+	// service is still completed, the request was not sent yet, and the
+	// customer is a live, non-anonymized (TEC-161), non-merged user with a
+	// phone. The conditional
+	// UPDATE is the idempotency barrier: a second run (or a concurrent one)
+	// matches no row, so only one outbox event is ever written.
+	ResendServiceReviewRequest(ctx context.Context, arg ResendServiceReviewRequestParams) (ResendServiceReviewRequestRow, error)
 	// Finishes a claimed action: executing → confirmed | failed.
 	ResolveAIPendingAction(ctx context.Context, arg ResolveAIPendingActionParams) (AiPendingAction, error)
 	ResolveAccountingDispute(ctx context.Context, arg ResolveAccountingDisputeParams) (AccountingDispute, error)
