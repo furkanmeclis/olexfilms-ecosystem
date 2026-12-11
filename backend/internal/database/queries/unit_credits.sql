@@ -133,20 +133,20 @@ SET credits_total = EXCLUDED.credits_total,
     used_count = EXCLUDED.used_count,
     last_movement_id = EXCLUDED.last_movement_id;
 
--- name: ListLegacyCreditReopenCandidates :many
--- Legacy units the migration left used up although the legacy hub let a
--- used unit be selected again: serial pieces consumed in a service, with
--- only the migration credit movement and fewer uses than credits.
-SELECT b.unit_id, b.credits_total, b.credits_remaining, b.used_count,
-       st.owner_id AS service_id, st.holder_org_id, u.barcode
-FROM unit_credit_balances b
-JOIN unit_current_state st ON st.unit_id = b.unit_id
-JOIN units u ON u.id = b.unit_id
-WHERE st.status = 'used' AND st.owner_type = 'service' AND st.holder_org_id IS NOT NULL
-  AND u.unit_kind = 'serial' AND u.initial_meters IS NULL
-  AND b.used_count < b.credits_total
-  AND NOT EXISTS (SELECT 1 FROM unit_credit_movements m WHERE m.unit_id = b.unit_id AND m.type <> 'migration')
-ORDER BY b.unit_id;
-
--- name: SetUnitCreditLegacyEstimate :exec
-UPDATE unit_credit_balances SET legacy_estimate = true WHERE unit_id = sqlc.arg(unit_id);
+-- name: ListCreditCodeLookup :many
+-- Platform super admin credit card (2026-12-11): every unit with the
+-- barcode (any brand), its product, holder, state and credit balance.
+SELECT u.id, u.uuid, u.barcode, u.unit_kind, p.sku, p.name AS product_name, b.name AS brand_name,
+       COALESCE(s.status, u.status)::text AS state_status, COALESCE(s.owner_type, '')::text AS owner_type,
+       COALESCE(h.name, '')::text AS holder_name,
+       cb.credits_total, cb.credits_remaining, cb.used_count,
+       COALESCE(sv.service_no, '')::text AS service_no
+FROM units u
+JOIN products p ON p.id = u.product_id
+JOIN brands b ON b.id = u.brand_id
+LEFT JOIN unit_current_state s ON s.unit_id = u.id
+LEFT JOIN organizations h ON h.id = s.holder_org_id
+LEFT JOIN unit_credit_balances cb ON cb.unit_id = u.id
+LEFT JOIN services sv ON s.owner_type = 'service' AND sv.id = s.owner_id
+WHERE u.barcode = sqlc.arg(barcode)
+ORDER BY u.brand_id, u.id;

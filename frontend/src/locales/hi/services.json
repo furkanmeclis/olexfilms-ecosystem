@@ -429,5 +429,8 @@
   "stock.quote.source.default": "डिफ़ॉल्ट",
   "stock.quote.source.legacy": "पुराना नियम",
   "stock.quote.item_charged": "{{required}} में से {{charged}} क्रेडिट काटे गए",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "इस बारकोड में चुने गए पार्ट के लिए सहनशीलता सहित भी पर्याप्त क्रेडिट नहीं हैं।"
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "इस बारकोड में चुने गए पार्ट के लिए सहनशीलता सहित भी पर्याप्त क्रेडिट नहीं हैं।",
+  "stock.exhausted": "इस कोड का उपयोग अधिकार समाप्त हो गया है। यदि आपको लगता है कि यह गलती है, तो अधिकारियों से संपर्क करें।",
+  "stock.used": "उपयोग किया गया",
+  "stock.used_in": "उपयोग किया गया ({{service}})"
 }

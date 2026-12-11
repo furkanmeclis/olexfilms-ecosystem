@@ -189,5 +189,7 @@
   "excess_meter_billing.free_hint": "Le revendeur paie les mètres commandés ; les mètres en plus sont gratuits.",
   "excess_meter_billing.charge": "Facturés",
   "excess_meter_billing.charge_hint": "Le revendeur paie tous les mètres expédiés ; la ligne, la facture et le compte utilisent les mètres réels.",
-  "excess_meter_billing.frozen": "Le réglage est inscrit sur la ligne de commande lorsque l'entrepôt affecte le rouleau ; le modifier n'affecte pas les commandes existantes."
+  "excess_meter_billing.frozen": "Le réglage est inscrit sur la ligne de commande lorsque l'entrepôt affecte le rouleau ; le modifier n'affecte pas les commandes existantes.",
+  "system.keys.services_used_codes_visible_until": "Codes utilisés listés jusqu'au",
+  "system.keys.services_used_codes_visible_until_hint": "Jusqu'à ce jour, la liste affiche aussi les codes utilisés (non sélectionnables). Format AAAA-MM-JJ ; vide = jamais."
 }

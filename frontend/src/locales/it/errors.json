@@ -203,5 +203,6 @@
   "codes.IMPORT_FILE_INVALID": "Il file non è un Excel (xlsx) leggibile (max 10 MB).",
   "codes.IMPORT_COLUMNS_MISSING": "Servono le colonne Acquirente e Codice; usa il modello.",
   "codes.IMPORT_EMPTY": "Il file non ha righe.",
-  "codes.IMPORT_TOO_MANY_ROWS": "Al massimo 2000 righe per file."
+  "codes.IMPORT_TOO_MANY_ROWS": "Al massimo 2000 righe per file.",
+  "codes.CREDIT_CODE_STATE": "Il codice non è né in magazzino né usato in un servizio (forse in transito o scartato)."
 }

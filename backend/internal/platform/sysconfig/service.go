@@ -129,6 +129,12 @@ func (s *Service) String(ctx context.Context, key string) string {
 	return str
 }
 
+// UsedCodesVisibleUntil is the last day the service picker lists used
+// codes ("" = never).
+func (s *Service) UsedCodesVisibleUntil(ctx context.Context) string {
+	return s.String(ctx, KeyUsedCodesVisibleUntil)
+}
+
 // LocalCurrency is the local display currency (TEC-1214); an empty value
 // falls back to the catalog default.
 func (s *Service) LocalCurrency(ctx context.Context) string {

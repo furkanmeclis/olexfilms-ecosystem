@@ -429,5 +429,8 @@
   "stock.quote.source.default": "predefinito",
   "stock.quote.source.legacy": "regola precedente",
   "stock.quote.item_charged": "Scalati {{charged}} su {{required}} crediti",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Questo codice a barre non ha crediti sufficienti per le parti scelte, nemmeno con la tolleranza."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Questo codice a barre non ha crediti sufficienti per le parti scelte, nemmeno con la tolleranza.",
+  "stock.exhausted": "Questo codice non ha più diritti di utilizzo. Se pensi sia un errore, contatta i responsabili.",
+  "stock.used": "Usato",
+  "stock.used_in": "Usato ({{service}})"
 }

@@ -429,5 +429,8 @@
   "stock.quote.source.default": "predeterminado",
   "stock.quote.source.legacy": "regla antigua",
   "stock.quote.item_charged": "Se descontaron {{charged}} de {{required}} créditos",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Este código de barras no tiene créditos suficientes para las piezas elegidas, ni siquiera con la tolerancia."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Este código de barras no tiene créditos suficientes para las piezas elegidas, ni siquiera con la tolerancia.",
+  "stock.exhausted": "Este código ya no tiene derechos de uso. Si cree que es un error, contacte con los responsables.",
+  "stock.used": "Usado",
+  "stock.used_in": "Usado ({{service}})"
 }

@@ -429,5 +429,8 @@
   "stock.quote.source.default": "по умолчанию",
   "stock.quote.source.legacy": "старое правило",
   "stock.quote.item_charged": "Списано {{charged}} из {{required}} кредитов",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "У этого штрихкода недостаточно кредитов для выбранных деталей даже с учётом допуска."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "У этого штрихкода недостаточно кредитов для выбранных деталей даже с учётом допуска.",
+  "stock.exhausted": "У этого кода не осталось права использования. Если считаете это ошибкой, обратитесь к ответственным.",
+  "stock.used": "Использован",
+  "stock.used_in": "Использован ({{service}})"
 }

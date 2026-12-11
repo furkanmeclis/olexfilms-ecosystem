@@ -2096,6 +2096,9 @@ type Querier interface {
 	ListCountExpectedUnlocatedSerial(ctx context.Context, organizationID int64) ([]ListCountExpectedUnlocatedSerialRow, error)
 	// TEC-84: countries > provinces > districts, territories, plate formats.
 	ListCountries(ctx context.Context, activeOnly bool) ([]ListCountriesRow, error)
+	// Platform super admin credit card (2026-12-11): every unit with the
+	// barcode (any brand), its product, holder, state and credit balance.
+	ListCreditCodeLookup(ctx context.Context, barcode string) ([]ListCreditCodeLookupRow, error)
 	ListCreditRuleParts(ctx context.Context, ruleIds []int64) ([]ListCreditRulePartsRow, error)
 	// Every rule part of a product, and of the product less (system wide)
 	// rules, that applies to a vehicle: the default, the car brand's, the body
@@ -2426,10 +2429,6 @@ type Querier interface {
 	// docs/list-contract.md, keys from leads usecase LeadsSortSpec; status and
 	// temperature sort by pipeline rank, name is the company or contact name.
 	ListLeadsInScope(ctx context.Context, arg ListLeadsInScopeParams) ([]Lead, error)
-	// Legacy units the migration left used up although the legacy hub let a
-	// used unit be selected again: serial pieces consumed in a service, with
-	// only the migration credit movement and fewer uses than credits.
-	ListLegacyCreditReopenCandidates(ctx context.Context) ([]ListLegacyCreditReopenCandidatesRow, error)
 	// TEC-263: read-only access to the old hub's message archive
 	// (legacy_messages). No UI; the table is append-only and only the K19
 	// anonymization may mask a row.
@@ -4366,7 +4365,6 @@ type Querier interface {
 	SetTransferItemPrice(ctx context.Context, arg SetTransferItemPriceParams) error
 	SetTransferItemRestoreMovement(ctx context.Context, arg SetTransferItemRestoreMovementParams) error
 	SetTransferItemsAccountingExcluded(ctx context.Context, arg SetTransferItemsAccountingExcludedParams) error
-	SetUnitCreditLegacyEstimate(ctx context.Context, unitID int64) error
 	SetUnitLot(ctx context.Context, arg SetUnitLotParams) error
 	// TEC-1008: a piece unit becomes a roll (meters) or a never-cut roll a
 	// piece (NULL); only ledger.ConvertMeasure calls it.

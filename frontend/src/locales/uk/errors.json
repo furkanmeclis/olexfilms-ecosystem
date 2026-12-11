@@ -203,5 +203,6 @@
   "codes.IMPORT_FILE_INVALID": "Файл не є читабельним Excel (xlsx, до 10 МБ).",
   "codes.IMPORT_COLUMNS_MISSING": "Потрібні стовпці «Покупець» і «Штрихкод»; використайте шаблон.",
   "codes.IMPORT_EMPTY": "У файлі немає рядків.",
-  "codes.IMPORT_TOO_MANY_ROWS": "Не більше 2000 рядків у файлі."
+  "codes.IMPORT_TOO_MANY_ROWS": "Не більше 2000 рядків у файлі.",
+  "codes.CREDIT_CODE_STATE": "Код не на складі й не використаний у послузі (можливо, в дорозі або списаний)."
 }

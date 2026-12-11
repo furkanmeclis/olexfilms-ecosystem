@@ -203,5 +203,6 @@
   "codes.IMPORT_FILE_INVALID": "Le fichier n'est pas un Excel (xlsx) lisible (10 Mo max).",
   "codes.IMPORT_COLUMNS_MISSING": "Les colonnes Acheteur et Code-barres sont requises ; utilisez le modèle.",
   "codes.IMPORT_EMPTY": "Le fichier ne contient aucune ligne.",
-  "codes.IMPORT_TOO_MANY_ROWS": "2000 lignes maximum par fichier."
+  "codes.IMPORT_TOO_MANY_ROWS": "2000 lignes maximum par fichier.",
+  "codes.CREDIT_CODE_STATE": "Le code n'est ni en stock ni utilisé dans une prestation (en transit ou mis au rebut ?)."
 }

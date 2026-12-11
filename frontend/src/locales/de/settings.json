@@ -189,5 +189,7 @@
   "excess_meter_billing.free_hint": "Der Händler zahlt die bestellten Meter; die zusätzlichen Meter sind kostenlos.",
   "excess_meter_billing.charge": "Kostenpflichtig",
   "excess_meter_billing.charge_hint": "Der Händler zahlt alle gelieferten Meter; Position, Rechnung und Konto rechnen mit den tatsächlichen Metern.",
-  "excess_meter_billing.frozen": "Die Einstellung wird in die Bestellposition geschrieben, wenn das Lager die Rolle zuordnet; eine Änderung wirkt nicht auf bestehende Bestellungen."
+  "excess_meter_billing.frozen": "Die Einstellung wird in die Bestellposition geschrieben, wenn das Lager die Rolle zuordnet; eine Änderung wirkt nicht auf bestehende Bestellungen.",
+  "system.keys.services_used_codes_visible_until": "Verbrauchte Codes angezeigt bis",
+  "system.keys.services_used_codes_visible_until_hint": "Bis zu diesem Tag zeigt die Barcode-Liste auch verbrauchte Codes (nicht wählbar). Format JJJJ-MM-TT; leer = nie."
 }

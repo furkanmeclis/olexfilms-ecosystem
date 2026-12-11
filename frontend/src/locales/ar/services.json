@@ -429,5 +429,8 @@
   "stock.quote.source.default": "افتراضي",
   "stock.quote.source.legacy": "قاعدة قديمة",
   "stock.quote.item_charged": "خُصم {{charged}} من أصل {{required}}",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "لا يملك هذا الرمز الشريطي رصيدًا كافيًا للأجزاء المختارة حتى مع التسامح."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "لا يملك هذا الرمز الشريطي رصيدًا كافيًا للأجزاء المختارة حتى مع التسامح.",
+  "stock.exhausted": "لم يعد لهذا الرمز حق استخدام. إذا كنت تعتقد أن هناك خطأ فتواصل مع المسؤولين.",
+  "stock.used": "مستخدم",
+  "stock.used_in": "مستخدم ({{service}})"
 }

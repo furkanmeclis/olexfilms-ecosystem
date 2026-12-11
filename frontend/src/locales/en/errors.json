@@ -203,5 +203,6 @@
   "codes.IMPORT_FILE_INVALID": "The file is not a readable Excel (xlsx) file (at most 10 MB).",
   "codes.IMPORT_COLUMNS_MISSING": "The Buyer and Barcode columns are required; use the template.",
   "codes.IMPORT_EMPTY": "The file has no rows.",
-  "codes.IMPORT_TOO_MANY_ROWS": "At most 2000 rows per file."
+  "codes.IMPORT_TOO_MANY_ROWS": "At most 2000 rows per file.",
+  "codes.CREDIT_CODE_STATE": "The code is neither in stock nor used in a service (it may be in transit or scrapped)."
 }

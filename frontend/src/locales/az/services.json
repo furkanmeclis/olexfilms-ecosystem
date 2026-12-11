@@ -429,5 +429,8 @@
   "stock.quote.source.default": "standart",
   "stock.quote.source.legacy": "köhnə qayda",
   "stock.quote.item_charged": "{{required}} kreditdən {{charged}} çıxıldı",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Bu barkodun krediti seçilmiş hissələr üçün tolerantlıqla da çatmır."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Bu barkodun krediti seçilmiş hissələr üçün tolerantlıqla da çatmır.",
+  "stock.exhausted": "Bu kodun istifadə haqqı qalmayıb. Səhv olduğunu düşünürsünüzsə, səlahiyyətlilərlə əlaqə saxlayın.",
+  "stock.used": "İstifadə olunub",
+  "stock.used_in": "İstifadə olunub ({{service}})"
 }

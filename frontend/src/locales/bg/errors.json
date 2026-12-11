@@ -203,5 +203,6 @@
   "codes.IMPORT_FILE_INVALID": "Файлът не е четим Excel (xlsx, до 10 MB).",
   "codes.IMPORT_COLUMNS_MISSING": "Нужни са колоните Купувач и Баркод; използвайте шаблона.",
   "codes.IMPORT_EMPTY": "Файлът няма редове.",
-  "codes.IMPORT_TOO_MANY_ROWS": "Най-много 2000 реда във файл."
+  "codes.IMPORT_TOO_MANY_ROWS": "Най-много 2000 реда във файл.",
+  "codes.CREDIT_CODE_STATE": "Кодът не е в наличност, нито използван в услуга (може да е в транзит или бракуван)."
 }

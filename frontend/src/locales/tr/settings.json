@@ -189,5 +189,7 @@
   "excess_meter_billing.free_hint": "Bayi sipariş ettiği metreyi öder; fazla metre ücretsiz gider.",
   "excess_meter_billing.charge": "Ücretli",
   "excess_meter_billing.charge_hint": "Bayi giden metrenin tamamını öder; satır, fatura ve cari gerçek metreyle hesaplanır.",
-  "excess_meter_billing.frozen": "Ayar, depo ruloyu atadığı anda siparişin satırına yazılır; değiştirmek mevcut siparişleri etkilemez."
+  "excess_meter_billing.frozen": "Ayar, depo ruloyu atadığı anda siparişin satırına yazılır; değiştirmek mevcut siparişleri etkilemez.",
+  "system.keys.services_used_codes_visible_until": "Kullanılmış kodlar şu tarihe kadar listelenir",
+  "system.keys.services_used_codes_visible_until_hint": "Hizmet ekranının barkod listesinde kullanılmış kodlar bu güne kadar (seçilemez) görünür. Biçim YYYY-AA-GG; boş = hiç."
 }

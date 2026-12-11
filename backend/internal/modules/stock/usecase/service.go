@@ -59,14 +59,10 @@ type viewer struct {
 	ancestors map[int64]bool
 	// org is the active organization (split family states, TEC-1078).
 	org int64
-	// internal: the center or the platform (scope all) looks; it sees the
-	// legacy credit estimate flag.
-	internal bool
 }
 
 func (s *Service) viewer(ctx context.Context, org orgctx.Scope, f scopefilter.Filter) (viewer, error) {
-	v := viewer{f: f, ancestors: map[int64]bool{}, org: org.InternalID,
-		internal: f.Scope == rbac.ScopeAll || org.OrgType == "center"}
+	v := viewer{f: f, ancestors: map[int64]bool{}, org: org.InternalID}
 	if f.Scope == rbac.ScopeAll {
 		return v, nil
 	}
@@ -127,11 +123,6 @@ func (s *Service) UnitHistory(ctx context.Context, org orgctx.Scope, f scopefilt
 			}
 			if out.Credits, err = unitCredits(ctx, s.q, u, v.reaches); err != nil {
 				return model.UnitHistory{}, err
-			}
-			if out.Credits != nil && v.internal {
-				if out.Credits.LegacyEstimate, err = legacyEstimate(ctx, s.q, u.ID); err != nil {
-					return model.UnitHistory{}, err
-				}
 			}
 			return out, nil
 		}

@@ -429,5 +429,8 @@
   "stock.quote.source.default": "par défaut",
   "stock.quote.source.legacy": "ancienne règle",
   "stock.quote.item_charged": "{{charged}} crédits déduits sur {{required}}",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Ce code-barres n'a pas assez de crédits pour les pièces choisies, même avec la tolérance."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Ce code-barres n'a pas assez de crédits pour les pièces choisies, même avec la tolérance.",
+  "stock.exhausted": "Ce code n'a plus de droit d'utilisation. Si vous pensez qu'il s'agit d'une erreur, contactez les responsables.",
+  "stock.used": "Utilisé",
+  "stock.used_in": "Utilisé ({{service}})"
 }

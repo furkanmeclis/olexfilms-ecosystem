@@ -189,5 +189,7 @@
   "excess_meter_billing.free_hint": "Diler sifariş etdiyi metri ödəyir; artıq metr ödənişsiz gedir.",
   "excess_meter_billing.charge": "Ödənişli",
   "excess_meter_billing.charge_hint": "Diler gedən bütün metrləri ödəyir; sətir, faktura və cari hesab real metrlə hesablanır.",
-  "excess_meter_billing.frozen": "Ayar anbar rulonu təyin etdiyi anda sifariş sətrinə yazılır; onu dəyişmək mövcud sifarişlərə təsir etmir."
+  "excess_meter_billing.frozen": "Ayar anbar rulonu təyin etdiyi anda sifariş sətrinə yazılır; onu dəyişmək mövcud sifarişlərə təsir etmir.",
+  "system.keys.services_used_codes_visible_until": "İstifadə olunmuş kodlar bu tarixə qədər görünür",
+  "system.keys.services_used_codes_visible_until_hint": "Bu günə qədər barkod siyahısında istifadə olunmuş kodlar da görünür (seçilmir). Format İİİİ-AA-GG; boş = heç vaxt."
 }

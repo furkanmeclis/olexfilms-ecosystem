@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/platform/appversion"
 )
@@ -89,6 +90,11 @@ const (
 	// KeyPhotoStandardEnabled switches the vehicle intake photo standard
 	// (design §4, default off).
 	KeyPhotoStandardEnabled = "photo_standard_enabled"
+	// KeyUsedCodesVisibleUntil (2026-12-11): until this day (YYYY-MM-DD,
+	// inclusive) the service stock picker lists the used codes of the
+	// organization too, marked and not selectable; empty = never. A
+	// searched used code is always reported.
+	KeyUsedCodesVisibleUntil = "services_used_codes_visible_until"
 	// KeyBulkUndoWindowHours is how long a bulk operation stays undoable
 	// after it ran (TEC-212).
 	KeyBulkUndoWindowHours = "bulk_undo_window_hours"
@@ -256,6 +262,20 @@ const (
 	LaborRuleShared = "shared"
 )
 
+// DefaultUsedCodesVisibleUntil: the legacy used codes stay listed in the
+// service picker until the end of January 2027 unless changed.
+const DefaultUsedCodesVisibleUntil = "2027-01-31"
+
+func checkDay(s string) string {
+	if s == "" {
+		return ""
+	}
+	if _, err := time.Parse("2006-01-02", s); err != nil {
+		return "must be a date such as 2027-01-31"
+	}
+	return ""
+}
+
 func checkLaborRule(s string) string {
 	switch s {
 	case LaborRuleDealer, LaborRuleCenter, LaborRuleShared:
@@ -351,6 +371,8 @@ var catalog = []Definition{
 		Description: "Require an executed intake contract before a service can start processing or be completed directly"},
 	{Key: KeyPhotoStandardEnabled, Group: GroupServices, Kind: KindBool, Default: false,
 		Description: "Require the vehicle intake photo standard"},
+	{Key: KeyUsedCodesVisibleUntil, Group: GroupServices, Kind: KindString, Default: DefaultUsedCodesVisibleUntil, MaxLen: 10, check: checkDay,
+		Description: "List the used codes in the service stock picker until this day (YYYY-MM-DD)"},
 	{Key: KeyBulkUndoWindowHours, Group: GroupGeneral, Kind: KindInt, Default: int64(DefaultBulkUndoWindowHours), Min: i64(1), Max: i64(720),
 		Description: "Hours a bulk operation stays undoable after it ran (TEC-212)"},
 	{Key: KeySMTPHost, Group: GroupSMTP, Kind: KindString, Default: "", MaxLen: 253,

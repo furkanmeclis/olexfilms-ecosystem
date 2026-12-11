@@ -203,5 +203,6 @@
   "codes.IMPORT_FILE_INVALID": "فایل یک Excel (xlsx) خوانا نیست (حداکثر ۱۰ مگابایت).",
   "codes.IMPORT_COLUMNS_MISSING": "ستون‌های خریدار و بارکد لازم است؛ از الگو استفاده کنید.",
   "codes.IMPORT_EMPTY": "فایل هیچ ردیفی ندارد.",
-  "codes.IMPORT_TOO_MANY_ROWS": "حداکثر ۲۰۰۰ ردیف در هر فایل."
+  "codes.IMPORT_TOO_MANY_ROWS": "حداکثر ۲۰۰۰ ردیف در هر فایل.",
+  "codes.CREDIT_CODE_STATE": "کد نه در انبار است و نه در خدمتی استفاده شده (ممکن است در راه یا اسقاط باشد)."
 }

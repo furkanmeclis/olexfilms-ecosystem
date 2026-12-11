@@ -481,9 +481,25 @@ WITH stock AS (
       AND h.owner_type IN ('organization', 'warehouse_location')
     GROUP BY h.unit_id
     HAVING SUM(h.quantity_on_hand) > 0
+    UNION ALL
+    -- 2026-12-11: the organization's used codes (consumed in a service),
+    -- listed marked and not selectable while include_used.
+    SELECT s.unit_id, 0::int AS quantity_on_hand
+    FROM unit_current_state s
+    WHERE sqlc.arg(include_used)::bool
+      AND s.holder_org_id = sqlc.arg(organization_id)
+      AND s.brand_id = sqlc.arg(brand_id)
+      AND s.status = 'used'
+      AND s.owner_type = 'service'
+      AND s.unit_kind = 'serial'
+      AND NOT EXISTS (SELECT 1 FROM service_items i
+                      WHERE i.unit_id = s.unit_id AND i.service_id = sqlc.arg(service_id)::bigint)
 )
 SELECT u.id, u.uuid, u.barcode, u.unit_kind, u.initial_meters, u.remaining_meters,
        st.quantity_on_hand,
+       (st.quantity_on_hand = 0 OR (u.unit_kind = 'serial' AND cr.credits_total IS NOT NULL AND cr.credits_remaining <= 0))::bool AS exhausted,
+       COALESCE((SELECT sv.service_no FROM unit_current_state us JOIN services sv ON sv.id = us.owner_id
+                 WHERE us.unit_id = u.id AND us.owner_type = 'service'), '')::text AS used_service_no,
        p.id AS product_id, p.uuid AS product_uuid, p.sku AS product_sku,
        p.name AS product_name, p.unit_type AS product_unit_type,
        c.available_parts AS product_available_parts,
@@ -513,6 +529,12 @@ WHERE (sqlc.narg(barcode)::text IS NULL OR u.barcode = sqlc.narg(barcode)::text)
   AND (sqlc.narg(min_meters)::numeric IS NULL
        OR (u.remaining_meters >= sqlc.narg(min_meters)::numeric AND cr.credits_total IS NULL))
   AND (u.unit_kind = 'fixed'
+       -- 2026-12-11: a used code, or one without credits left, is listed
+       -- (marked) while include_used.
+       OR (sqlc.arg(include_used)::bool AND sqlc.narg(min_meters)::numeric IS NULL
+           AND (st.quantity_on_hand = 0 OR (cr.credits_total IS NOT NULL AND cr.credits_remaining <= 0))
+           AND NOT EXISTS (SELECT 1 FROM service_items i
+                           WHERE i.unit_id = u.id AND i.service_id = sqlc.arg(service_id)::bigint))
        -- TEC-1221: a credit unit stays listed while it has credits, in
        -- other open services too, but not twice in the same service
        -- (TEC-1242: a credit cut piece too; one without credits left is
@@ -526,7 +548,8 @@ WHERE (sqlc.narg(barcode)::text IS NULL OR u.barcode = sqlc.narg(barcode)::text)
             WHERE i.unit_id = u.id
               AND sv.status NOT IN ('completed', 'cancelled')
               AND i.kind = 'full')))
-ORDER BY p.name, u.barcode, u.id
+ORDER BY (st.quantity_on_hand = 0 OR (u.unit_kind = 'serial' AND cr.credits_total IS NOT NULL AND cr.credits_remaining <= 0)),
+         p.name, u.barcode, u.id
 LIMIT sqlc.arg(row_limit) OFFSET sqlc.arg(row_offset);
 
 -- ---------------------------------------------------------------------------

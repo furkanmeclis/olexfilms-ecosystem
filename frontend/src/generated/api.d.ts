@@ -6605,12 +6605,36 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Set the remaining credits of a code (super_admin)
+         * @description 2026-12-11: the remaining credits become exactly `credits` (not added); the total grows when it was lower. A used code (consumed in a service) given credits goes back to its holder's stock, available. 409 UNIT_CREDITS_NOT_APPLICABLE (roll or fixed barcode), CREDIT_CODE_STATE (neither in stock nor used in a service).
+         */
+        put: operations["setStockUnitCredits"];
         /**
          * Increase the usage credits of a unit (super_admin)
          * @description TEC-1221 (kredili kod): adds `amount` credits to the total and the remaining credits of a serial piece unit as a credit ledger movement with the reason and an activity row (`stock.unit_credits_increased`). Rolls and fixed barcodes carry no credits (409 UNIT_CREDITS_NOT_APPLICABLE).
          */
         post: operations["increaseStockUnitCredits"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/platform/stock/credit-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Look a code up for the credit card (super_admin)
+         * @description 2026-12-11 "Kod kredisi": every unit with the barcode (any brand), its product, holder, state and credit balance.
+         */
+        get: operations["lookupCreditCodes"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -25417,8 +25441,6 @@ export interface components {
             credits_remaining: number;
             /** @description Services the unit is used in (not refunded) */
             used_count: number;
-            /** @description The credits are estimated from the legacy service history (migration); true only for the center and the platform. */
-            legacy_estimate?: boolean;
             /** @description Services the unit was selected in (in the viewer's reach), newest first. */
             services: {
                 /** Format: uuid */
@@ -25437,7 +25459,7 @@ export interface components {
                 /** Format: uuid */
                 uuid: string;
                 /** @enum {string} */
-                type: "opening" | "migration" | "service_use" | "service_finish" | "service_refund" | "increase" | "legacy_restore";
+                type: "opening" | "migration" | "service_use" | "service_finish" | "service_refund" | "increase" | "set";
                 total_delta: number;
                 remaining_delta: number;
                 reason: string | null;
@@ -30122,6 +30144,10 @@ export interface components {
             remaining_meters: string | null;
             /** @description TEC-1221 usage credits of a serial piece unit (null for a roll or a fixed barcode). A unit without credits left is not listed; a unit with credits is listed even while other open services use it, but not in a service that already has it. */
             credits?: components["schemas"]["UnitCreditsSummary"] | null;
+            /** @description 2026-12-11: a used code (consumed in a service) or one without credits left. Listed until the services_used_codes_visible_until day, and always for a barcode or text search, so the user is told; it cannot be added. */
+            exhausted?: boolean;
+            /** @description The service a used code was consumed in */
+            used_service_no?: string;
         };
         ServiceImage: {
             /** Format: uuid */
@@ -32433,6 +32459,38 @@ export interface components {
             order_no?: string;
             total?: string | null;
             currency?: string;
+        };
+        CreditCode: {
+            /** Format: uuid */
+            unit_uuid: string;
+            barcode: string;
+            sku: string;
+            product: string;
+            brand: string;
+            /** @description Unit state: available, placed, used, in_transit, ... */
+            status: string;
+            /** @description Organization holding the code */
+            holder: string;
+            /** @description The service a used code is in */
+            service_no?: string;
+            carries_credits: boolean;
+            credits_total: number | null;
+            credits_remaining: number | null;
+            used_count: number;
+            /** @description A used code that goes back to stock when given credits */
+            reopened_on_set: boolean;
+        };
+        EnvelopeCreditCode: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["CreditCode"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        EnvelopeCreditCodeList: {
+            /** @enum {boolean} */
+            success: true;
+            data: components["schemas"]["CreditCode"][];
+            meta: components["schemas"]["ResponseMeta"];
         };
         EnvelopeOrder: {
             /** @enum {boolean} */
@@ -48369,6 +48427,39 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    setStockUnitCredits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    credits: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The code after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCreditCode"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
     increaseStockUnitCredits: {
         parameters: {
             query?: never;
@@ -48398,6 +48489,30 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    lookupCreditCodes: {
+        parameters: {
+            query: {
+                barcode: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching units */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeCreditCodeList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
         };
     };
     createStockSplit: {
