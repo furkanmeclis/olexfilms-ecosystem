@@ -699,3 +699,49 @@ WHERE services.brand_id = sqlc.arg(brand_id)
     OR services.organization_id IN (SELECT fo.id FROM organizations fo WHERE fo.uuid = ANY (sqlc.narg(organization_uuids)::uuid[]))
   )
   AND (sqlc.narg(created_by_user_id)::bigint IS NULL OR services.created_by_user_id = sqlc.narg(created_by_user_id));
+
+-- ---------------------------------------------------------------------------
+-- Service full edit (2026-12-11, 000216): the platform super admin writes
+-- every editable field in any status (the dealer stays: the organization is
+-- part of the linked rows' keys).
+
+-- name: UpdateServiceFull :one
+UPDATE services
+SET service_no           = sqlc.arg(service_no),
+    customer_user_id     = sqlc.arg(customer_user_id),
+    vehicle_id           = sqlc.arg(vehicle_id),
+    car_brand_id         = sqlc.arg(car_brand_id),
+    car_model_id         = sqlc.arg(car_model_id),
+    model_year           = sqlc.narg(model_year),
+    plate                = sqlc.narg(plate),
+    plate_country        = sqlc.narg(plate_country),
+    vin                  = sqlc.narg(vin),
+    km                   = sqlc.narg(km),
+    package              = sqlc.narg(package),
+    notes                = sqlc.narg(notes),
+    performed_by_user_id = sqlc.narg(performed_by_user_id),
+    created_at           = sqlc.arg(created_at),
+    completed_at         = sqlc.narg(completed_at),
+    updated_by_user_id   = sqlc.narg(updated_by_user_id)
+WHERE id = sqlc.arg(id) AND brand_id = sqlc.arg(brand_id)
+RETURNING *;
+
+-- Moves the warranties of a service with a full edit: the vehicle and its
+-- holder, and the period (start/end when given). A warranty that is not
+-- void becomes active or expired by its new end.
+-- name: UpdateServiceWarrantiesFull :execrows
+UPDATE warranties w
+SET vehicle_id     = sqlc.arg(vehicle_id),
+    holder_user_id = sqlc.arg(holder_user_id),
+    start_at       = COALESCE(sqlc.narg(start_at)::timestamptz, w.start_at),
+    end_at         = COALESCE(sqlc.narg(end_at)::timestamptz, w.end_at),
+    status         = CASE WHEN w.status = 'void' THEN 'void'
+                          WHEN COALESCE(sqlc.narg(end_at)::timestamptz, w.end_at) <= now() THEN 'expired'
+                          ELSE 'active' END,
+    expired_at     = CASE WHEN w.status = 'void' THEN w.expired_at
+                          WHEN COALESCE(sqlc.narg(end_at)::timestamptz, w.end_at) <= now() THEN COALESCE(w.expired_at, now())
+                          ELSE NULL END
+WHERE w.service_id = sqlc.arg(service_id);
+
+-- name: EnableServiceFullEdit :exec
+SELECT set_config('app.service_full_edit', 'on', true);

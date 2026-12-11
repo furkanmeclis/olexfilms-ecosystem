@@ -219,5 +219,6 @@
   "labels.showcase.write": "Vitrini düzenle",
   "labels.platform.showcase.review": "Bayi vitrinlerini onayla",
   "groups.dealer_showcase": "Bayi vitrini",
-  "labels.stock.bulk": "Toplu barkod işlemleri"
+  "labels.stock.bulk": "Toplu barkod işlemleri",
+  "labels.services.full_edit": "Hizmetleri tam düzenle"
 }

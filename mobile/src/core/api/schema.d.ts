@@ -14127,6 +14127,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/platform/services/{uuid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Full edit of a service (platform super admin)
+         * @description 2026-12-11 (migration 000216, services.full_edit, super admin only): edits a service in any status. Omitted fields stay. The vehicle brings its customer, car and plate; the warranties of the service follow the vehicle and take the given period (a past end expires, a future end reactivates). The dealer is not editable. Every change is written to the status log with the reason. Items of a completed service are corrected with the consumption correction (no time window for the super admin; the item's warranty is voided).
+         */
+        patch: operations["fullEditService"];
+        trace?: never;
+    };
     "/v1/services/{uuid}/items/{item}/consumption-correction": {
         parameters: {
             query?: never;
@@ -62128,6 +62148,60 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    fullEditService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                uuid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    service_no?: string;
+                    /** Format: uuid */
+                    vehicle_uuid?: string;
+                    /** @description Empty clears */
+                    plate?: string;
+                    km?: number;
+                    clear_km?: boolean;
+                    package?: string;
+                    notes?: string;
+                    vin?: string;
+                    /** @description User uuid; empty clears */
+                    performed_by_uuid?: string;
+                    /** Format: date-time */
+                    started_at?: string;
+                    /** Format: date-time */
+                    completed_at?: string;
+                    /** Format: date-time */
+                    warranty_start_at?: string;
+                    /** Format: date-time */
+                    warranty_end_at?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The service after the edit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvelopeService"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["UnprocessableEntity"];
         };
     };
     correctServiceConsumption: {

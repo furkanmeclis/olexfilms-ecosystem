@@ -1061,7 +1061,7 @@ func TestPhotoStandardGrants(t *testing.T) {
 	}
 	// Append-only: TEC-1008 stock.bulk and TEC-1351 integration API keys
 	// follow it.
-	if prev := Permissions[len(Permissions)-4]; prev.Slug != PermPhotoStandardOverride {
+	if prev := Permissions[len(Permissions)-5]; prev.Slug != PermPhotoStandardOverride {
 		t.Fatalf("catalog is append-only; before the last = %s", prev.Slug)
 	}
 	want := map[string]map[string]Scope{
@@ -1119,7 +1119,7 @@ func TestStockBulkGrant(t *testing.T) {
 		t.Fatalf("stock.bulk def = %+v", def)
 	}
 	// Append-only: TEC-1351 integration API keys follow it.
-	if prev := Permissions[len(Permissions)-3]; prev.Slug != PermStockBulk {
+	if prev := Permissions[len(Permissions)-4]; prev.Slug != PermStockBulk {
 		t.Fatalf("catalog is append-only; before the last = %s", prev.Slug)
 	}
 	for _, r := range Roles {
@@ -1143,7 +1143,7 @@ func TestIntegrationAPIKeysGrant(t *testing.T) {
 		t.Fatalf("api keys def = %+v", def)
 	}
 	// Append-only: the credit rules permission follows it.
-	if prev := Permissions[len(Permissions)-2]; prev.Slug != PermPlatformIntegrationAPIKeysManage {
+	if prev := Permissions[len(Permissions)-3]; prev.Slug != PermPlatformIntegrationAPIKeysManage {
 		t.Fatalf("catalog is append-only; before the last = %s", prev.Slug)
 	}
 	for _, r := range Roles {
@@ -1272,8 +1272,8 @@ func TestCreditRulesManageGrant(t *testing.T) {
 	if !ok || def.Module != "credit_rules" || def.SuperAdminOnly || !def.Allows(ScopeBrand) || !def.Allows(ScopeAll) {
 		t.Fatalf("credit_rules.manage def = %+v", def)
 	}
-	if last := Permissions[len(Permissions)-1]; last.Slug != PermCreditRulesManage {
-		t.Fatalf("catalog is append-only; last = %s", last.Slug)
+	if last := Permissions[len(Permissions)-2]; last.Slug != PermCreditRulesManage {
+		t.Fatalf("catalog is append-only; before last = %s", last.Slug)
 	}
 	for _, r := range Roles {
 		got, held := RoleGrants(r)[PermCreditRulesManage]
@@ -1290,6 +1290,24 @@ func TestCreditRulesManageGrant(t *testing.T) {
 			if held {
 				t.Fatalf("%s must not hold %s", r.Slug, PermCreditRulesManage)
 			}
+		}
+	}
+}
+
+// Service full edit (000216): services.full_edit is last in the catalog and
+// held by super_admin only.
+func TestServicesFullEditGrant(t *testing.T) {
+	def, ok := PermissionBySlug(PermServicesFullEdit)
+	if !ok || def.Module != "services" || !def.SuperAdminOnly || !def.Allows(ScopeAll) {
+		t.Fatalf("services.full_edit def = %+v", def)
+	}
+	if last := Permissions[len(Permissions)-1]; last.Slug != PermServicesFullEdit {
+		t.Fatalf("catalog is append-only; last = %s", last.Slug)
+	}
+	for _, r := range Roles {
+		_, held := RoleGrants(r)[PermServicesFullEdit]
+		if held != (r.Slug == RoleSuperAdmin) {
+			t.Fatalf("role %s holds services.full_edit = %v", r.Slug, held)
 		}
 	}
 }

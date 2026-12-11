@@ -27212,6 +27212,69 @@ paths:
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /v1/platform/services/{uuid}:
+    patch:
+      tags: [Services]
+      operationId: fullEditService
+      summary: Full edit of a service (platform super admin)
+      description: >-
+        2026-12-11 (migration 000216, services.full_edit, super admin only):
+        edits a service in any status. Omitted fields stay. The vehicle
+        brings its customer, car and plate; the warranties of the service
+        follow the vehicle and take the given period (a past end expires,
+        a future end reactivates). The dealer is not editable. Every change
+        is written to the status log with the reason. Items of a completed
+        service are corrected with the consumption correction (no time
+        window for the super admin; the item's warranty is voided).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, maxLength: 1000 }
+                service_no: { type: string }
+                vehicle_uuid: { type: string, format: uuid }
+                plate: { type: string, description: Empty clears }
+                km: { type: integer }
+                clear_km: { type: boolean }
+                package: { type: string }
+                notes: { type: string }
+                vin: { type: string }
+                performed_by_uuid: { type: string, description: User uuid; empty clears }
+                started_at: { type: string, format: date-time }
+                completed_at: { type: string, format: date-time }
+                warranty_start_at: { type: string, format: date-time }
+                warranty_end_at: { type: string, format: date-time }
+      responses:
+        "200":
+          description: The service after the edit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvelopeService"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+
   /v1/services/{uuid}/items/{item}/consumption-correction:
     parameters:
       - $ref: "#/components/parameters/ResourceUUID"

@@ -219,5 +219,6 @@
   "labels.showcase.write": "Επεξεργασία βιτρίνας",
   "labels.platform.showcase.review": "Έγκριση βιτρινών αντιπροσώπων",
   "groups.dealer_showcase": "Βιτρίνα αντιπροσώπου",
-  "labels.stock.bulk": "Μαζικές ενέργειες barcode"
+  "labels.stock.bulk": "Μαζικές ενέργειες barcode",
+  "labels.services.full_edit": "Πλήρης επεξεργασία υπηρεσιών"
 }

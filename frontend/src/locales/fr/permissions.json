@@ -219,5 +219,6 @@
   "labels.showcase.write": "Modifier la vitrine",
   "labels.platform.showcase.review": "Valider les vitrines des revendeurs",
   "groups.dealer_showcase": "Vitrine du revendeur",
-  "labels.stock.bulk": "Opérations groupées sur codes-barres"
+  "labels.stock.bulk": "Opérations groupées sur codes-barres",
+  "labels.services.full_edit": "Modification complète des prestations"
 }

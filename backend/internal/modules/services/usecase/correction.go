@@ -88,13 +88,16 @@ func (s *Service) CorrectConsumption(ctx context.Context, c Caller, id, itemID u
 		if err != nil {
 			return err
 		}
-		if !c.isCenter() || !c.allows(rbac.PermServicesCancel, svc) {
+		// 2026-12-11: the platform super admin's full edit corrects any
+		// time and voids the item's warranty itself.
+		full := c.canFullEdit()
+		if !full && (!c.isCenter() || !c.allows(rbac.PermServicesCancel, svc)) {
 			return ErrForbidden
 		}
 		if svc.Status != StatusCompleted || !svc.CompletedAt.Valid {
 			return ErrNotEditable
 		}
-		if time.Since(svc.CompletedAt.Time) > CorrectionWindow {
+		if !full && time.Since(svc.CompletedAt.Time) > CorrectionWindow {
 			return ErrCorrectionWindowClosed
 		}
 		item, err := q.LockServiceItemByUUID(ctx, db.LockServiceItemByUUIDParams{Uuid: itemID, ServiceID: svc.ID})
@@ -120,8 +123,16 @@ func (s *Service) CorrectConsumption(ctx context.Context, c Caller, id, itemID u
 			return ErrConsumptionNotReversible
 		}
 		if w, err := q.GetWarrantyByServiceItem(ctx, item.ID); err == nil {
-			if w.Status != "void" {
+			if w.Status != "void" && !full {
 				return ErrItemWarrantyActive
+			}
+			if w.Status != "void" {
+				if _, err := q.VoidWarrantyWithReason(ctx, db.VoidWarrantyWithReasonParams{
+					ID: w.ID, BrandID: w.BrandID, ActorUserID: c.actor(),
+					VoidReason: "service item corrected: " + reason,
+				}); err != nil {
+					return fmt.Errorf("services: void item warranty: %w", err)
+				}
 			}
 		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("services: warranty: %w", err)

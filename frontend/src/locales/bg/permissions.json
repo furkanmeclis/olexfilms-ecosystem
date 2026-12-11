@@ -219,5 +219,6 @@
   "labels.showcase.write": "Редактиране на витрината",
   "labels.platform.showcase.review": "Одобряване на витрините на дилърите",
   "groups.dealer_showcase": "Витрина на дилъра",
-  "labels.stock.bulk": "Групови операции с баркодове"
+  "labels.stock.bulk": "Групови операции с баркодове",
+  "labels.services.full_edit": "Пълна редакция на услуги"
 }

@@ -704,6 +704,15 @@ func (q *Queries) DeleteServiceItemsByService(ctx context.Context, serviceID int
 	return result.RowsAffected(), nil
 }
 
+const enableServiceFullEdit = `-- name: EnableServiceFullEdit :exec
+SELECT set_config('app.service_full_edit', 'on', true)
+`
+
+func (q *Queries) EnableServiceFullEdit(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, enableServiceFullEdit)
+	return err
+}
+
 const getService = `-- name: GetService :one
 SELECT id, uuid, service_no, organization_id, brand_id, customer_user_id, vehicle_id, car_brand_id, car_model_id, model_year, plate, plate_country, vin, km, package, notes, has_measurement, measurement_result_id, contract_id, status, created_by_user_id, updated_by_user_id, completed_by_user_id, cancelled_by_user_id, cancel_reason, completed_at, cancelled_at, review_request_sent_at, created_at, updated_at, measurement_check_required, measurement_checked_at, warranty_claim_id, income_entry_id, income_amount, performed_by_user_id FROM services
 WHERE id = $1 AND brand_id = $2
@@ -2565,6 +2574,117 @@ func (q *Queries) UpdateService(ctx context.Context, arg UpdateServiceParams) (S
 	return i, err
 }
 
+const updateServiceFull = `-- name: UpdateServiceFull :one
+
+UPDATE services
+SET service_no           = $1,
+    customer_user_id     = $2,
+    vehicle_id           = $3,
+    car_brand_id         = $4,
+    car_model_id         = $5,
+    model_year           = $6,
+    plate                = $7,
+    plate_country        = $8,
+    vin                  = $9,
+    km                   = $10,
+    package              = $11,
+    notes                = $12,
+    performed_by_user_id = $13,
+    created_at           = $14,
+    completed_at         = $15,
+    updated_by_user_id   = $16
+WHERE id = $17 AND brand_id = $18
+RETURNING id, uuid, service_no, organization_id, brand_id, customer_user_id, vehicle_id, car_brand_id, car_model_id, model_year, plate, plate_country, vin, km, package, notes, has_measurement, measurement_result_id, contract_id, status, created_by_user_id, updated_by_user_id, completed_by_user_id, cancelled_by_user_id, cancel_reason, completed_at, cancelled_at, review_request_sent_at, created_at, updated_at, measurement_check_required, measurement_checked_at, warranty_claim_id, income_entry_id, income_amount, performed_by_user_id
+`
+
+type UpdateServiceFullParams struct {
+	ServiceNo         string             `json:"service_no"`
+	CustomerUserID    int64              `json:"customer_user_id"`
+	VehicleID         int64              `json:"vehicle_id"`
+	CarBrandID        int64              `json:"car_brand_id"`
+	CarModelID        int64              `json:"car_model_id"`
+	ModelYear         pgtype.Int2        `json:"model_year"`
+	Plate             pgtype.Text        `json:"plate"`
+	PlateCountry      pgtype.Text        `json:"plate_country"`
+	Vin               pgtype.Text        `json:"vin"`
+	Km                pgtype.Int4        `json:"km"`
+	Package           pgtype.Text        `json:"package"`
+	Notes             pgtype.Text        `json:"notes"`
+	PerformedByUserID pgtype.Int8        `json:"performed_by_user_id"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	CompletedAt       pgtype.Timestamptz `json:"completed_at"`
+	UpdatedByUserID   pgtype.Int8        `json:"updated_by_user_id"`
+	ID                int64              `json:"id"`
+	BrandID           int64              `json:"brand_id"`
+}
+
+// ---------------------------------------------------------------------------
+// Service full edit (2026-12-11, 000216): the platform super admin writes
+// every editable field in any status (the dealer stays: the organization is
+// part of the linked rows' keys).
+func (q *Queries) UpdateServiceFull(ctx context.Context, arg UpdateServiceFullParams) (Service, error) {
+	row := q.db.QueryRow(ctx, updateServiceFull,
+		arg.ServiceNo,
+		arg.CustomerUserID,
+		arg.VehicleID,
+		arg.CarBrandID,
+		arg.CarModelID,
+		arg.ModelYear,
+		arg.Plate,
+		arg.PlateCountry,
+		arg.Vin,
+		arg.Km,
+		arg.Package,
+		arg.Notes,
+		arg.PerformedByUserID,
+		arg.CreatedAt,
+		arg.CompletedAt,
+		arg.UpdatedByUserID,
+		arg.ID,
+		arg.BrandID,
+	)
+	var i Service
+	err := row.Scan(
+		&i.ID,
+		&i.Uuid,
+		&i.ServiceNo,
+		&i.OrganizationID,
+		&i.BrandID,
+		&i.CustomerUserID,
+		&i.VehicleID,
+		&i.CarBrandID,
+		&i.CarModelID,
+		&i.ModelYear,
+		&i.Plate,
+		&i.PlateCountry,
+		&i.Vin,
+		&i.Km,
+		&i.Package,
+		&i.Notes,
+		&i.HasMeasurement,
+		&i.MeasurementResultID,
+		&i.ContractID,
+		&i.Status,
+		&i.CreatedByUserID,
+		&i.UpdatedByUserID,
+		&i.CompletedByUserID,
+		&i.CancelledByUserID,
+		&i.CancelReason,
+		&i.CompletedAt,
+		&i.CancelledAt,
+		&i.ReviewRequestSentAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.MeasurementCheckRequired,
+		&i.MeasurementCheckedAt,
+		&i.WarrantyClaimID,
+		&i.IncomeEntryID,
+		&i.IncomeAmount,
+		&i.PerformedByUserID,
+	)
+	return i, err
+}
+
 const updateServiceImage = `-- name: UpdateServiceImage :one
 UPDATE service_images
 SET title = $1, sort_order = $2
@@ -2784,4 +2904,44 @@ func (q *Queries) UpdateServiceStatus(ctx context.Context, arg UpdateServiceStat
 		&i.PerformedByUserID,
 	)
 	return i, err
+}
+
+const updateServiceWarrantiesFull = `-- name: UpdateServiceWarrantiesFull :execrows
+UPDATE warranties w
+SET vehicle_id     = $1,
+    holder_user_id = $2,
+    start_at       = COALESCE($3::timestamptz, w.start_at),
+    end_at         = COALESCE($4::timestamptz, w.end_at),
+    status         = CASE WHEN w.status = 'void' THEN 'void'
+                          WHEN COALESCE($4::timestamptz, w.end_at) <= now() THEN 'expired'
+                          ELSE 'active' END,
+    expired_at     = CASE WHEN w.status = 'void' THEN w.expired_at
+                          WHEN COALESCE($4::timestamptz, w.end_at) <= now() THEN COALESCE(w.expired_at, now())
+                          ELSE NULL END
+WHERE w.service_id = $5
+`
+
+type UpdateServiceWarrantiesFullParams struct {
+	VehicleID    int64              `json:"vehicle_id"`
+	HolderUserID int64              `json:"holder_user_id"`
+	StartAt      pgtype.Timestamptz `json:"start_at"`
+	EndAt        pgtype.Timestamptz `json:"end_at"`
+	ServiceID    int64              `json:"service_id"`
+}
+
+// Moves the warranties of a service with a full edit: the vehicle and its
+// holder, and the period (start/end when given). A warranty that is not
+// void becomes active or expired by its new end.
+func (q *Queries) UpdateServiceWarrantiesFull(ctx context.Context, arg UpdateServiceWarrantiesFullParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateServiceWarrantiesFull,
+		arg.VehicleID,
+		arg.HolderUserID,
+		arg.StartAt,
+		arg.EndAt,
+		arg.ServiceID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

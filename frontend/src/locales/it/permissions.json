@@ -219,5 +219,6 @@
   "labels.showcase.write": "Modifica vetrina",
   "labels.platform.showcase.review": "Approva le vetrine dei rivenditori",
   "groups.dealer_showcase": "Vetrina del rivenditore",
-  "labels.stock.bulk": "Operazioni massive sui codici"
+  "labels.stock.bulk": "Operazioni massive sui codici",
+  "labels.services.full_edit": "Modifica completa dei servizi"
 }

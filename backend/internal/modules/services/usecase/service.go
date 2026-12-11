@@ -381,6 +381,11 @@ func isUniqueViolation(err error, constraint string) bool {
 	return errors.As(err, &pg) && pg.Code == "23505" && pg.ConstraintName == constraint
 }
 
+func isCheckViolation(err error, constraint string) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "23514" && pg.ConstraintName == constraint
+}
+
 // --- Create ---------------------------------------------------------------------
 
 // CreateInput opens a draft service of the active organization.

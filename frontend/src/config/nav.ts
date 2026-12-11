@@ -109,6 +109,14 @@ export const platformNav = defineNav({
           permission: permissions.notifications.platformRead,
         },
         {
+          // 2026-12-11: super admin services (full edit).
+          id: "services",
+          titleKey: "services.platform.title",
+          href: routes.platform.services.root,
+          icon: Wrench,
+          permission: permissions.services.fullEdit,
+        },
+        {
           id: "showcases",
           titleKey: "showcase.queue.nav",
           href: routes.platform.showcases.root,

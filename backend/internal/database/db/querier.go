@@ -873,6 +873,7 @@ type Querier interface {
 	EfficiencyComparison(ctx context.Context, arg EfficiencyComparisonParams) ([]EfficiencyComparisonRow, error)
 	EfficiencyMonthlyTrend(ctx context.Context, arg EfficiencyMonthlyTrendParams) ([]EfficiencyMonthlyTrendRow, error)
 	EfficiencySummary(ctx context.Context, arg EfficiencySummaryParams) ([]EfficiencySummaryRow, error)
+	EnableServiceFullEdit(ctx context.Context) error
 	// ---------------------------------------------------------------------------
 	// Product stock projections.
 	EnsureBinProductStock(ctx context.Context, arg EnsureBinProductStockParams) error
@@ -4607,6 +4608,11 @@ type Querier interface {
 	// the row and checked the form lock (completed / cancelled: center only).
 	UpdateService(ctx context.Context, arg UpdateServiceParams) (Service, error)
 	UpdateServiceCatalogItem(ctx context.Context, arg UpdateServiceCatalogItemParams) (ServiceCatalogItem, error)
+	// ---------------------------------------------------------------------------
+	// Service full edit (2026-12-11, 000216): the platform super admin writes
+	// every editable field in any status (the dealer stays: the organization is
+	// part of the linked rows' keys).
+	UpdateServiceFull(ctx context.Context, arg UpdateServiceFullParams) (Service, error)
 	UpdateServiceImage(ctx context.Context, arg UpdateServiceImageParams) (ServiceImage, error)
 	UpdateServiceItem(ctx context.Context, arg UpdateServiceItemParams) (ServiceItem, error)
 	// TEC-1004: the number of a service that is not completed or cancelled
@@ -4615,6 +4621,10 @@ type Querier interface {
 	// Moves the service to status (not completed / cancelled, which have their
 	// own queries). The caller has locked the row and validated the transition.
 	UpdateServiceStatus(ctx context.Context, arg UpdateServiceStatusParams) (Service, error)
+	// Moves the warranties of a service with a full edit: the vehicle and its
+	// holder, and the period (start/end when given). A warranty that is not
+	// void becomes active or expired by its new end.
+	UpdateServiceWarrantiesFull(ctx context.Context, arg UpdateServiceWarrantiesFullParams) (int64, error)
 	UpdateStaffProfile(ctx context.Context, arg UpdateStaffProfileParams) (StaffProfile, error)
 	UpdateStepupSettings(ctx context.Context, arg UpdateStepupSettingsParams) (StepupSetting, error)
 	UpdateStockAdjustmentDraft(ctx context.Context, arg UpdateStockAdjustmentDraftParams) (StockAdjustment, error)

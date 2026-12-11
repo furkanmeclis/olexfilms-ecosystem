@@ -708,3 +708,44 @@ func ParseCreatedBound(raw string, end bool) (*time.Time, error) {
 	utc := t.UTC()
 	return &utc, nil
 }
+
+type fullEditBody struct {
+	Reason          string     `json:"reason"`
+	ServiceNo       *string    `json:"service_no"`
+	VehicleUUID     *string    `json:"vehicle_uuid"`
+	Plate           *string    `json:"plate"`
+	KM              *int64     `json:"km"`
+	ClearKM         bool       `json:"clear_km"`
+	Package         *string    `json:"package"`
+	Notes           *string    `json:"notes"`
+	VIN             *string    `json:"vin"`
+	PerformedByUUID *string    `json:"performed_by_uuid"`
+	StartedAt       *time.Time `json:"started_at"`
+	CompletedAt     *time.Time `json:"completed_at"`
+	WarrantyStartAt *time.Time `json:"warranty_start_at"`
+	WarrantyEndAt   *time.Time `json:"warranty_end_at"`
+}
+
+// FullEdit (PATCH /v1/platform/services/{uuid}, 2026-12-11): the platform
+// super admin's full edit (services.full_edit) in any status.
+func (h *Handler) FullEdit(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathUUID(w, r, "uuid")
+	if !ok {
+		return
+	}
+	var b fullEditBody
+	if !decode(w, r, &b) {
+		return
+	}
+	v, err := h.svc.FullEdit(r.Context(), caller(r), id, svcuc.FullEditInput{
+		Reason: b.Reason, ServiceNo: b.ServiceNo, VehicleUUID: b.VehicleUUID, Plate: b.Plate,
+		KM: b.KM, ClearKM: b.ClearKM, Package: b.Package, Notes: b.Notes, VIN: b.VIN,
+		PerformedByUUID: b.PerformedByUUID, StartedAt: b.StartedAt, CompletedAt: b.CompletedAt,
+		WarrantyStartAt: b.WarrantyStartAt, WarrantyEndAt: b.WarrantyEndAt,
+	})
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	response.JSON(w, r, http.StatusOK, v)
+}
