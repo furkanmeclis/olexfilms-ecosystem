@@ -181,11 +181,17 @@ func (s *Service) ImportTemplate(ctx context.Context, c Caller) ([]byte, error) 
 	}
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
-	const order, buyerSheet, stockSheet, help = "Sipariş", "Alıcılar", "Stok", "Nasıl"
+	locs, err := s.q.ListWarehouseLocations(ctx, db.ListWarehouseLocationsParams{
+		OrganizationID: seller.ID, Active: pgtype.Bool{Bool: true, Valid: true},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("orders: import locations: %w", err)
+	}
+	const order, buyerSheet, stockSheet, locSheet, help = "Sipariş", "Alıcılar", "Stok", "Gözler", "Nasıl"
 	if err := f.SetSheetName("Sheet1", order); err != nil {
 		return nil, err
 	}
-	for _, n := range []string{buyerSheet, stockSheet, help} {
+	for _, n := range []string{buyerSheet, stockSheet, locSheet, help} {
 		if _, err := f.NewSheet(n); err != nil {
 			return nil, err
 		}
@@ -248,6 +254,26 @@ func (s *Service) ImportTemplate(ctx context.Context, c Caller) ([]byte, error) 
 	if len(stock) > 0 {
 		_ = f.AutoFilter(stockSheet, fmt.Sprintf("A1:F%d", len(stock)+1), nil)
 	}
+	// Depo/Raf: a drop-down of the seller's active locations (the code the
+	// import resolves: full_code of typed locations, code of legacy ones).
+	if err := header(locSheet, []string{"Kod", "Ad"}, []float64{34, 40}); err != nil {
+		return nil, err
+	}
+	for i, l := range locs {
+		code := l.Code
+		if l.FullCode.Valid && l.FullCode.String != "" {
+			code = l.FullCode.String
+		}
+		_ = f.SetCellStr(locSheet, fmt.Sprintf("A%d", i+2), code)
+		_ = f.SetCellStr(locSheet, fmt.Sprintf("B%d", i+2), l.Name)
+	}
+	if len(locs) > 0 {
+		dv := excelize.NewDataValidation(true)
+		dv.Sqref = fmt.Sprintf("F2:F%d", MaxImportRows+1)
+		dv.SetSqrefDropList(fmt.Sprintf("'%s'!$A$2:$A$%d", locSheet, len(locs)+1))
+		dv.SetError(excelize.DataValidationErrorStyleWarning, "Depo/Raf", "Gözler sayfasındaki bir kodu seçin.")
+		_ = f.AddDataValidation(order, dv)
+	}
 	_ = f.SetColWidth(help, "A", "A", 110)
 	for i, line := range []string{
 		"Excel ile sipariş yükleme",
@@ -255,7 +281,7 @@ func (s *Service) ImportTemplate(ctx context.Context, c Caller) ([]byte, error) 
 		"2. Barkodu Stok sayfasından kopyalayın; listede satılabilir stoğunuz vardır.",
 		"3. Miktar: adetli ürünlerde boş bırakın. Sabit barkodda adet, ruloda metre yazın (rulo için boş = rulonun tamamı).",
 		"4. Not: alıcının siparişine yazılır (alıcının ilk dolu notu).",
-		"SKU ve Depo/Raf (isteğe bağlı): barkod sistemde kayıtlı değilse SKU yazın; ürün önce Depo/Raf sütunundaki göze stok girişiyle alınır, sonra siparişe eklenir (yalnız merkez). Kayıtlı ama göze yerleşmemiş bir barkodda Depo/Raf yazarsanız önce oraya yerleştirilir.",
+		"SKU ve Depo/Raf (isteğe bağlı): barkod sistemde kayıtlı değilse SKU yazın; ürün önce Depo/Raf sütunundaki göze (Gözler sayfasındaki listeden seçin) stok girişiyle alınır, sonra siparişe eklenir (yalnız merkez). Kayıtlı ama göze yerleşmemiş bir barkodda Depo/Raf yazarsanız önce oraya yerleştirilir.",
 		"5. Dosyayı Siparişler > Excel ile yükle ekranına yükleyin; önizlemede hatalı satırlar gösterilir.",
 		"Onaylayınca her alıcıya bir sipariş açılır; hazırlanır, sevk edilir, teslim edilir ve barkodlar alıcının stoğuna kullanıma hazır düşer.",
 	} {

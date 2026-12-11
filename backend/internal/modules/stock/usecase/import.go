@@ -229,7 +229,22 @@ func (c *importCtx) useWarehouse(ctx context.Context, q *db.Queries, defaults ma
 	if err != nil {
 		return fmt.Errorf("stock import: warehouse: %w", err)
 	}
-	c.warehouse = &w
+	// 2026-12-11: a warehouse with no active location (e.g. "Merkez Depo"
+	// while the bins are under "Yakuplu Merkez") cannot hold a row's
+	// location, so the location code alone decides (no other-warehouse
+	// refusal).
+	locs, err := q.ListWarehouseLocations(ctx, db.ListWarehouseLocationsParams{
+		OrganizationID: c.org.ID, Active: pgtype.Bool{Bool: true, Valid: true},
+	})
+	if err != nil {
+		return fmt.Errorf("stock import: warehouse locations: %w", err)
+	}
+	for _, l := range locs {
+		if l.WarehouseID.Valid && l.WarehouseID.Int64 == w.ID {
+			c.warehouse = &w
+			return nil
+		}
+	}
 	return nil
 }
 

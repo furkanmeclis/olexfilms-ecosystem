@@ -87,4 +87,22 @@ func TestIntegrationStockImportChosenWarehouse(t *testing.T) {
 			t.Errorf("row 2 message = %q", e.Error)
 		}
 	}
+
+	// 2026-12-11: the chosen warehouse has no location; a bin of another
+	// warehouse is then accepted.
+	var empty node
+	it.whDo(ownerTok, "POST", "/v1/warehouse/warehouses", map[string]any{"code": "E" + sfx, "name": "t1340 empty"}, http.StatusCreated, &empty)
+	code, job = it.uploadStockImport(whTok, "barcode,product_sku,location_code\n"+bc("3")+","+piece.Sku+","+binB.FullCode+"\n")
+	if code != http.StatusCreated {
+		t.Fatalf("upload empty = %d", code)
+	}
+	base = "/v1/tenant/imports/" + job.UUID
+	it.importJob("PATCH", base+"/mapping", whTok, map[string]any{
+		"mapping":  map[string]string{"barcode": "barcode", "product_sku": "product_sku", "location_code": "location_code"},
+		"defaults": map[string]string{"warehouse_uuid": empty.UUID},
+	}, http.StatusOK)
+	pv = it.importJob("POST", base+"/preview", whTok, nil, http.StatusOK)
+	if got := pv.rowStatus(1); got != "new" {
+		t.Errorf("empty warehouse row = %q %v, want new", got, pv.rowCodes(1))
+	}
 }
