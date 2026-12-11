@@ -543,7 +543,7 @@
   "import.title": "Bestellungen aus Excel importieren",
   "import.description": "Jeder Käufer erhält eine Bestellung, die sofort vorbereitet, versandt und zugestellt wird; die Barcodes landen einsatzbereit im Bestand des Käufers.",
   "import.step_template": "Laden Sie die Vorlage herunter: Sie enthält Ihre Käufer und Ihren verkaufbaren Bestand.",
-  "import.step_fill": "Tragen Sie im Bestellblatt je Zeile Käufer und Barcode ein (Menge bei festem Barcode, Meter bei Rolle).",
+  "import.step_fill": "Tragen Sie in jeder Zeile Käufer und Barcode ein (Stück bei festem Barcode, Meter bei Rolle). Für einen Barcode, der nicht im System ist, SKU und Depo/Raf eintragen, dann wird er zuerst eingebucht.",
   "import.step_upload": "Laden Sie die Datei hoch, prüfen Sie die Vorschau und bestätigen Sie.",
   "import.download_template": "Vorlage herunterladen",
   "import.choose_file": "Datei wählen",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "Käufer fehlt.",
   "import.errors.BUYER_NOT_FOUND": "Kein aktiver Händler oder Distributor mit diesem Code oder Namen.",
   "import.errors.BARCODE_REQUIRED": "Barcode fehlt.",
-  "import.errors.UNIT_NOT_FOUND": "Dieser Barcode ist nicht im System.",
+  "import.errors.UNIT_NOT_FOUND": "Dieser Barcode ist nicht im System; geben Sie die SKU ein, um ihn einzubuchen.",
   "import.errors.DUPLICATE_BARCODE": "Der Barcode steht mehrfach in der Datei.",
   "import.errors.INVALID_AMOUNT": "Die Menge ist ungültig.",
   "import.errors.AMOUNT_REQUIRED": "Geben Sie für einen festen Barcode eine Menge an.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "Lagern Sie den Barcode zuerst auf einem Lagerplatz ein.",
   "import.errors.INSUFFICIENT_STOCK": "Nicht genug freier Bestand für diesen Barcode.",
   "import.errors.ROLL_METERS_EXCEED": "Die Rolle hat weniger Meter übrig.",
-  "import.errors.ORDER_FAILED": "Die Bestellung dieses Käufers konnte nicht angelegt werden."
+  "import.errors.ORDER_FAILED": "Die Bestellung dieses Käufers konnte nicht angelegt werden.",
+  "import.stock_in": "{{count}} neue Barcodes werden eingebucht",
+  "import.placed": "{{count}} Barcodes werden zuerst eingelagert",
+  "import.errors.SKU_REQUIRED": "Geben Sie die SKU des neuen Barcodes ein.",
+  "import.errors.PRODUCT_NOT_FOUND": "Kein aktives Produkt mit dieser SKU.",
+  "import.errors.LOCATION_NOT_FOUND": "Kein aktiver Lagerplatz mit diesem Code.",
+  "import.errors.LOCATION_REQUIRED": "Geben Sie den Lagerplatz (Depo/Raf) des neuen Barcodes ein.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "Nur die Zentrale bucht neue Barcodes ein."
 }

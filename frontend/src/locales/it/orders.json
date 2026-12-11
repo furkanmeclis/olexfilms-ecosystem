@@ -543,7 +543,7 @@
   "import.title": "Importa ordini da Excel",
   "import.description": "Ogni acquirente riceve un ordine preparato, spedito e consegnato subito; i codici entrano nel magazzino dell'acquirente pronti all'uso.",
   "import.step_template": "Scarica il modello: contiene i tuoi acquirenti e il tuo stock vendibile.",
-  "import.step_fill": "Nel foglio ordine scrivi acquirente e codice per riga (quantità per codice fisso, metri per rotolo).",
+  "import.step_fill": "In ogni riga del foglio ordine scrivi acquirente e codice (pezzi per codice fisso, metri per rotolo). Per un codice non presente scrivi SKU e Depo/Raf: verrà prima caricato in magazzino.",
   "import.step_upload": "Carica il file, controlla l'anteprima e conferma.",
   "import.download_template": "Scarica modello",
   "import.choose_file": "Scegli file",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "Acquirente mancante.",
   "import.errors.BUYER_NOT_FOUND": "Nessun rivenditore o distributore attivo con questo codice o nome.",
   "import.errors.BARCODE_REQUIRED": "Codice mancante.",
-  "import.errors.UNIT_NOT_FOUND": "Questo codice non è nel sistema.",
+  "import.errors.UNIT_NOT_FOUND": "Questo codice non è nel sistema; scrivi lo SKU per caricarlo in magazzino.",
   "import.errors.DUPLICATE_BARCODE": "Il codice compare più volte.",
   "import.errors.INVALID_AMOUNT": "Quantità non valida.",
   "import.errors.AMOUNT_REQUIRED": "Inserisci una quantità per il codice fisso.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "Colloca prima il codice in un'ubicazione.",
   "import.errors.INSUFFICIENT_STOCK": "Stock libero insufficiente per questo codice.",
   "import.errors.ROLL_METERS_EXCEED": "Il rotolo ha meno metri rimasti.",
-  "import.errors.ORDER_FAILED": "Impossibile creare l'ordine di questo acquirente."
+  "import.errors.ORDER_FAILED": "Impossibile creare l'ordine di questo acquirente.",
+  "import.stock_in": "{{count}} nuovi codici entreranno in magazzino",
+  "import.placed": "{{count}} codici saranno prima collocati in uno scaffale",
+  "import.errors.SKU_REQUIRED": "Scrivi lo SKU del nuovo codice.",
+  "import.errors.PRODUCT_NOT_FOUND": "Nessun prodotto attivo con questo SKU.",
+  "import.errors.LOCATION_NOT_FOUND": "Nessuna ubicazione attiva con questo codice.",
+  "import.errors.LOCATION_REQUIRED": "Scrivi l'ubicazione (Depo/Raf) del nuovo codice.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "Solo la sede centrale carica nuovi codici."
 }

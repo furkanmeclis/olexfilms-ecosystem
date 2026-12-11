@@ -2,6 +2,7 @@ package httpserver
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
@@ -21,6 +22,8 @@ type importResult struct {
 		OK        bool   `json:"ok"`
 		ErrorCode string `json:"error_code"`
 		Barcode   string `json:"barcode"`
+		StockIn   bool   `json:"stock_in"`
+		Placed    bool   `json:"placed"`
 	} `json:"rows"`
 	Orders []struct {
 		BuyerName string  `json:"buyer_name"`
@@ -35,9 +38,14 @@ type importResult struct {
 // importXLSX builds an order import file (header + rows).
 func importXLSX(t *testing.T, rows [][]string) []byte {
 	t.Helper()
+	return importXLSXWith(t, []string{"Alıcı", "Barkod", "Miktar", "Not"}, rows)
+}
+
+func importXLSXWith(t *testing.T, header []string, rows [][]string) []byte {
+	t.Helper()
 	f := excelize.NewFile()
 	defer func() { _ = f.Close() }()
-	all := append([][]string{{"Alıcı", "Barkod", "Miktar", "Not"}}, rows...)
+	all := append([][]string{header}, rows...)
 	for i, r := range all {
 		for j, v := range r {
 			cell, _ := excelize.CoordinatesToCellName(j+1, i+1)
@@ -200,4 +208,78 @@ func hasCell(rows [][]string, v string) bool {
 		}
 	}
 	return false
+}
+
+// 2026-12-11 (Hüseyin): a barcode not in the system is entered into the
+// center's stock from the row's SKU in the row's location, then ordered;
+// an unplaced unit with a location is placed first. Refused: no SKU, an
+// unknown SKU or location, a distributor (centre only).
+func TestIntegrationOrdersExcelImportStockIn(t *testing.T) {
+	it := newIntegration(t)
+	center := it.brandCenter("olex")
+	dealer := it.org("tsin-dealer", "dealer", center)
+	dist := it.org("tsin-dist", "distributor", center)
+	distDealer := it.org("tsin-dist-dealer", "dealer", dist)
+	staff, spw := it.user("tsin-staff")
+	it.member(center, staff, "staff", rbac.RoleCenterStaff, rbac.RoleCenterWarehouse)
+	tok := it.loginOrg(staff, spw, center)
+	distOwner, dpw := it.user("tsin-dist-owner")
+	it.member(dist, distOwner, "owner")
+	distTok := it.loginOrg(distOwner, dpw, dist)
+
+	piece := it.product(center, "TSINP")
+	c := it.stockChain()
+	c.location(center, "TSIN")
+	code := "TSIN-" + it.suffix
+	loose := c.unit(center, piece, 15201)
+	c.post(ledger.TypeEntry, loose, c.nextRef(), ledger.Owner{Type: ledger.OwnerOrganization, ID: center.ID, OrgID: center.ID})
+
+	header := []string{"Alıcı", "Barkod", "Miktar", "Not", "SKU", "Depo/Raf"}
+	newBarcode := "NEW-" + it.suffix
+	file := importXLSXWith(t, header, [][]string{
+		{dealer.Slug, newBarcode, "", "", piece.Sku, code},
+		{dealer.Slug, loose.Barcode, "", "", "", code},
+		{dealer.Slug, "NOSKU-" + it.suffix},
+		{dealer.Slug, "BADSKU-" + it.suffix, "", "", "NO-SUCH-SKU", code},
+		{dealer.Slug, "BADLOC-" + it.suffix, "", "", piece.Sku, "NO-SUCH-BIN"},
+	})
+	st, prev, ec := it.importOrders(tok, file, false)
+	if st != http.StatusOK || prev.OKRows != 2 || prev.Failed != 3 {
+		t.Fatalf("preview = %d %s %+v", st, ec, prev)
+	}
+	want := map[int]string{4: "UNIT_NOT_FOUND", 5: "PRODUCT_NOT_FOUND", 6: "LOCATION_NOT_FOUND"}
+	for _, r := range prev.Rows {
+		if want[r.Row] != r.ErrorCode {
+			t.Fatalf("row %d = %q, want %q", r.Row, r.ErrorCode, want[r.Row])
+		}
+	}
+	if !prev.Rows[0].StockIn || !prev.Rows[1].Placed {
+		t.Fatalf("flags = %+v", prev.Rows[:2])
+	}
+	var n int
+	_ = it.pool.QueryRow(context.Background(), `SELECT count(*) FROM units WHERE barcode = $1`, newBarcode).Scan(&n)
+	if n != 0 {
+		t.Fatal("preview created the unit")
+	}
+
+	st, done, ec := it.importOrders(tok, file, true)
+	if st != http.StatusOK || done.OKRows != 2 || len(done.Orders) != 1 || done.Orders[0].Units != 2 {
+		t.Fatalf("apply = %d %s %+v", st, ec, done)
+	}
+	var id int64
+	if err := it.pool.QueryRow(context.Background(), `SELECT id FROM units WHERE barcode = $1`, newBarcode).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	for _, u := range []int64{id, loose.ID} {
+		if s, ot, oid := it.unitStateOf(u); s != "available" || ot != "organization" || oid != dealer.ID {
+			t.Fatalf("unit %d: %s %s %d", u, s, ot, oid)
+		}
+	}
+	// A distributor cannot enter new barcodes.
+	_, dd, _ := it.importOrders(distTok, importXLSXWith(t, header, [][]string{
+		{distDealer.Slug, "DNEW-" + it.suffix, "", "", piece.Sku},
+	}), false)
+	if len(dd.Rows) != 1 || dd.Rows[0].ErrorCode != "STOCK_IN_CENTER_ONLY" {
+		t.Fatalf("distributor stock-in = %+v", dd)
+	}
 }

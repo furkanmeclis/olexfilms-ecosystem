@@ -543,7 +543,7 @@
   "import.title": "Excel से ऑर्डर आयात करें",
   "import.description": "हर खरीदार को एक ऑर्डर मिलता है जो तुरंत तैयार, भेजा और डिलीवर होता है; बारकोड उपयोग के लिए तैयार खरीदार के स्टॉक में पहुँचते हैं।",
   "import.step_template": "टेम्पलेट डाउनलोड करें: इसमें आपके खरीदार और बिक्री योग्य स्टॉक पहले से है।",
-  "import.step_fill": "ऑर्डर शीट में हर पंक्ति में खरीदार और बारकोड लिखें (फिक्स्ड बारकोड के लिए मात्रा, रोल के लिए मीटर)।",
+  "import.step_fill": "हर पंक्ति में खरीदार और बारकोड लिखें (फिक्स्ड बारकोड में नग, रोल में मीटर)। सिस्टम में न होने वाले बारकोड के लिए SKU और Depo/Raf लिखें, वह पहले स्टॉक में दर्ज होगा।",
   "import.step_upload": "फ़ाइल अपलोड करें, पूर्वावलोकन जाँचें और पुष्टि करें।",
   "import.download_template": "टेम्पलेट डाउनलोड करें",
   "import.choose_file": "फ़ाइल चुनें",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "खरीदार खाली है।",
   "import.errors.BUYER_NOT_FOUND": "इस कोड या नाम से कोई सक्रिय डीलर या वितरक नहीं है।",
   "import.errors.BARCODE_REQUIRED": "बारकोड खाली है।",
-  "import.errors.UNIT_NOT_FOUND": "यह बारकोड सिस्टम में नहीं है।",
+  "import.errors.UNIT_NOT_FOUND": "यह बारकोड सिस्टम में नहीं है; स्टॉक में दर्ज करने के लिए SKU लिखें।",
   "import.errors.DUPLICATE_BARCODE": "बारकोड एक से अधिक बार है।",
   "import.errors.INVALID_AMOUNT": "मात्रा अमान्य है।",
   "import.errors.AMOUNT_REQUIRED": "फिक्स्ड बारकोड के लिए मात्रा लिखें।",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "पहले बारकोड को किसी गोदाम स्थान पर रखें।",
   "import.errors.INSUFFICIENT_STOCK": "इस बारकोड के लिए पर्याप्त खाली स्टॉक नहीं है।",
   "import.errors.ROLL_METERS_EXCEED": "रोल में इतने मीटर नहीं बचे हैं।",
-  "import.errors.ORDER_FAILED": "इस खरीदार का ऑर्डर नहीं बन सका।"
+  "import.errors.ORDER_FAILED": "इस खरीदार का ऑर्डर नहीं बन सका।",
+  "import.stock_in": "{{count}} नए बारकोड स्टॉक में दर्ज होंगे",
+  "import.placed": "{{count}} बारकोड पहले रैक में रखे जाएँगे",
+  "import.errors.SKU_REQUIRED": "नए बारकोड का SKU लिखें।",
+  "import.errors.PRODUCT_NOT_FOUND": "इस SKU का कोई सक्रिय उत्पाद नहीं।",
+  "import.errors.LOCATION_NOT_FOUND": "इस कोड का कोई सक्रिय गोदाम स्थान नहीं।",
+  "import.errors.LOCATION_REQUIRED": "नए बारकोड का गोदाम स्थान (Depo/Raf) लिखें।",
+  "import.errors.STOCK_IN_CENTER_ONLY": "केवल केंद्र नए बारकोड स्टॉक में दर्ज करता है।"
 }

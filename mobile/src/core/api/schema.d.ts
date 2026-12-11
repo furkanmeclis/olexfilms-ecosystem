@@ -32461,8 +32461,14 @@ export interface components {
             amount?: string;
             sku?: string;
             product?: string;
+            /** @description The row's warehouse location (Depo/Raf column) */
+            location?: string;
+            /** @description 2026-12-11: the barcode is not in the system; the center enters it from the row's SKU into its stock (the row's location) first. */
+            stock_in?: boolean;
+            /** @description An unplaced unit is placed in the row's location first */
+            placed?: boolean;
             ok: boolean;
-            /** @description BUYER_REQUIRED, BUYER_NOT_FOUND, BARCODE_REQUIRED, UNIT_NOT_FOUND, DUPLICATE_BARCODE, INVALID_AMOUNT, AMOUNT_REQUIRED, UNIT_NOT_AVAILABLE, UNIT_RESERVED, LOCATION_PLACEMENT_REQUIRED, INSUFFICIENT_STOCK, ROLL_METERS_EXCEED, ORDER_FAILED */
+            /** @description BUYER_REQUIRED, BUYER_NOT_FOUND, BARCODE_REQUIRED, UNIT_NOT_FOUND, DUPLICATE_BARCODE, INVALID_AMOUNT, AMOUNT_REQUIRED, UNIT_NOT_AVAILABLE, UNIT_RESERVED, LOCATION_PLACEMENT_REQUIRED, INSUFFICIENT_STOCK, ROLL_METERS_EXCEED, ORDER_FAILED, SKU_REQUIRED, PRODUCT_NOT_FOUND, LOCATION_NOT_FOUND, LOCATION_REQUIRED, STOCK_IN_CENTER_ONLY */
             error_code?: string;
             error?: string;
         };

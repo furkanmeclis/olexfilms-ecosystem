@@ -96,6 +96,9 @@ export function OrderImportDialog({
   };
 
   const failed = result?.rows.filter((r) => !r.ok) ?? [];
+  // 2026-12-11: new barcodes entered into stock / units placed first.
+  const stockIn = result?.rows.filter((r) => r.ok && r.stock_in).length ?? 0;
+  const placed = result?.rows.filter((r) => r.ok && r.placed).length ?? 0;
   const canApply = !!file && !!result && !result.applied && result.ok_rows > 0;
 
   return (
@@ -173,6 +176,20 @@ export function OrderImportDialog({
                     <XCircle className="me-1 size-3.5" />
                     {t("orders.import.failed_rows", {
                       count: format.number(result.failed_rows),
+                    })}
+                  </Badge>
+                ) : null}
+                {stockIn > 0 ? (
+                  <Badge variant="secondary" data-testid="import-stock-in">
+                    {t("orders.import.stock_in", {
+                      count: format.number(stockIn),
+                    })}
+                  </Badge>
+                ) : null}
+                {placed > 0 ? (
+                  <Badge variant="secondary" data-testid="import-placed">
+                    {t("orders.import.placed", {
+                      count: format.number(placed),
                     })}
                   </Badge>
                 ) : null}

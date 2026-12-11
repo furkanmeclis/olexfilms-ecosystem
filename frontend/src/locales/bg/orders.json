@@ -543,7 +543,7 @@
   "import.title": "Импорт на поръчки от Excel",
   "import.description": "Всеки купувач получава поръчка, която веднага се подготвя, изпраща и доставя; баркодовете влизат в склада на купувача готови за употреба.",
   "import.step_template": "Изтеглете шаблона: съдържа вашите купувачи и наличността за продажба.",
-  "import.step_fill": "В листа за поръчка попълнете на всеки ред купувач и баркод (количество за фиксиран, метри за ролка).",
+  "import.step_fill": "Въведете на всеки ред купувач и баркод (бройки при фиксиран, метри при ролка). За баркод, който не е в системата, въведете SKU и Depo/Raf — първо ще влезе в склада.",
   "import.step_upload": "Качете файла, проверете прегледа и потвърдете.",
   "import.download_template": "Изтегли шаблона",
   "import.choose_file": "Избери файл",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "Липсва купувач.",
   "import.errors.BUYER_NOT_FOUND": "Няма активен дилър или дистрибутор с този код или име.",
   "import.errors.BARCODE_REQUIRED": "Липсва баркод.",
-  "import.errors.UNIT_NOT_FOUND": "Този баркод не е в системата.",
+  "import.errors.UNIT_NOT_FOUND": "Този баркод не е в системата; въведете SKU, за да влезе в склада.",
   "import.errors.DUPLICATE_BARCODE": "Баркодът е посочен повече от веднъж.",
   "import.errors.INVALID_AMOUNT": "Невалидно количество.",
   "import.errors.AMOUNT_REQUIRED": "Въведете количество за фиксиран баркод.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "Първо поставете баркода в складова клетка.",
   "import.errors.INSUFFICIENT_STOCK": "Недостатъчна свободна наличност за баркода.",
   "import.errors.ROLL_METERS_EXCEED": "В ролката са останали по-малко метри.",
-  "import.errors.ORDER_FAILED": "Поръчката на този купувач не можа да бъде създадена."
+  "import.errors.ORDER_FAILED": "Поръчката на този купувач не можа да бъде създадена.",
+  "import.stock_in": "{{count}} нови баркода ще влязат в склада",
+  "import.placed": "{{count}} баркода първо ще се поставят на рафт",
+  "import.errors.SKU_REQUIRED": "Въведете SKU на новия баркод.",
+  "import.errors.PRODUCT_NOT_FOUND": "Няма активен продукт с това SKU.",
+  "import.errors.LOCATION_NOT_FOUND": "Няма активно складово място с този код.",
+  "import.errors.LOCATION_REQUIRED": "Въведете складовото място (Depo/Raf) на новия баркод.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "Само централата въвежда нови баркодове."
 }

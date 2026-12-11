@@ -543,7 +543,7 @@
   "import.title": "Завантаження замовлень з Excel",
   "import.description": "Кожен покупець отримує замовлення, яке одразу комплектується, відвантажується й доставляється; штрихкоди потрапляють на склад покупця готовими до використання.",
   "import.step_template": "Завантажте шаблон: у ньому вже є ваші покупці та доступний для продажу склад.",
-  "import.step_fill": "На аркуші замовлення вкажіть у кожному рядку покупця та штрихкод (кількість для фіксованого, метри для рулону).",
+  "import.step_fill": "У кожному рядку аркуша замовлення вкажіть покупця й штрихкод (штуки для фіксованого, метри для рулону). Для штрихкоду, якого немає в системі, вкажіть SKU і Depo/Raf — його спершу оприбуткують.",
   "import.step_upload": "Завантажте файл, перевірте попередній перегляд і підтвердьте.",
   "import.download_template": "Завантажити шаблон",
   "import.choose_file": "Вибрати файл",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "Не вказано покупця.",
   "import.errors.BUYER_NOT_FOUND": "Немає активного дилера чи дистриб'ютора з таким кодом або назвою.",
   "import.errors.BARCODE_REQUIRED": "Не вказано штрихкод.",
-  "import.errors.UNIT_NOT_FOUND": "Такого штрихкоду немає в системі.",
+  "import.errors.UNIT_NOT_FOUND": "Цього штрихкоду немає в системі; вкажіть SKU, щоб оприбуткувати його.",
   "import.errors.DUPLICATE_BARCODE": "Штрихкод вказано кілька разів.",
   "import.errors.INVALID_AMOUNT": "Неправильна кількість.",
   "import.errors.AMOUNT_REQUIRED": "Вкажіть кількість для фіксованого штрихкоду.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "Спочатку розмістіть штрихкод у комірці складу.",
   "import.errors.INSUFFICIENT_STOCK": "Недостатньо вільного залишку за штрихкодом.",
   "import.errors.ROLL_METERS_EXCEED": "У рулоні залишилося менше метрів.",
-  "import.errors.ORDER_FAILED": "Не вдалося створити замовлення цього покупця."
+  "import.errors.ORDER_FAILED": "Не вдалося створити замовлення цього покупця.",
+  "import.stock_in": "{{count}} нових штрихкодів буде оприбутковано",
+  "import.placed": "{{count}} штрихкодів спершу розмістять на полиці",
+  "import.errors.SKU_REQUIRED": "Вкажіть SKU нового штрихкоду.",
+  "import.errors.PRODUCT_NOT_FOUND": "Немає активного товару з таким SKU.",
+  "import.errors.LOCATION_NOT_FOUND": "Немає активної комірки складу з таким кодом.",
+  "import.errors.LOCATION_REQUIRED": "Вкажіть комірку складу (Depo/Raf) нового штрихкоду.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "Нові штрихкоди оприбутковує лише центр."
 }

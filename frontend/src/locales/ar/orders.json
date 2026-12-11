@@ -543,7 +543,7 @@
   "import.title": "استيراد الطلبات من Excel",
   "import.description": "يحصل كل مشترٍ على طلب يُجهَّز ويُشحن ويُسلَّم فورًا؛ وتصل الرموز إلى مخزون المشتري جاهزة للاستخدام.",
   "import.step_template": "نزّل القالب: يتضمن المشترين والمخزون القابل للبيع.",
-  "import.step_fill": "في ورقة الطلب اكتب المشتري والرمز في كل صف (الكمية للرمز الثابت والأمتار للفافة).",
+  "import.step_fill": "اكتب في كل صف المشتري والباركود (القطع للباركود الثابت، الأمتار للفافة). لباركود غير موجود اكتب SKU و Depo/Raf ليُدخل إلى المخزون أولًا.",
   "import.step_upload": "ارفع الملف وراجع المعاينة ثم أكّد.",
   "import.download_template": "تنزيل القالب",
   "import.choose_file": "اختر ملفًا",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "المشتري فارغ.",
   "import.errors.BUYER_NOT_FOUND": "لا يوجد وكيل أو موزّع نشط بهذا الرمز أو الاسم.",
   "import.errors.BARCODE_REQUIRED": "الرمز فارغ.",
-  "import.errors.UNIT_NOT_FOUND": "هذا الرمز غير موجود في النظام.",
+  "import.errors.UNIT_NOT_FOUND": "هذا الباركود غير موجود؛ اكتب SKU لإدخاله إلى المخزون.",
   "import.errors.DUPLICATE_BARCODE": "الرمز مكرر في الملف.",
   "import.errors.INVALID_AMOUNT": "الكمية غير صالحة.",
   "import.errors.AMOUNT_REQUIRED": "أدخل الكمية للرمز الثابت.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "ضع الرمز في موقع بالمستودع أولًا.",
   "import.errors.INSUFFICIENT_STOCK": "لا يوجد مخزون حر كافٍ لهذا الرمز.",
   "import.errors.ROLL_METERS_EXCEED": "تبقّى في اللفافة أمتار أقل.",
-  "import.errors.ORDER_FAILED": "تعذّر إنشاء طلب هذا المشتري."
+  "import.errors.ORDER_FAILED": "تعذّر إنشاء طلب هذا المشتري.",
+  "import.stock_in": "سيُدخل {{count}} باركود جديد إلى المخزون",
+  "import.placed": "سيوضع {{count}} باركود في رف أولًا",
+  "import.errors.SKU_REQUIRED": "اكتب SKU للباركود الجديد.",
+  "import.errors.PRODUCT_NOT_FOUND": "لا يوجد منتج نشط بهذا SKU.",
+  "import.errors.LOCATION_NOT_FOUND": "لا يوجد موقع مستودع نشط بهذا الرمز.",
+  "import.errors.LOCATION_REQUIRED": "اكتب موقع المستودع (Depo/Raf) للباركود الجديد.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "المركز فقط يُدخل الباركودات الجديدة إلى المخزون."
 }

@@ -543,7 +543,7 @@
   "import.title": "بارگذاری سفارش‌ها از Excel",
   "import.description": "برای هر خریدار یک سفارش باز می‌شود که بی‌درنگ آماده، ارسال و تحویل می‌شود؛ بارکدها آماده استفاده به انبار خریدار می‌روند.",
   "import.step_template": "الگو را دانلود کنید: خریداران و موجودی قابل فروش شما در آن آماده است.",
-  "import.step_fill": "در برگه سفارش در هر ردیف خریدار و بارکد بنویسید (تعداد برای بارکد ثابت، متر برای رول).",
+  "import.step_fill": "در هر ردیف خریدار و بارکد را بنویسید (تعداد برای بارکد ثابت، متر برای رول). برای بارکدی که در سیستم نیست SKU و Depo/Raf بنویسید تا ابتدا وارد انبار شود.",
   "import.step_upload": "فایل را بارگذاری کنید، پیش‌نمایش را بررسی و تأیید کنید.",
   "import.download_template": "دانلود الگو",
   "import.choose_file": "انتخاب فایل",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "خریدار خالی است.",
   "import.errors.BUYER_NOT_FOUND": "نماینده یا توزیع‌کننده فعالی با این کد یا نام وجود ندارد.",
   "import.errors.BARCODE_REQUIRED": "بارکد خالی است.",
-  "import.errors.UNIT_NOT_FOUND": "این بارکد در سیستم نیست.",
+  "import.errors.UNIT_NOT_FOUND": "این بارکد در سیستم نیست؛ برای ورود به انبار SKU را بنویسید.",
   "import.errors.DUPLICATE_BARCODE": "بارکد بیش از یک بار آمده است.",
   "import.errors.INVALID_AMOUNT": "مقدار نامعتبر است.",
   "import.errors.AMOUNT_REQUIRED": "برای بارکد ثابت تعداد وارد کنید.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "ابتدا بارکد را در یک قفسه انبار قرار دهید.",
   "import.errors.INSUFFICIENT_STOCK": "موجودی آزاد کافی برای این بارکد نیست.",
   "import.errors.ROLL_METERS_EXCEED": "متراژ باقی‌مانده رول کمتر است.",
-  "import.errors.ORDER_FAILED": "سفارش این خریدار ایجاد نشد."
+  "import.errors.ORDER_FAILED": "سفارش این خریدار ایجاد نشد.",
+  "import.stock_in": "{{count}} بارکد جدید وارد انبار می‌شود",
+  "import.placed": "{{count}} بارکد ابتدا در قفسه قرار می‌گیرد",
+  "import.errors.SKU_REQUIRED": "برای بارکد جدید SKU بنویسید.",
+  "import.errors.PRODUCT_NOT_FOUND": "محصول فعالی با این SKU نیست.",
+  "import.errors.LOCATION_NOT_FOUND": "موقعیت انبار فعالی با این کد نیست.",
+  "import.errors.LOCATION_REQUIRED": "موقعیت انبار (Depo/Raf) بارکد جدید را بنویسید.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "فقط مرکز می‌تواند بارکد جدید وارد انبار کند."
 }

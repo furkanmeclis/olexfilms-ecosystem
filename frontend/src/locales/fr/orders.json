@@ -543,7 +543,7 @@
   "import.title": "Importer des commandes depuis Excel",
   "import.description": "Chaque acheteur reçoit une commande préparée, expédiée et livrée immédiatement ; les codes arrivent dans le stock de l'acheteur, prêts à l'emploi.",
   "import.step_template": "Téléchargez le modèle : il contient vos acheteurs et votre stock vendable.",
-  "import.step_fill": "Dans la feuille de commande, indiquez un acheteur et un code par ligne (quantité pour un code fixe, mètres pour un rouleau).",
+  "import.step_fill": "Sur chaque ligne de la feuille commande, saisissez l'acheteur et le code (pièces pour un code fixe, mètres pour un rouleau). Pour un code absent, saisissez le SKU et Depo/Raf : il sera d'abord entré en stock.",
   "import.step_upload": "Téléversez le fichier, vérifiez l'aperçu et confirmez.",
   "import.download_template": "Télécharger le modèle",
   "import.choose_file": "Choisir un fichier",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "Acheteur manquant.",
   "import.errors.BUYER_NOT_FOUND": "Aucun revendeur ou distributeur actif avec ce code ou ce nom.",
   "import.errors.BARCODE_REQUIRED": "Code-barres manquant.",
-  "import.errors.UNIT_NOT_FOUND": "Ce code n'existe pas dans le système.",
+  "import.errors.UNIT_NOT_FOUND": "Ce code n'existe pas ; saisissez le SKU pour l'entrer en stock.",
   "import.errors.DUPLICATE_BARCODE": "Le code apparaît plusieurs fois.",
   "import.errors.INVALID_AMOUNT": "Quantité invalide.",
   "import.errors.AMOUNT_REQUIRED": "Indiquez une quantité pour un code fixe.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "Placez d'abord le code dans un emplacement.",
   "import.errors.INSUFFICIENT_STOCK": "Stock libre insuffisant pour ce code.",
   "import.errors.ROLL_METERS_EXCEED": "Il reste moins de mètres sur le rouleau.",
-  "import.errors.ORDER_FAILED": "La commande de cet acheteur n'a pas pu être créée."
+  "import.errors.ORDER_FAILED": "La commande de cet acheteur n'a pas pu être créée.",
+  "import.stock_in": "{{count}} nouveaux codes entreront en stock",
+  "import.placed": "{{count}} codes seront d'abord rangés dans un emplacement",
+  "import.errors.SKU_REQUIRED": "Saisissez le SKU du nouveau code.",
+  "import.errors.PRODUCT_NOT_FOUND": "Aucun produit actif avec ce SKU.",
+  "import.errors.LOCATION_NOT_FOUND": "Aucun emplacement actif avec ce code.",
+  "import.errors.LOCATION_REQUIRED": "Saisissez l'emplacement (Depo/Raf) du nouveau code.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "Seul le siège entre de nouveaux codes en stock."
 }

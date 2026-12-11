@@ -543,7 +543,7 @@
   "import.title": "Importar pedidos desde Excel",
   "import.description": "Cada comprador recibe un pedido que se prepara, envía y entrega de inmediato; los códigos llegan al stock del comprador listos para usar.",
   "import.step_template": "Descargue la plantilla: incluye sus compradores y su stock vendible.",
-  "import.step_fill": "En la hoja de pedido escriba comprador y código por fila (cantidad para código fijo, metros para rollo).",
+  "import.step_fill": "En cada fila de la hoja de pedido escriba comprador y código (piezas en código fijo, metros en rollo). Para un código que no existe, escriba SKU y Depo/Raf y primero se dará de alta en stock.",
   "import.step_upload": "Suba el archivo, revise la vista previa y confirme.",
   "import.download_template": "Descargar plantilla",
   "import.choose_file": "Elegir archivo",
@@ -567,7 +567,7 @@
   "import.errors.BUYER_REQUIRED": "Falta el comprador.",
   "import.errors.BUYER_NOT_FOUND": "No hay distribuidor o concesionario activo con este código o nombre.",
   "import.errors.BARCODE_REQUIRED": "Falta el código.",
-  "import.errors.UNIT_NOT_FOUND": "Este código no está en el sistema.",
+  "import.errors.UNIT_NOT_FOUND": "Este código no está en el sistema; escriba el SKU para darlo de alta en stock.",
   "import.errors.DUPLICATE_BARCODE": "El código aparece más de una vez.",
   "import.errors.INVALID_AMOUNT": "Cantidad no válida.",
   "import.errors.AMOUNT_REQUIRED": "Indique una cantidad para el código fijo.",
@@ -576,5 +576,12 @@
   "import.errors.LOCATION_PLACEMENT_REQUIRED": "Ubique primero el código en una ubicación.",
   "import.errors.INSUFFICIENT_STOCK": "Stock libre insuficiente para este código.",
   "import.errors.ROLL_METERS_EXCEED": "Al rollo le quedan menos metros.",
-  "import.errors.ORDER_FAILED": "No se pudo crear el pedido de este comprador."
+  "import.errors.ORDER_FAILED": "No se pudo crear el pedido de este comprador.",
+  "import.stock_in": "{{count}} códigos nuevos entrarán en stock",
+  "import.placed": "{{count}} códigos se ubicarán primero en un estante",
+  "import.errors.SKU_REQUIRED": "Escriba el SKU del código nuevo.",
+  "import.errors.PRODUCT_NOT_FOUND": "No hay ningún producto activo con este SKU.",
+  "import.errors.LOCATION_NOT_FOUND": "No hay ninguna ubicación activa con este código.",
+  "import.errors.LOCATION_REQUIRED": "Escriba la ubicación (Depo/Raf) del código nuevo.",
+  "import.errors.STOCK_IN_CENTER_ONLY": "Solo la central da de alta códigos nuevos."
 }
