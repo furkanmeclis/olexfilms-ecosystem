@@ -833,6 +833,14 @@ var Permissions = []PermissionDef{
 		Scopes:      []Scope{ScopeBrand, ScopeAll},
 		Description: "Create and update per part usage credit rules, the credit tolerance and product default credits.",
 	},
+
+	// Service full edit (2026-12-11): every field of a service in any
+	// status. Appended last; migration 000216 seeds it (super_admin only).
+	{
+		Slug: PermServicesFullEdit, Name: "Full edit of services", Module: "services",
+		Scopes: scopesAll, Sensitive: true, SuperAdminOnly: true,
+		Description: "Edit every field of a service in any status: number, dealer, vehicle, dates, warranty period and items.",
+	},
 }
 
 // BrandIndependentGrants lists the grants a non-super_admin role may hold at

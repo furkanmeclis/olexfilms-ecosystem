@@ -85,7 +85,10 @@ func RegisterRoutes(
 	// TEC-230: consumption correction of a completed service (center only,
 	// services.cancel; the use case checks the scope and the time window).
 	mux.Handle("POST /v1/services/{uuid}/items/{item}/consumption-correction",
-		route(h.CorrectConsumption, middleware.RequirePermission(rbac.PermServicesCancel)))
+		route(h.CorrectConsumption, middleware.RequireAnyPermission(rbac.PermServicesCancel, rbac.PermServicesFullEdit)))
+	// 2026-12-11: the platform super admin's full edit (any status).
+	mux.Handle("PATCH /v1/platform/services/{uuid}",
+		route(h.FullEdit, middleware.RequireSuperAdmin, middleware.RequirePermission(rbac.PermServicesFullEdit)))
 
 	// TEC-151: top-10 car brands / models of completed services (center
 	// dashboard). Same gates as the reads; the use case additionally needs

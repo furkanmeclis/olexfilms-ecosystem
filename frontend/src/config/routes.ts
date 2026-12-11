@@ -522,6 +522,11 @@ export const routes = {
     showcases: {
       root: "/platform/showcases",
     },
+    /** 2026-12-11: super admin services list and full edit. */
+    services: {
+      root: "/platform/services",
+      detail: (uuid: string) => `/platform/services/${uuid}`,
+    },
     /** TEC-489: expected part consumption (efficiency add-on). */
     partConsumptionExpectations: {
       root: "/platform/settings/part-consumption-expectations",

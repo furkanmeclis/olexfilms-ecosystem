@@ -219,5 +219,6 @@
   "labels.showcase.write": "Vitrini redaktə et",
   "labels.platform.showcase.review": "Diler vitrinlərini təsdiqlə",
   "groups.dealer_showcase": "Diler vitrini",
-  "labels.stock.bulk": "Toplu barkod əməliyyatları"
+  "labels.stock.bulk": "Toplu barkod əməliyyatları",
+  "labels.services.full_edit": "Xidmətləri tam redaktə et"
 }

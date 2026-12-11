@@ -219,5 +219,6 @@
   "labels.showcase.write": "ویرایش ویترین",
   "labels.platform.showcase.review": "بررسی ویترین‌های نمایندگی",
   "groups.dealer_showcase": "ویترین نمایندگی",
-  "labels.stock.bulk": "عملیات گروهی بارکد"
+  "labels.stock.bulk": "عملیات گروهی بارکد",
+  "labels.services.full_edit": "ویرایش کامل خدمات"
 }

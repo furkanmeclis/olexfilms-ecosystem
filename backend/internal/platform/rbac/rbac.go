@@ -200,6 +200,9 @@ const (
 	PermServicesComplete        = "services.complete"
 	PermServicesCancel          = "services.cancel"
 	PermServicesCancelCompleted = "services.cancel_completed"
+	// PermServicesFullEdit (000216): the platform super admin edits every
+	// field of a service in any status.
+	PermServicesFullEdit = "services.full_edit"
 
 	// TEC-350 (000091): extra review questions and review reading.
 	PermReviewsQuestionsManage = "reviews.questions.manage"

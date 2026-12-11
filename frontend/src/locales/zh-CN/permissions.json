@@ -219,5 +219,6 @@
   "labels.showcase.write": "编辑展示页",
   "labels.platform.showcase.review": "审核经销商展示页",
   "groups.dealer_showcase": "经销商展示页",
-  "labels.stock.bulk": "批量条码操作"
+  "labels.stock.bulk": "批量条码操作",
+  "labels.services.full_edit": "完整编辑服务"
 }

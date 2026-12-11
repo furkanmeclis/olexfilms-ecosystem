@@ -219,5 +219,6 @@
   "labels.showcase.write": "Редагування вітрини",
   "labels.platform.showcase.review": "Перевірка вітрин дилерів",
   "groups.dealer_showcase": "Вітрина дилера",
-  "labels.stock.bulk": "Масові операції зі штрихкодами"
+  "labels.stock.bulk": "Масові операції зі штрихкодами",
+  "labels.services.full_edit": "Повне редагування послуг"
 }

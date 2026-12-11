@@ -219,5 +219,6 @@
   "labels.showcase.write": "शोकेस संपादित करें",
   "labels.platform.showcase.review": "डीलर शोकेस की समीक्षा करें",
   "groups.dealer_showcase": "डीलर शोकेस",
-  "labels.stock.bulk": "सामूहिक बारकोड संचालन"
+  "labels.stock.bulk": "सामूहिक बारकोड संचालन",
+  "labels.services.full_edit": "सेवाओं का पूर्ण संपादन"
 }

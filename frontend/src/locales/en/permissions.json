@@ -219,5 +219,6 @@
   "labels.showcase.write": "Edit showcase",
   "labels.platform.showcase.review": "Review dealer showcases",
   "groups.dealer_showcase": "Dealer showcase",
-  "labels.stock.bulk": "Bulk barcode operations"
+  "labels.stock.bulk": "Bulk barcode operations",
+  "labels.services.full_edit": "Full edit of services"
 }
