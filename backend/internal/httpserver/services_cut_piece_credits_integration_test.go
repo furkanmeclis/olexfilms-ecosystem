@@ -147,13 +147,14 @@ func TestIntegrationCutPieceCredits(t *testing.T) {
 	if m := remaining(piece); m != "3.00" {
 		t.Fatalf("piece meters after 5 uses = %s", m)
 	}
-	// 4. The 6th is refused and the picker hides the piece.
+	// 4. The 6th is refused; the picker marks the piece exhausted
+	// (listed so the user is told, 2026-12-11).
 	if _, ec := it.svcCall("POST", "/v1/services/"+svcs[5].UUID+"/items", tok,
 		map[string]any{"barcode": piece.Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_INSUFFICIENT" {
 		t.Fatalf("6th service = %s", ec)
 	}
-	if p := it.stockUnits(tok, svcs[5].UUID, url.Values{"barcode": {piece.Barcode}}, http.StatusOK); len(p.Items) != 0 {
-		t.Fatalf("picker lists the exhausted piece: %+v", p.Items)
+	if p := it.stockUnits(tok, svcs[5].UUID, url.Values{"barcode": {piece.Barcode}}, http.StatusOK); len(p.Items) != 1 || !p.Items[0].Exhausted {
+		t.Fatalf("picker exhausted piece: %+v", p.Items)
 	}
 	// The stock list shows the piece exhausted (0 / 5) while it is held.
 	code, env := it.do("GET", "/v1/stock/organizations/"+dealer.Uuid.String()+"/units?q="+url.QueryEscape(piece.Barcode), hostOlex, tok, nil)
