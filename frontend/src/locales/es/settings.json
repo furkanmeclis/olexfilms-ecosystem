@@ -189,5 +189,7 @@
   "excess_meter_billing.free_hint": "El distribuidor paga los metros pedidos; los metros adicionales van sin cargo.",
   "excess_meter_billing.charge": "Con cargo",
   "excess_meter_billing.charge_hint": "El distribuidor paga todos los metros enviados; la línea, la factura y la cuenta usan los metros reales.",
-  "excess_meter_billing.frozen": "El ajuste se escribe en la línea del pedido cuando el almacén asigna el rollo; cambiarlo no afecta a los pedidos existentes."
+  "excess_meter_billing.frozen": "El ajuste se escribe en la línea del pedido cuando el almacén asigna el rollo; cambiarlo no afecta a los pedidos existentes.",
+  "system.keys.services_used_codes_visible_until": "Códigos usados listados hasta",
+  "system.keys.services_used_codes_visible_until_hint": "Hasta este día la lista muestra también los códigos usados (no seleccionables). Formato AAAA-MM-DD; vacío = nunca."
 }

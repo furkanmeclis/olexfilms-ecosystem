@@ -189,5 +189,7 @@
   "excess_meter_billing.free_hint": "The dealer pays the meters ordered; the extra meters go free.",
   "excess_meter_billing.charge": "Charged",
   "excess_meter_billing.charge_hint": "The dealer pays every meter that goes; the line, the invoice and the account use the real meters.",
-  "excess_meter_billing.frozen": "The setting is written on the order line when the warehouse assigns the roll; changing it does not affect existing orders."
+  "excess_meter_billing.frozen": "The setting is written on the order line when the warehouse assigns the roll; changing it does not affect existing orders.",
+  "system.keys.services_used_codes_visible_until": "Used codes listed until",
+  "system.keys.services_used_codes_visible_until_hint": "Until this day the service barcode list also shows used codes (not selectable). Format YYYY-MM-DD; empty = never."
 }

@@ -12145,6 +12145,76 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+    put:
+      tags: [Stock]
+      operationId: setStockUnitCredits
+      summary: Set the remaining credits of a code (super_admin)
+      description: >-
+        2026-12-11: the remaining credits become exactly `credits` (not
+        added); the total grows when it was lower. A used code (consumed in
+        a service) given credits goes back to its holder's stock,
+        available. 409 UNIT_CREDITS_NOT_APPLICABLE (roll or fixed barcode),
+        CREDIT_CODE_STATE (neither in stock nor used in a service).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [credits]
+              properties:
+                credits: { type: integer, minimum: 0, maximum: 1000 }
+      responses:
+        "200":
+          description: The code after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvelopeCreditCode"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/platform/stock/credit-codes:
+    get:
+      tags: [Stock]
+      operationId: lookupCreditCodes
+      summary: Look a code up for the credit card (super_admin)
+      description: >-
+        2026-12-11 "Kod kredisi": every unit with the barcode (any brand),
+        its product, holder, state and credit balance.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: barcode
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Matching units
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EnvelopeCreditCodeList"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 
   /v1/stock/splits:
     post:
@@ -45730,11 +45800,6 @@ components:
         credits_total: { type: number }
         credits_remaining: { type: number }
         used_count: { type: integer, description: Services the unit is used in (not refunded) }
-        legacy_estimate:
-          type: boolean
-          description: >-
-            The credits are estimated from the legacy service history
-            (migration); true only for the center and the platform.
         services:
           type: array
           description: Services the unit was selected in (in the viewer's reach), newest first.
@@ -45758,7 +45823,7 @@ components:
               uuid: { type: string, format: uuid }
               type:
                 type: string
-                enum: [opening, migration, service_use, service_finish, service_refund, increase, legacy_restore]
+                enum: [opening, migration, service_use, service_finish, service_refund, increase, set]
               total_delta: { type: number }
               remaining_delta: { type: number }
               reason: { type: [string, "null"] }
@@ -51787,6 +51852,16 @@ components:
           oneOf:
             - $ref: "#/components/schemas/UnitCreditsSummary"
             - type: "null"
+        exhausted:
+          type: boolean
+          description: >-
+            2026-12-11: a used code (consumed in a service) or one without
+            credits left. Listed until the services_used_codes_visible_until
+            day, and always for a barcode or text search, so the user is
+            told; it cannot be added.
+        used_service_no:
+          type: string
+          description: The service a used code was consumed in
 
     ServiceImage:
       type: object
@@ -54879,6 +54954,42 @@ components:
         order_no: { type: string }
         total: { type: [string, "null"] }
         currency: { type: string }
+
+    CreditCode:
+      type: object
+      required: [unit_uuid, barcode, sku, product, brand, status, holder, carries_credits, credits_total, credits_remaining, used_count, reopened_on_set]
+      properties:
+        unit_uuid: { type: string, format: uuid }
+        barcode: { type: string }
+        sku: { type: string }
+        product: { type: string }
+        brand: { type: string }
+        status: { type: string, description: "Unit state: available, placed, used, in_transit, ..." }
+        holder: { type: string, description: Organization holding the code }
+        service_no: { type: string, description: The service a used code is in }
+        carries_credits: { type: boolean }
+        credits_total: { type: [number, "null"] }
+        credits_remaining: { type: [number, "null"] }
+        used_count: { type: integer }
+        reopened_on_set: { type: boolean, description: A used code that goes back to stock when given credits }
+
+    EnvelopeCreditCode:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data: { $ref: "#/components/schemas/CreditCode" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
+
+    EnvelopeCreditCodeList:
+      type: object
+      required: [success, data, meta]
+      properties:
+        success: { type: boolean, enum: [true] }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/CreditCode" }
+        meta: { $ref: "#/components/schemas/ResponseMeta" }
 
     EnvelopeOrder:
       type: object

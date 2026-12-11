@@ -34,9 +34,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
     go build -trimpath -ldflags="-s -w" -o /out/search-reindex ./cmd/search-reindex && \
     CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-    go build -trimpath -ldflags="-s -w" -o /out/org-merge ./cmd/org-merge && \
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
-    go build -trimpath -ldflags="-s -w" -o /out/legacy-credits ./cmd/legacy-credits
+    go build -trimpath -ldflags="-s -w" -o /out/org-merge ./cmd/org-merge
 
 FROM migrate/migrate:v4.19.1 AS migrate
 
@@ -58,7 +56,6 @@ COPY --from=builder /out/cutover-preflight /app/cutover-preflight
 COPY --from=builder /out/inventory-reconcile /app/inventory-reconcile
 COPY --from=builder /out/search-reindex /app/search-reindex
 COPY --from=builder /out/org-merge /app/org-merge
-COPY --from=builder /out/legacy-credits /app/legacy-credits
 COPY migrations /app/migrations
 COPY deploy/docker/entrypoint.sh /app/entrypoint.sh
 

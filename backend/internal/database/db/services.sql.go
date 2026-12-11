@@ -1505,21 +1505,37 @@ const listServiceStockUnits = `-- name: ListServiceStockUnits :many
 WITH stock AS (
     SELECT s.unit_id, 1::int AS quantity_on_hand
     FROM unit_current_state s
-    WHERE s.holder_org_id = $8
-      AND s.brand_id = $9
+    WHERE s.holder_org_id = $9
+      AND s.brand_id = $10
       AND s.status IN ('available', 'placed')
       AND s.owner_type IN ('organization', 'warehouse_location')
     UNION ALL
     SELECT h.unit_id, SUM(h.quantity_on_hand)::int AS quantity_on_hand
     FROM fixed_barcode_holdings h
-    WHERE h.holder_org_id = $8
-      AND h.brand_id = $9
+    WHERE h.holder_org_id = $9
+      AND h.brand_id = $10
       AND h.owner_type IN ('organization', 'warehouse_location')
     GROUP BY h.unit_id
     HAVING SUM(h.quantity_on_hand) > 0
+    UNION ALL
+    -- 2026-12-11: the organization's used codes (consumed in a service),
+    -- listed marked and not selectable while include_used.
+    SELECT s.unit_id, 0::int AS quantity_on_hand
+    FROM unit_current_state s
+    WHERE $5::bool
+      AND s.holder_org_id = $9
+      AND s.brand_id = $10
+      AND s.status = 'used'
+      AND s.owner_type = 'service'
+      AND s.unit_kind = 'serial'
+      AND NOT EXISTS (SELECT 1 FROM service_items i
+                      WHERE i.unit_id = s.unit_id AND i.service_id = $6::bigint)
 )
 SELECT u.id, u.uuid, u.barcode, u.unit_kind, u.initial_meters, u.remaining_meters,
        st.quantity_on_hand,
+       (st.quantity_on_hand = 0 OR (u.unit_kind = 'serial' AND cr.credits_total IS NOT NULL AND cr.credits_remaining <= 0))::bool AS exhausted,
+       COALESCE((SELECT sv.service_no FROM unit_current_state us JOIN services sv ON sv.id = us.owner_id
+                 WHERE us.unit_id = u.id AND us.owner_type = 'service'), '')::text AS used_service_no,
        p.id AS product_id, p.uuid AS product_uuid, p.sku AS product_sku,
        p.name AS product_name, p.unit_type AS product_unit_type,
        c.available_parts AS product_available_parts,
@@ -1549,21 +1565,28 @@ WHERE ($1::text IS NULL OR u.barcode = $1::text)
   AND ($4::numeric IS NULL
        OR (u.remaining_meters >= $4::numeric AND cr.credits_total IS NULL))
   AND (u.unit_kind = 'fixed'
+       -- 2026-12-11: a used code, or one without credits left, is listed
+       -- (marked) while include_used.
+       OR ($5::bool AND $4::numeric IS NULL
+           AND (st.quantity_on_hand = 0 OR (cr.credits_total IS NOT NULL AND cr.credits_remaining <= 0))
+           AND NOT EXISTS (SELECT 1 FROM service_items i
+                           WHERE i.unit_id = u.id AND i.service_id = $6::bigint))
        -- TEC-1221: a credit unit stays listed while it has credits, in
        -- other open services too, but not twice in the same service
        -- (TEC-1242: a credit cut piece too; one without credits left is
        -- hidden).
        OR (cr.credits_total IS NOT NULL AND cr.credits_remaining > 0 AND NOT EXISTS (
             SELECT 1 FROM service_items i
-            WHERE i.unit_id = u.id AND i.service_id = $5::bigint))
+            WHERE i.unit_id = u.id AND i.service_id = $6::bigint))
        OR (u.initial_meters IS NOT NULL AND cr.credits_total IS NULL AND NOT EXISTS (
             SELECT 1 FROM service_items i
             JOIN services sv ON sv.id = i.service_id
             WHERE i.unit_id = u.id
               AND sv.status NOT IN ('completed', 'cancelled')
               AND i.kind = 'full')))
-ORDER BY p.name, u.barcode, u.id
-LIMIT $7 OFFSET $6
+ORDER BY (st.quantity_on_hand = 0 OR (u.unit_kind = 'serial' AND cr.credits_total IS NOT NULL AND cr.credits_remaining <= 0)),
+         p.name, u.barcode, u.id
+LIMIT $8 OFFSET $7
 `
 
 type ListServiceStockUnitsParams struct {
@@ -1571,6 +1594,7 @@ type ListServiceStockUnitsParams struct {
 	Q              pgtype.Text    `json:"q"`
 	ProductID      pgtype.Int8    `json:"product_id"`
 	MinMeters      pgtype.Numeric `json:"min_meters"`
+	IncludeUsed    bool           `json:"include_used"`
 	ServiceID      int64          `json:"service_id"`
 	RowOffset      int32          `json:"row_offset"`
 	RowLimit       int32          `json:"row_limit"`
@@ -1586,6 +1610,8 @@ type ListServiceStockUnitsRow struct {
 	InitialMeters         pgtype.Numeric `json:"initial_meters"`
 	RemainingMeters       pgtype.Numeric `json:"remaining_meters"`
 	QuantityOnHand        int32          `json:"quantity_on_hand"`
+	Exhausted             bool           `json:"exhausted"`
+	UsedServiceNo         string         `json:"used_service_no"`
 	ProductID             int64          `json:"product_id"`
 	ProductUuid           uuid.UUID      `json:"product_uuid"`
 	ProductSku            string         `json:"product_sku"`
@@ -1611,6 +1637,7 @@ func (q *Queries) ListServiceStockUnits(ctx context.Context, arg ListServiceStoc
 		arg.Q,
 		arg.ProductID,
 		arg.MinMeters,
+		arg.IncludeUsed,
 		arg.ServiceID,
 		arg.RowOffset,
 		arg.RowLimit,
@@ -1632,6 +1659,8 @@ func (q *Queries) ListServiceStockUnits(ctx context.Context, arg ListServiceStoc
 			&i.InitialMeters,
 			&i.RemainingMeters,
 			&i.QuantityOnHand,
+			&i.Exhausted,
+			&i.UsedServiceNo,
 			&i.ProductID,
 			&i.ProductUuid,
 			&i.ProductSku,

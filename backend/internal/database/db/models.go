@@ -4055,7 +4055,6 @@ type UnitCreditBalance struct {
 	LastMovementID   pgtype.Int8        `json:"last_movement_id"`
 	CreatedAt        pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
-	LegacyEstimate   bool               `json:"legacy_estimate"`
 }
 
 type UnitCreditMovement struct {

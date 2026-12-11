@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/furkanmeclis/olexfilms-ecosystem/backend/internal/database/db"
@@ -49,6 +50,11 @@ type StockUnitView struct {
 	// Credits (TEC-1221): the usage credits of a serial piece unit; nil
 	// for a roll or a fixed barcode.
 	Credits *UnitCreditsView `json:"credits"`
+	// Exhausted (2026-12-11): a used code or one without credits left,
+	// listed so the user is told; it cannot be selected. UsedServiceNo is
+	// the service a used code was consumed in.
+	Exhausted     bool   `json:"exhausted"`
+	UsedServiceNo string `json:"used_service_no,omitempty"`
 }
 
 // StockProductView is the product of a picker unit with the parts its
@@ -125,6 +131,9 @@ func (s *Service) StockUnits(ctx context.Context, c Caller, id uuid.UUID, f Stoc
 			return nil, err
 		}
 	}
+	// 2026-12-11: used codes are listed (marked) until the setting's day,
+	// and always for a search so the user learns the code is used.
+	arg.IncludeUsed = arg.Barcode.Valid || arg.Q.Valid || s.usedCodesVisible(ctx)
 	rows, err := s.q.ListServiceStockUnits(ctx, arg)
 	if err != nil {
 		return nil, fmt.Errorf("services: stock units: %w", err)
@@ -151,7 +160,29 @@ func (s *Service) StockUnits(ctx context.Context, c Caller, id uuid.UUID, f Stoc
 			QuantityOnHand:  r.QuantityOnHand,
 			InitialMeters:   numericTextPtr(r.InitialMeters),
 			RemainingMeters: numericTextPtr(r.RemainingMeters),
+			Exhausted:       r.Exhausted,
+			UsedServiceNo:   r.UsedServiceNo,
 		})
 	}
 	return out, nil
+}
+
+// usedCodesVisible: today is on or before the
+// services_used_codes_visible_until day (Europe/Istanbul).
+func (s *Service) usedCodesVisible(ctx context.Context) bool {
+	r, ok := s.settings.(interface {
+		UsedCodesVisibleUntil(ctx context.Context) string
+	})
+	if !ok {
+		return false
+	}
+	until := r.UsedCodesVisibleUntil(ctx)
+	if until == "" {
+		return false
+	}
+	loc, err := time.LoadLocation("Europe/Istanbul")
+	if err != nil {
+		loc = time.UTC
+	}
+	return time.Now().In(loc).Format("2006-01-02") <= until
 }

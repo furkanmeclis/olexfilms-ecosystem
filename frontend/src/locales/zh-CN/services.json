@@ -429,5 +429,8 @@
   "stock.quote.source.default": "默认",
   "stock.quote.source.legacy": "旧规则",
   "stock.quote.item_charged": "已扣除 {{charged}} / {{required}} 额度",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "即使计入容差，该条码的额度也不足以覆盖所选部位。"
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "即使计入容差，该条码的额度也不足以覆盖所选部位。",
+  "stock.exhausted": "此条码已无使用权。如您认为有误，请联系管理人员。",
+  "stock.used": "已使用",
+  "stock.used_in": "已使用（{{service}}）"
 }

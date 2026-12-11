@@ -189,5 +189,7 @@
   "excess_meter_billing.free_hint": "经销商按订购米数付款；多出的米数免费。",
   "excess_meter_billing.charge": "收费",
   "excess_meter_billing.charge_hint": "经销商为发出的全部米数付款；订单行、发票和往来账均按实际米数计算。",
-  "excess_meter_billing.frozen": "仓库分配卷材时，该设置会写入订单行；修改设置不会影响已有订单。"
+  "excess_meter_billing.frozen": "仓库分配卷材时，该设置会写入订单行；修改设置不会影响已有订单。",
+  "system.keys.services_used_codes_visible_until": "已用条码显示至",
+  "system.keys.services_used_codes_visible_until_hint": "在此日期前，条码列表也显示已用条码（不可选）。格式 YYYY-MM-DD；留空 = 从不。"
 }

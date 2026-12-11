@@ -203,5 +203,6 @@
   "codes.IMPORT_FILE_INVALID": "फ़ाइल पढ़ने योग्य Excel (xlsx) नहीं है (अधिकतम 10 MB)।",
   "codes.IMPORT_COLUMNS_MISSING": "खरीदार और बारकोड कॉलम ज़रूरी हैं; टेम्पलेट इस्तेमाल करें।",
   "codes.IMPORT_EMPTY": "फ़ाइल में कोई पंक्ति नहीं है।",
-  "codes.IMPORT_TOO_MANY_ROWS": "प्रति फ़ाइल अधिकतम 2000 पंक्तियाँ।"
+  "codes.IMPORT_TOO_MANY_ROWS": "प्रति फ़ाइल अधिकतम 2000 पंक्तियाँ।",
+  "codes.CREDIT_CODE_STATE": "कोड न स्टॉक में है न किसी सेवा में उपयोग हुआ (रास्ते में या स्क्रैप हो सकता है)।"
 }

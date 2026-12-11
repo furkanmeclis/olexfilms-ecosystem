@@ -20,6 +20,7 @@ type stockUnitPage struct {
 		UnitKind        string  `json:"unit_kind"`
 		QuantityOnHand  int32   `json:"quantity_on_hand"`
 		RemainingMeters *string `json:"remaining_meters"`
+		Exhausted       bool    `json:"exhausted"`
 		Credits         *struct {
 			Total     int32 `json:"credits_total"`
 			Remaining int32 `json:"credits_remaining"`

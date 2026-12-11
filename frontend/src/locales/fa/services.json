@@ -429,5 +429,8 @@
   "stock.quote.source.default": "پیش‌فرض",
   "stock.quote.source.legacy": "قاعده قدیمی",
   "stock.quote.item_charged": "{{charged}} از {{required}} اعتبار کسر شد",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "اعتبار این بارکد حتی با تلورانس برای قطعات انتخاب‌شده کافی نیست."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "اعتبار این بارکد حتی با تلورانس برای قطعات انتخاب‌شده کافی نیست.",
+  "stock.exhausted": "این کد دیگر حق استفاده ندارد. اگر فکر می‌کنید اشتباهی رخ داده، با مسئولان تماس بگیرید.",
+  "stock.used": "استفاده‌شده",
+  "stock.used_in": "استفاده‌شده ({{service}})"
 }

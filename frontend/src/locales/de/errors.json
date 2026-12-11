@@ -203,5 +203,6 @@
   "codes.IMPORT_FILE_INVALID": "Die Datei ist keine lesbare Excel-Datei (xlsx, max. 10 MB).",
   "codes.IMPORT_COLUMNS_MISSING": "Die Spalten Käufer und Barcode sind erforderlich; nutzen Sie die Vorlage.",
   "codes.IMPORT_EMPTY": "Die Datei enthält keine Zeilen.",
-  "codes.IMPORT_TOO_MANY_ROWS": "Höchstens 2000 Zeilen pro Datei."
+  "codes.IMPORT_TOO_MANY_ROWS": "Höchstens 2000 Zeilen pro Datei.",
+  "codes.CREDIT_CODE_STATE": "Der Code ist weder im Bestand noch in einem Auftrag verbraucht (evtl. unterwegs oder verschrottet)."
 }

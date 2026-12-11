@@ -429,5 +429,8 @@
   "stock.quote.source.default": "по подразбиране",
   "stock.quote.source.legacy": "старо правило",
   "stock.quote.item_charged": "Удържани {{charged}} от {{required}} кредита",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Този баркод няма достатъчно кредити за избраните части дори с толеранса."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Този баркод няма достатъчно кредити за избраните части дори с толеранса.",
+  "stock.exhausted": "Този код няма оставащо право на ползване. Ако смятате, че е грешка, свържете се с отговорните лица.",
+  "stock.used": "Използван",
+  "stock.used_in": "Използван ({{service}})"
 }

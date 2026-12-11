@@ -429,5 +429,8 @@
   "stock.quote.source.default": "default",
   "stock.quote.source.legacy": "legacy",
   "stock.quote.item_charged": "Deducted {{charged}} of {{required}} credits",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "This barcode does not have enough credits for the selected parts, even within the tolerance."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "This barcode does not have enough credits for the selected parts, even within the tolerance.",
+  "stock.exhausted": "This code has no usage rights left. If you think this is a mistake, contact the administrators.",
+  "stock.used": "Used",
+  "stock.used_in": "Used ({{service}})"
 }

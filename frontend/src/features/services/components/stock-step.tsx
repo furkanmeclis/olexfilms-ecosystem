@@ -633,9 +633,15 @@ export function StockStep({
     mutationFn: (code: string) =>
       serviceWizardService.listStockUnits(service.uuid, { barcode: code }),
     onSuccess: (res) => {
-      const unit = res.items[0];
+      // 2026-12-11: a used code (or one without credits) is reported,
+      // never picked.
+      const unit = res.items.find((u) => !u.exhausted) ?? res.items[0];
       if (!unit) {
         setScanError(t("services.stock.scan_not_found"));
+        return;
+      }
+      if (unit.exhausted) {
+        setScanError(t("services.stock.exhausted"));
         return;
       }
       setBarcode("");
@@ -810,6 +816,19 @@ export function StockStep({
                             })}
                           </span>
                         ) : null}
+                        {u.exhausted ? (
+                          <Badge
+                            variant="danger"
+                            className="ms-2 text-xs"
+                            data-testid="unit-row-exhausted"
+                          >
+                            {u.used_service_no
+                              ? t("services.stock.used_in", {
+                                  service: u.used_service_no,
+                                })
+                              : t("services.stock.used")}
+                          </Badge>
+                        ) : null}
                       </p>
                     </div>
                     <Button
@@ -817,7 +836,13 @@ export function StockStep({
                       size="sm"
                       variant="outline"
                       data-testid="pick-unit"
-                      onClick={() => setPending(u)}
+                      aria-disabled={u.exhausted || undefined}
+                      className={u.exhausted ? "opacity-50" : undefined}
+                      onClick={() =>
+                        u.exhausted
+                          ? appToast.warning(t("services.stock.exhausted"))
+                          : setPending(u)
+                      }
                     >
                       {t("services.stock.pick")}
                     </Button>

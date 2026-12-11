@@ -203,5 +203,6 @@
   "codes.IMPORT_FILE_INVALID": "Dosya okunabilir bir Excel (xlsx) değil (en fazla 10 MB).",
   "codes.IMPORT_COLUMNS_MISSING": "Alıcı ve Barkod sütunları gerekli; şablonu kullanın.",
   "codes.IMPORT_EMPTY": "Dosyada satır yok.",
-  "codes.IMPORT_TOO_MANY_ROWS": "Bir dosyada en fazla 2000 satır olabilir."
+  "codes.IMPORT_TOO_MANY_ROWS": "Bir dosyada en fazla 2000 satır olabilir.",
+  "codes.CREDIT_CODE_STATE": "Kod ne stokta ne de bir hizmette kullanılmış (yolda veya hurdada olabilir)."
 }

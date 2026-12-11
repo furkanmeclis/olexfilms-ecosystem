@@ -189,5 +189,7 @@
   "excess_meter_billing.free_hint": "يدفع الوكيل الأمتار المطلوبة؛ الأمتار الإضافية مجانية.",
   "excess_meter_billing.charge": "مدفوعة",
   "excess_meter_billing.charge_hint": "يدفع الوكيل كل الأمتار المرسلة؛ يُحسب السطر والفاتورة والحساب الجاري بالأمتار الفعلية.",
-  "excess_meter_billing.frozen": "يُكتب الإعداد في سطر الطلب عندما يعيّن المستودع اللفة؛ تغييره لا يؤثر في الطلبات الحالية."
+  "excess_meter_billing.frozen": "يُكتب الإعداد في سطر الطلب عندما يعيّن المستودع اللفة؛ تغييره لا يؤثر في الطلبات الحالية.",
+  "system.keys.services_used_codes_visible_until": "تُعرض الرموز المستخدمة حتى",
+  "system.keys.services_used_codes_visible_until_hint": "حتى هذا اليوم تعرض القائمة الرموز المستخدمة أيضًا (غير قابلة للاختيار). الصيغة YYYY-MM-DD؛ فارغ = أبدًا."
 }

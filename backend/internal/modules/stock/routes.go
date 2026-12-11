@@ -142,6 +142,13 @@ func RegisterCreditRoutes(
 	mux.Handle("POST /v1/platform/stock/units/{uuid}/credits", middleware.Chain(
 		http.HandlerFunc(h.Increase), middleware.Authenticate(tokens, loader), middleware.RequireSuperAdmin,
 	))
+	// 2026-12-11: the super admin "Kod kredisi" card (look up, set).
+	mux.Handle("GET /v1/platform/stock/credit-codes", middleware.Chain(
+		http.HandlerFunc(h.CreditCodes), middleware.Authenticate(tokens, loader), middleware.RequireSuperAdmin,
+	))
+	mux.Handle("PUT /v1/platform/stock/units/{uuid}/credits", middleware.Chain(
+		http.HandlerFunc(h.SetCredits), middleware.Authenticate(tokens, loader), middleware.RequireSuperAdmin,
+	))
 }
 
 // RegisterLabelRoutes mounts the TEC-202 barcode batches (center only,

@@ -203,5 +203,6 @@
   "codes.IMPORT_FILE_INVALID": "El archivo no es un Excel (xlsx) legible (máx. 10 MB).",
   "codes.IMPORT_COLUMNS_MISSING": "Se requieren las columnas Comprador y Código; use la plantilla.",
   "codes.IMPORT_EMPTY": "El archivo no tiene filas.",
-  "codes.IMPORT_TOO_MANY_ROWS": "Máximo 2000 filas por archivo."
+  "codes.IMPORT_TOO_MANY_ROWS": "Máximo 2000 filas por archivo.",
+  "codes.CREDIT_CODE_STATE": "El código no está en stock ni usado en un servicio (puede estar en tránsito o desechado)."
 }

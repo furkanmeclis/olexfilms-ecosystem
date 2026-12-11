@@ -102,13 +102,14 @@ func TestIntegrationUnitCredits(t *testing.T) {
 			t.Fatalf("after service %d: credits %d/%d used %d", i+1, rem, total, used)
 		}
 	}
-	// 2. The 6th service is refused; the picker hides the exhausted unit.
+	// 2. The 6th service is refused; the picker marks the exhausted unit
+	// (listed so the user is told, 2026-12-11).
 	if _, ec := it.svcCall("POST", "/v1/services/"+svcs[5].UUID+"/items", tok,
 		map[string]any{"barcode": u1.Barcode}, http.StatusConflict); ec != "UNIT_CREDITS_INSUFFICIENT" {
 		t.Fatalf("6th service = %s", ec)
 	}
-	if p := it.stockUnits(tok, svcs[5].UUID, url.Values{"barcode": {u1.Barcode}}, http.StatusOK); len(p.Items) != 0 {
-		t.Fatalf("picker lists the exhausted unit: %+v", p.Items)
+	if p := it.stockUnits(tok, svcs[5].UUID, url.Values{"barcode": {u1.Barcode}}, http.StatusOK); len(p.Items) != 1 || !p.Items[0].Exhausted {
+		t.Fatalf("picker exhausted unit: %+v", p.Items)
 	}
 	// Twice in the same service stays SERVICE_UNIT_IN_USE.
 	if _, ec := it.svcCall("POST", "/v1/services/"+svcs[0].UUID+"/items", tok,

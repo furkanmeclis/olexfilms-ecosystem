@@ -429,5 +429,8 @@
   "stock.quote.source.default": "προεπιλογή",
   "stock.quote.source.legacy": "παλαιός κανόνας",
   "stock.quote.item_charged": "Αφαιρέθηκαν {{charged}} από {{required}} πιστώσεις",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Αυτό το barcode δεν έχει αρκετές πιστώσεις για τα επιλεγμένα τμήματα, ούτε με την ανοχή."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Αυτό το barcode δεν έχει αρκετές πιστώσεις για τα επιλεγμένα τμήματα, ούτε με την ανοχή.",
+  "stock.exhausted": "Ο κωδικός δεν έχει πλέον δικαίωμα χρήσης. Αν πιστεύετε ότι είναι λάθος, επικοινωνήστε με τους υπεύθυνους.",
+  "stock.used": "Χρησιμοποιημένος",
+  "stock.used_in": "Χρησιμοποιημένος ({{service}})"
 }

@@ -429,5 +429,8 @@
   "stock.quote.source.default": "varsayılan",
   "stock.quote.source.legacy": "eski kural",
   "stock.quote.item_charged": "{{required}} kredinin {{charged}} kadarı düşüldü",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Bu barkodun kredisi seçilen parçalar için tolerans dahil yetmiyor."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Bu barkodun kredisi seçilen parçalar için tolerans dahil yetmiyor.",
+  "stock.exhausted": "Bu kodun kullanım hakkı kalmamıştır. Bir yanlışlık olduğunu düşünüyorsanız yetkililere ulaşın.",
+  "stock.used": "Kullanılmış",
+  "stock.used_in": "Kullanılmış ({{service}})"
 }

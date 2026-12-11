@@ -429,5 +429,8 @@
   "stock.quote.source.default": "Standard",
   "stock.quote.source.legacy": "Altregel",
   "stock.quote.item_charged": "{{charged}} von {{required}} Guthaben abgezogen",
-  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Das Guthaben dieses Barcodes reicht für die gewählten Teile auch mit Toleranz nicht aus."
+  "stock.errors.UNIT_CREDITS_INSUFFICIENT": "Das Guthaben dieses Barcodes reicht für die gewählten Teile auch mit Toleranz nicht aus.",
+  "stock.exhausted": "Für diesen Code ist kein Nutzungsrecht mehr übrig. Wenn Sie einen Fehler vermuten, wenden Sie sich an die Verantwortlichen.",
+  "stock.used": "Verbraucht",
+  "stock.used_in": "Verbraucht ({{service}})"
 }

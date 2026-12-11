@@ -203,5 +203,6 @@
   "codes.IMPORT_FILE_INVALID": "文件不是可读取的 Excel（xlsx，最大 10 MB）。",
   "codes.IMPORT_COLUMNS_MISSING": "需要买方和条码列；请使用模板。",
   "codes.IMPORT_EMPTY": "文件没有数据行。",
-  "codes.IMPORT_TOO_MANY_ROWS": "每个文件最多 2000 行。"
+  "codes.IMPORT_TOO_MANY_ROWS": "每个文件最多 2000 行。",
+  "codes.CREDIT_CODE_STATE": "该条码既不在库存中也未用于服务（可能在途或已报废）。"
 }

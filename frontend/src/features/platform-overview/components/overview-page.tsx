@@ -9,6 +9,7 @@ import { permissions } from "@/config/permissions";
 import { routes } from "@/config/routes";
 import { DashboardKpiGrid } from "@/features/platform-overview/components/dashboard-kpi-grid";
 import { OverviewQuickLinks } from "@/features/platform-overview/components/overview-quick-links";
+import { CreditCodeCard } from "@/features/stock/components/credit-code-card";
 import { useOverviewStats } from "@/features/platform-overview/hooks/use-overview-query";
 import type { OverviewFetchScopes } from "@/features/platform-overview/services/overview.service";
 import { isApiError } from "@/lib/api";
@@ -71,6 +72,7 @@ export function OverviewPage() {
         />
       ) : (
         <div className="space-y-8">
+          {user?.isSuperAdmin ? <CreditCodeCard /> : null}
           {hasAnyScope ? (
             <DashboardKpiGrid
               data={statsQuery.data}
