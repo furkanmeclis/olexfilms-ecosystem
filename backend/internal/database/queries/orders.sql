@@ -184,7 +184,12 @@ WHERE o.brand_id = sqlc.arg(brand_id)
   AND (sqlc.narg(q)::text IS NULL
        OR o.order_no ILIKE '%' || sqlc.narg(q)::text || '%'
        OR o.tracking_no ILIKE '%' || sqlc.narg(q)::text || '%'
-       OR o.external_reference ILIKE '%' || sqlc.narg(q)::text || '%')
+       OR o.external_reference ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR EXISTS (SELECT 1 FROM order_items qi JOIN products qp ON qp.id = qi.product_id
+                  WHERE qi.order_id = o.id AND qp.sku ILIKE '%' || sqlc.narg(q)::text || '%')
+       OR EXISTS (SELECT 1 FROM order_items qi JOIN order_item_units qiu ON qiu.order_item_id = qi.id
+                  JOIN units qu ON qu.id = qiu.unit_id
+                  WHERE qi.order_id = o.id AND qu.barcode ILIKE '%' || sqlc.narg(q)::text || '%'))
   AND (COALESCE(cardinality(sqlc.narg(seller_uuids)::uuid[]), 0) = 0
        OR o.organization_id IN (SELECT so.id FROM organizations so WHERE so.uuid = ANY (sqlc.narg(seller_uuids)::uuid[])))
   AND (COALESCE(cardinality(sqlc.narg(buyer_uuids)::uuid[]), 0) = 0
@@ -251,7 +256,12 @@ WHERE o.brand_id = sqlc.arg(brand_id)
   AND (sqlc.narg(q)::text IS NULL
        OR o.order_no ILIKE '%' || sqlc.narg(q)::text || '%'
        OR o.tracking_no ILIKE '%' || sqlc.narg(q)::text || '%'
-       OR o.external_reference ILIKE '%' || sqlc.narg(q)::text || '%')
+       OR o.external_reference ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR EXISTS (SELECT 1 FROM order_items qi JOIN products qp ON qp.id = qi.product_id
+                  WHERE qi.order_id = o.id AND qp.sku ILIKE '%' || sqlc.narg(q)::text || '%')
+       OR EXISTS (SELECT 1 FROM order_items qi JOIN order_item_units qiu ON qiu.order_item_id = qi.id
+                  JOIN units qu ON qu.id = qiu.unit_id
+                  WHERE qi.order_id = o.id AND qu.barcode ILIKE '%' || sqlc.narg(q)::text || '%'))
   AND (COALESCE(cardinality(sqlc.narg(seller_uuids)::uuid[]), 0) = 0
        OR o.organization_id IN (SELECT so.id FROM organizations so WHERE so.uuid = ANY (sqlc.narg(seller_uuids)::uuid[])))
   AND (COALESCE(cardinality(sqlc.narg(buyer_uuids)::uuid[]), 0) = 0

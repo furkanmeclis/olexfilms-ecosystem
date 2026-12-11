@@ -55,6 +55,10 @@ WHERE w.brand_id = sqlc.arg(brand_id)::bigint
        OR w.public_code ILIKE '%' || sqlc.narg(q)::text || '%'
        OR s.service_no ILIKE '%' || sqlc.narg(q)::text || '%'
        OR p.name ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR p.sku ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR EXISTS (SELECT 1 FROM units qu WHERE qu.id = w.unit_id AND qu.barcode ILIKE '%' || sqlc.narg(q)::text || '%')
+       OR EXISTS (SELECT 1 FROM users qh WHERE qh.id = w.holder_user_id AND qh.status <> 'anonymized'
+                  AND qh.phone_e164 LIKE '%' || sqlc.narg(q)::text || '%')
        OR (sqlc.narg(q_plate)::text IS NOT NULL AND sqlc.narg(q_plate)::text <> '' AND (
               upper(translate(COALESCE(s.plate, ''), ' -._·', '')) LIKE '%' || sqlc.narg(q_plate)::text || '%'
               OR COALESCE(v.plate_normalized, '') LIKE '%' || sqlc.narg(q_plate)::text || '%')))
@@ -129,6 +133,10 @@ WHERE w.brand_id = sqlc.arg(brand_id)::bigint
        OR w.public_code ILIKE '%' || sqlc.narg(q)::text || '%'
        OR s.service_no ILIKE '%' || sqlc.narg(q)::text || '%'
        OR p.name ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR p.sku ILIKE '%' || sqlc.narg(q)::text || '%'
+       OR EXISTS (SELECT 1 FROM units qu WHERE qu.id = w.unit_id AND qu.barcode ILIKE '%' || sqlc.narg(q)::text || '%')
+       OR EXISTS (SELECT 1 FROM users qh WHERE qh.id = w.holder_user_id AND qh.status <> 'anonymized'
+                  AND qh.phone_e164 LIKE '%' || sqlc.narg(q)::text || '%')
        OR (sqlc.narg(q_plate)::text IS NOT NULL AND sqlc.narg(q_plate)::text <> '' AND (
               upper(translate(COALESCE(s.plate, ''), ' -._·', '')) LIKE '%' || sqlc.narg(q_plate)::text || '%'
               OR COALESCE(v.plate_normalized, '') LIKE '%' || sqlc.narg(q_plate)::text || '%')));

@@ -280,6 +280,13 @@ WHERE services.brand_id = $1
     OR services.plate ILIKE '%' || $15 || '%'
     OR services.vin ILIKE '%' || $15 || '%'
     OR EXISTS (
+      SELECT 1 FROM service_items qi
+      LEFT JOIN units qu ON qu.id = qi.unit_id
+      JOIN products qp ON qp.id = qi.product_id
+      WHERE qi.service_id = services.id
+        AND (qu.barcode ILIKE '%' || $15 || '%' OR qp.sku ILIKE '%' || $15 || '%')
+    )
+    OR EXISTS (
       SELECT 1 FROM users cu
       WHERE cu.id = services.customer_user_id
         AND cu.status <> 'anonymized'
@@ -1754,6 +1761,13 @@ WHERE services.brand_id = $1
     OR services.service_no ILIKE '%' || $16 || '%'
     OR services.plate ILIKE '%' || $16 || '%'
     OR services.vin ILIKE '%' || $16 || '%'
+    OR EXISTS (
+      SELECT 1 FROM service_items qi
+      LEFT JOIN units qu ON qu.id = qi.unit_id
+      JOIN products qp ON qp.id = qi.product_id
+      WHERE qi.service_id = services.id
+        AND (qu.barcode ILIKE '%' || $16 || '%' OR qp.sku ILIKE '%' || $16 || '%')
+    )
     OR EXISTS (
       SELECT 1 FROM users cu
       WHERE cu.id = services.customer_user_id

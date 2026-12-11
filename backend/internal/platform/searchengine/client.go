@@ -51,7 +51,19 @@ func (c *Client) Ping(ctx context.Context) error {
 	return nil
 }
 
+// specVersions bumps the index of a spec whose documents gained fields: the
+// new (empty) index is filled by Bootstrap's reindex at the next start, so
+// existing documents pick up the fields without a manual reindex. The old
+// index is left unused.
+var specVersions = map[string]int{
+	// Barcodes and SKUs of the items, warranty unit barcode (2026-12-11).
+	"services": 2, "warranties": 2, "orders": 2,
+}
+
 func (c *Client) indexUID(spec string) string {
+	if v := specVersions[spec]; v > 1 {
+		return fmt.Sprintf("%s_%s_v%d", c.cfg.IndexPrefix, spec, v)
+	}
 	return fmt.Sprintf("%s_%s", c.cfg.IndexPrefix, spec)
 }
 

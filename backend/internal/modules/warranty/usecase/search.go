@@ -89,7 +89,7 @@ func warrantyDocument(r db.GetWarrantyForIndexRow) searchengine.Document {
 		Spec:            SearchSpec,
 		Title:           r.PublicCode,
 		Subtitle:        strings.Join(searchengine.Keywords(r.ProductName, r.ServiceNo), " · "),
-		Keywords:        searchengine.Keywords(r.PublicCode, r.ServiceNo, r.ProductSku, r.ProductName),
+		Keywords:        searchengine.Keywords(r.PublicCode, r.ServiceNo, r.ProductSku, r.ProductName, r.UnitBarcode),
 		Href:            "/warranties/" + r.Uuid.String(),
 		Icon:            "shield-check",
 		OrganizationIDs: []int64{r.OrganizationID},

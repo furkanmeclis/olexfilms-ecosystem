@@ -186,6 +186,13 @@ WHERE services.brand_id = sqlc.arg(brand_id)
     OR services.plate ILIKE '%' || sqlc.narg(q) || '%'
     OR services.vin ILIKE '%' || sqlc.narg(q) || '%'
     OR EXISTS (
+      SELECT 1 FROM service_items qi
+      LEFT JOIN units qu ON qu.id = qi.unit_id
+      JOIN products qp ON qp.id = qi.product_id
+      WHERE qi.service_id = services.id
+        AND (qu.barcode ILIKE '%' || sqlc.narg(q) || '%' OR qp.sku ILIKE '%' || sqlc.narg(q) || '%')
+    )
+    OR EXISTS (
       SELECT 1 FROM users cu
       WHERE cu.id = services.customer_user_id
         AND cu.status <> 'anonymized'
@@ -257,6 +264,13 @@ WHERE services.brand_id = sqlc.arg(brand_id)
     OR services.service_no ILIKE '%' || sqlc.narg(q) || '%'
     OR services.plate ILIKE '%' || sqlc.narg(q) || '%'
     OR services.vin ILIKE '%' || sqlc.narg(q) || '%'
+    OR EXISTS (
+      SELECT 1 FROM service_items qi
+      LEFT JOIN units qu ON qu.id = qi.unit_id
+      JOIN products qp ON qp.id = qi.product_id
+      WHERE qi.service_id = services.id
+        AND (qu.barcode ILIKE '%' || sqlc.narg(q) || '%' OR qp.sku ILIKE '%' || sqlc.narg(q) || '%')
+    )
     OR EXISTS (
       SELECT 1 FROM users cu
       WHERE cu.id = services.customer_user_id

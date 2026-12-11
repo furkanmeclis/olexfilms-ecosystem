@@ -35,7 +35,13 @@ WHERE o.uuid = sqlc.arg(uuid) AND o.deleted_at IS NULL;
 SELECT o.uuid, o.order_no, o.organization_id, o.buyer_org_id, o.brand_id, o.status,
        o.tracking_no, o.external_reference,
        so.name AS seller_name, so.slug AS seller_slug,
-       bo.name AS buyer_name, bo.slug AS buyer_slug
+       bo.name AS buyer_name, bo.slug AS buyer_slug,
+       -- SKUs of the lines and the barcodes assigned to them.
+       COALESCE((SELECT array_agg(DISTINCT x.code) FROM (
+           SELECT p.sku AS code FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id
+           UNION SELECT un.barcode FROM order_items oi JOIN order_item_units oiu ON oiu.order_item_id = oi.id
+               JOIN units un ON un.id = oiu.unit_id WHERE oi.order_id = o.id
+       ) x WHERE x.code IS NOT NULL AND x.code <> ''), '{}')::text[] AS item_codes
 FROM orders o
 JOIN organizations so ON so.id = o.organization_id
 JOIN organizations bo ON bo.id = o.buyer_org_id
@@ -45,7 +51,13 @@ ORDER BY o.id;
 SELECT o.uuid, o.order_no, o.organization_id, o.buyer_org_id, o.brand_id, o.status,
        o.tracking_no, o.external_reference,
        so.name AS seller_name, so.slug AS seller_slug,
-       bo.name AS buyer_name, bo.slug AS buyer_slug
+       bo.name AS buyer_name, bo.slug AS buyer_slug,
+       -- SKUs of the lines and the barcodes assigned to them.
+       COALESCE((SELECT array_agg(DISTINCT x.code) FROM (
+           SELECT p.sku AS code FROM order_items oi JOIN products p ON p.id = oi.product_id WHERE oi.order_id = o.id
+           UNION SELECT un.barcode FROM order_items oi JOIN order_item_units oiu ON oiu.order_item_id = oi.id
+               JOIN units un ON un.id = oiu.unit_id WHERE oi.order_id = o.id
+       ) x WHERE x.code IS NOT NULL AND x.code <> ''), '{}')::text[] AS item_codes
 FROM orders o
 JOIN organizations so ON so.id = o.organization_id
 JOIN organizations bo ON bo.id = o.buyer_org_id

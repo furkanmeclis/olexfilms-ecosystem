@@ -10,7 +10,12 @@ SELECT s.uuid, s.service_no, s.organization_id, s.brand_id, s.status,
        s.plate, s.vin, s.package, s.customer_user_id, s.vehicle_id, s.created_by_user_id,
        cu.status AS customer_status, cu.name AS customer_name, cu.surname AS customer_surname,
        cu.phone_e164 AS customer_phone,
-       cb.name AS car_brand_name, cm.name AS car_model_name
+       cb.name AS car_brand_name, cm.name AS car_model_name,
+       -- Barcodes and SKUs of the items (search by code).
+       COALESCE((SELECT array_agg(DISTINCT x.code) FROM (
+           SELECT un.barcode AS code FROM service_items si JOIN units un ON un.id = si.unit_id WHERE si.service_id = s.id
+           UNION SELECT p.sku FROM service_items si JOIN products p ON p.id = si.product_id WHERE si.service_id = s.id
+       ) x WHERE x.code IS NOT NULL AND x.code <> ''), '{}')::text[] AS item_codes
 FROM services s
 JOIN users cu ON cu.id = s.customer_user_id
 JOIN car_brands cb ON cb.id = s.car_brand_id
@@ -22,7 +27,12 @@ SELECT s.uuid, s.service_no, s.organization_id, s.brand_id, s.status,
        s.plate, s.vin, s.package, s.customer_user_id, s.vehicle_id, s.created_by_user_id,
        cu.status AS customer_status, cu.name AS customer_name, cu.surname AS customer_surname,
        cu.phone_e164 AS customer_phone,
-       cb.name AS car_brand_name, cm.name AS car_model_name
+       cb.name AS car_brand_name, cm.name AS car_model_name,
+       -- Barcodes and SKUs of the items (search by code).
+       COALESCE((SELECT array_agg(DISTINCT x.code) FROM (
+           SELECT un.barcode AS code FROM service_items si JOIN units un ON un.id = si.unit_id WHERE si.service_id = s.id
+           UNION SELECT p.sku FROM service_items si JOIN products p ON p.id = si.product_id WHERE si.service_id = s.id
+       ) x WHERE x.code IS NOT NULL AND x.code <> ''), '{}')::text[] AS item_codes
 FROM services s
 JOIN users cu ON cu.id = s.customer_user_id
 JOIN car_brands cb ON cb.id = s.car_brand_id
@@ -36,7 +46,8 @@ SELECT w.uuid, w.public_code, w.organization_id, w.brand_id, w.status, w.item_ki
        v.plate AS vehicle_plate, v.plate_normalized AS vehicle_plate_normalized, v.vin AS vehicle_vin,
        p.sku AS product_sku, p.name AS product_name,
        hu.status AS holder_status, hu.name AS holder_name, hu.surname AS holder_surname,
-       hu.phone_e164 AS holder_phone
+       hu.phone_e164 AS holder_phone,
+       (SELECT un.barcode FROM units un WHERE un.id = w.unit_id)::text AS unit_barcode
 FROM warranties w
 JOIN services s ON s.id = w.service_id
 JOIN vehicles v ON v.id = w.vehicle_id
@@ -51,7 +62,8 @@ SELECT w.uuid, w.public_code, w.organization_id, w.brand_id, w.status, w.item_ki
        v.plate AS vehicle_plate, v.plate_normalized AS vehicle_plate_normalized, v.vin AS vehicle_vin,
        p.sku AS product_sku, p.name AS product_name,
        hu.status AS holder_status, hu.name AS holder_name, hu.surname AS holder_surname,
-       hu.phone_e164 AS holder_phone
+       hu.phone_e164 AS holder_phone,
+       (SELECT un.barcode FROM units un WHERE un.id = w.unit_id)::text AS unit_barcode
 FROM warranties w
 JOIN services s ON s.id = w.service_id
 JOIN vehicles v ON v.id = w.vehicle_id
