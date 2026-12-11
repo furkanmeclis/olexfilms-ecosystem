@@ -162,14 +162,14 @@ export function OrderImportDialog({
           {result ? (
             <div className="space-y-3" data-testid="order-import-result">
               <div className="flex flex-wrap gap-2">
-                <Badge variant="secondary">
+                <Badge variant="success">
                   <CheckCircle2 className="me-1 size-3.5" />
                   {t("orders.import.ok_rows", {
                     count: format.number(result.ok_rows),
                   })}
                 </Badge>
                 {result.failed_rows > 0 ? (
-                  <Badge variant="destructive">
+                  <Badge variant="danger">
                     <XCircle className="me-1 size-3.5" />
                     {t("orders.import.failed_rows", {
                       count: format.number(result.failed_rows),
