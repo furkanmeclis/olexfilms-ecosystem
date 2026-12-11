@@ -59,6 +59,46 @@ type Handler struct {
 	svc     *svcuc.Service
 	store   storage.Driver
 	exports ExportRequester
+	reviews ReviewRequester
+}
+
+// ReviewRequester sends a service's review request by hand
+// (*review.Sender).
+type ReviewRequester interface {
+	SendManual(ctx context.Context, serviceID int64) (bool, error)
+}
+
+// WithReviews enables POST /v1/services/{uuid}/review-request.
+func (h *Handler) WithReviews(r ReviewRequester) { h.reviews = r }
+
+// SendReviewRequest (POST /v1/services/{uuid}/review-request): sends the
+// review link of a completed service to its customer now (WhatsApp, the
+// same message as the automatic one 24 hours after completion).
+func (h *Handler) SendReviewRequest(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathUUID(w, r, "uuid")
+	if !ok {
+		return
+	}
+	if h.reviews == nil {
+		response.ServiceUnavailable(w, r, "REVIEW_REQUEST_UNAVAILABLE", "review requests are not configured")
+		return
+	}
+	serviceID, err := h.svc.ReviewRequestTarget(r.Context(), caller(r), id)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	sent, err := h.reviews.SendManual(r.Context(), serviceID)
+	if err != nil {
+		response.InternalErr(w, r, err, "review request failed")
+		return
+	}
+	if !sent {
+		response.Error(w, r, http.StatusUnprocessableEntity, "REVIEW_REQUEST_NOT_ELIGIBLE",
+			"the customer cannot be reached (no phone or anonymized)")
+		return
+	}
+	response.JSON(w, r, http.StatusOK, map[string]any{"sent": true})
 }
 
 // New creates the handler; store may be nil (images answer 503).

@@ -121,6 +121,17 @@ func (s *Sender) Task(ctx context.Context, serviceID int64) error {
 // event in one transaction when every condition holds. It reports whether
 // a request was written; false means not eligible or already sent.
 func (s *Sender) Send(ctx context.Context, serviceID int64) (bool, error) {
+	return s.send(ctx, serviceID, false)
+}
+
+// SendManual sends the request now, also when it was sent before (the
+// service detail's "send the review link (again)"). false: the customer
+// cannot be reached (no phone, anonymized) or the service is not completed.
+func (s *Sender) SendManual(ctx context.Context, serviceID int64) (bool, error) {
+	return s.send(ctx, serviceID, true)
+}
+
+func (s *Sender) send(ctx context.Context, serviceID int64, again bool) (bool, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return false, fmt.Errorf("service review: begin: %w", err)
@@ -128,10 +139,15 @@ func (s *Sender) Send(ctx context.Context, serviceID int64) (bool, error) {
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	q := s.q.WithTx(tx)
-	row, err := q.ClaimServiceReviewRequest(ctx, db.ClaimServiceReviewRequestParams{
-		Now:       pgtype.Timestamptz{Time: s.now(), Valid: true},
-		ServiceID: serviceID,
-	})
+	now := pgtype.Timestamptz{Time: s.now(), Valid: true}
+	var row db.ClaimServiceReviewRequestRow
+	if again {
+		var r db.ResendServiceReviewRequestRow
+		r, err = q.ResendServiceReviewRequest(ctx, db.ResendServiceReviewRequestParams{Now: now, ServiceID: serviceID})
+		row = db.ClaimServiceReviewRequestRow(r)
+	} else {
+		row, err = q.ClaimServiceReviewRequest(ctx, db.ClaimServiceReviewRequestParams{Now: now, ServiceID: serviceID})
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		s.log.Info("service_review_skipped", "service_id", serviceID)
 		return false, nil
